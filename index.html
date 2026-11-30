@@ -118,6 +118,26 @@ body,nav.tabs,.hero,header,nav.tabs button.tab.on{transition:background-color .3
 #aurora .pill{display:inline-block;position:relative;background:var(--gold);color:#290505;font-family:'PopB',sans-serif;font-size:13px;letter-spacing:.04em;padding:5px 16px;border-radius:999px;margin-bottom:12px}
 #aurora .grp{color:var(--acc)}#aurora .grp:after{background:linear-gradient(90deg,var(--gold),var(--line) 40%)}
 
+/* ===== Ajuste de tela: a página inicial cabe na janela sem rolar ===== */
+.hero .hlogo{max-height:84%}
+@media (max-height:980px){
+  .hero{padding:22px 20px 20px}
+  .hero h1{font-size:clamp(26px,4.2vw,38px)}
+  .hero p{font-size:14px;margin-top:6px}
+  .hero .pill{margin-bottom:8px!important}
+  .hero .hlogo{height:120px}#sesmarias .hero .hlogo{height:128px}.hero .hlogo.wide,#aurora .hero .hlogo{height:96px}
+  .homewrap{padding:4px 20px 24px}
+  .grp{margin:18px 0 10px}
+  a.card .cb{padding:10px 14px 12px;gap:4px}
+  a.card .go{margin-top:4px;padding:7px 12px}
+}
+@media (max-height:820px){
+  .hero{padding:16px 20px 14px}
+  .hero p+p{display:none}
+  .grp{margin:12px 0 8px}
+  a.card .cb p{font-size:13px;line-height:1.35}
+}
+
 .capbox{border:2px dashed var(--line);background:var(--panel);border-radius:14px;padding:44px 24px;text-align:center;color:var(--mut)}
 .capbox b{display:block;font-family:'PopB',sans-serif;color:var(--txt);font-size:17px;margin-bottom:6px}
 
@@ -1316,6 +1336,7 @@ function montarHome(){
   initCal(document.createElement('canvas').getContext('2d'));
   makeTab(CFG_CORTE);makeTab(CFG_TROPA);makeTab(CFG_PO);makeTab(CFG_PRENHA);makeTab(CFG_CRIA);makeTab(CFG_PC);
   montarHome();
+  try{history.scrollRestoration='manual'}catch(e){}
   const ir=()=>{const h=location.hash.slice(1);abrirAba((h==='frames'||h==='capao'||h==='sesmarias'||h==='aurora'||TABS.some(t=>t.id===h))?h:'home');};
   addEventListener('hashchange',ir);ir();
 })();
