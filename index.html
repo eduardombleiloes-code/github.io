@@ -186,7 +186,23 @@ nav.tabs #btnFull,nav.tabs #btnTema{white-space:nowrap;flex-shrink:0}
 #editor .eddrop b{display:block;color:var(--txt);font-family:'PopB',sans-serif;font-weight:400;font-size:17px;margin-bottom:3px}
 #editor .eddrop small{font-size:13px}
 #editor.has .eddrop{display:none}
-#editor .edgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr);gap:16px;align-items:start}
+#editor .edgrid{display:grid;grid-template-columns:230px minmax(0,1.6fr) minmax(280px,1fr);gap:16px;align-items:start}
+#editor .edwrap{max-width:1700px!important}
+#editor .edlist{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;position:sticky;top:12px;max-height:calc(100vh - 24px);display:flex;flex-direction:column}
+#editor .edlh h3{margin:2px 4px 10px;font-family:'PopB',sans-serif;font-weight:400;font-size:12px;letter-spacing:.12em;color:var(--mut)}
+#editor #edVids{overflow:auto;display:flex;flex-direction:column;gap:6px;min-height:40px}
+#editor .edv{display:flex;align-items:stretch;border:1.5px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
+#editor .edv.on{border-color:var(--gold);background:var(--hov);box-shadow:inset 4px 0 0 var(--gold)}
+#editor .edv .edvb{flex:1;min-width:0;display:block;text-align:left;background:transparent;border:0;border-radius:0;padding:8px 10px;color:var(--txt);font-family:'PopM',sans-serif}
+#editor .edv .edvb b{display:block;font-family:'PopB',sans-serif;font-weight:400;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#editor .edv .edvb small{display:block;font-size:11px;color:var(--mut);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#editor .edv .edvb small.ok{color:#2f8f4e}#editor .edv .edvb small.warn{color:#b9770e}#editor .edv .edvb small.bad{color:#c0392b}
+#editor .edv .edvx{border:0;border-radius:0;background:transparent;color:var(--mut);padding:0 10px;font-size:18px}
+#editor .edv .edvx:hover{color:#c0392b}
+#editor .edlb{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+#editor .edlb button{justify-content:center}
+@media(max-width:1300px){#editor .edgrid{grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr)}#editor .edlist{grid-column:1/-1;position:static;max-height:none}#editor #edVids{flex-direction:row;flex-wrap:wrap}#editor .edv{width:210px}#editor .edlb{flex-direction:row}}
+@media(max-width:1000px){#editor .edgrid{grid-template-columns:1fr}}
 #editor .edleft{display:flex;flex-direction:column;gap:16px;min-width:0}
 #editor .edjh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}#editor .edjh h3{margin:0;font-family:'PopB',sans-serif;font-weight:400;font-size:12px;letter-spacing:.12em;color:var(--mut)}
 #editor .edjob{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
@@ -416,13 +432,16 @@ nav.tabs #btnFull,nav.tabs #btnTema{white-space:nowrap;flex-shrink:0}
 <section id="editor" class="tabpanel">
   <header><h1>Editor de Vídeo<small>Coloque o vídeo do lote, escolha o GC e salve o vídeo com o GC do início ao fim. Tudo roda no seu navegador, nada é enviado.</small></h1></header>
   <div class="edwrap">
-    <div class="eddrop" id="edDrop" role="button" tabindex="0"><b>Arraste o vídeo do lote aqui</b><small>ou clique para escolher (MP4, MOV, WEBM…). Se o nome tiver o lote, ex.: “LOTE 03.mp4”, o GC certo já é escolhido.</small></div>
-    <input type="file" id="edFile" accept="video/*,.mkv,.mov,.m4v" hidden>
+    <div class="eddrop" id="edDrop" role="button" tabindex="0"><b>Arraste os vídeos dos lotes aqui</b><small>ou clique para escolher (pode escolher vários de uma vez). Se o nome tiver o lote, ex.: “LOTE 01.mp4”, “LOTE 02.mp4”, o GC certo de cada um já é escolhido.</small></div>
+    <input type="file" id="edFile" accept="video/*,.mkv,.mov,.m4v" multiple hidden>
     <div class="edgrid" id="edMain" hidden>
+      <aside class="edlist"><div class="edlh"><h3>VÍDEOS <span id="edCount"></span></h3></div><div id="edVids"></div>
+        <div class="edlb"><button class="sec" id="edMais">＋ Adicionar vídeos</button><button id="edTodos">⬇ Salvar todos</button></div>
+        <p class="edhint">“Salvar todos” exporta os vídeos com o GC do lote encontrado (✓) ou escolhido por você.</p></aside>
       <div class="edleft"><div class="edstage">
         <div class="edbox"><video id="edVid" playsinline preload="auto"></video><canvas id="edGC" width="1920" height="1080"></canvas><div class="edsel" id="edSel" title="Arraste para mover o GC"><i class="edrs" title="Arraste para mudar o tamanho"></i></div></div>
         <div class="edctl"><button class="sec" id="edPlay" aria-label="Tocar">▶</button><input type="range" id="edSeek" min="0" max="1000" value="0" aria-label="Posição do vídeo"><span id="edTime">0:00 / 0:00</span><button class="sec" id="edMute" aria-label="Som">🔊</button></div>
-        <div class="edmeta"><span id="edMeta"></span><button class="sec" id="edTroca">Abrir outro vídeo</button></div>
+        <div class="edmeta"><span id="edMeta"></span><button class="sec" id="edTroca">Tirar este vídeo da lista</button></div>
       </div>
       <div class="edstage edjobs" id="edJobs" hidden><div class="edjh"><h3>EXPORTAÇÕES</h3><button class="sec" id="edLimpa">Limpar concluídas</button></div><div id="edJobList"></div></div></div>
       <div class="edside">
@@ -2572,12 +2591,16 @@ function fillSrc(keep){
   sel.innerHTML=gens().map(t=>`<option value="${t.id}">${esc(t.gc.title)} · ${t.gc.list().length} GC(s)</option>`).join('')+'<option value="png">Imagem PNG do computador</option>';
   if(cur&&[...sel.options].some(o=>o.value===cur))sel.value=cur;
 }
+function matchFor(v){ // [gerador, índice] do GC cujo lote bate com o nome do vídeo
+  const k=loteDoNome(v.file.name);if(!k)return null;
+  for(const t of gens()){const m=t.gc.list().find(x=>loteKey(x.lote)===k);if(m)return[t.id,String(m.i)];}
+  return null;
+}
 function autoPick(){ // gerador/lote que bate com o nome do vídeo
-  if(pngImg&&$('edSrc').value==='png')return;
   const k=file?loteDoNome(file.name):'';
   let best=null;
   for(const t of gens()){const l=t.gc.list();if(!l.length)continue;const m=k?l.find(x=>loteKey(x.lote)===k):null;if(m){best=[t.id,m.i];break;}if(!best)best=[t.id,l[0].i,1];}
-  if(best){$('edSrc').value=best[0];fillItems();$('edItem').value=best[1];}else fillItems();
+  if(best){$('edSrc').value=best[0];fillItems();$('edItem').value=best[1];}else if(pngImg){$('edSrc').value='png';fillItems();}else fillItems();
   drawGC();
 }
 function fillItems(){
@@ -2604,33 +2627,86 @@ function drawGC(){
   $('edGo').disabled=!ok||!file||!(MIME||VCFG);
   return ok;
 }
-$('edSrc').onchange=()=>{fillItems();if($('edSrc').value==='png'&&!pngImg)$('edPngIn').click();drawGC();};
-$('edItem').onchange=drawGC;
+$('edSrc').onchange=()=>{fillItems();if($('edSrc').value==='png'&&!pngImg)$('edPngIn').click();drawGC();if(cur){cur.manual=true;guardar();renderList();}};
+$('edItem').onchange=()=>{drawGC();if(cur){cur.manual=true;guardar();renderList();}};
 $('edPng').onclick=()=>$('edPngIn').click();
-$('edPngIn').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const im=new Image();im.onload=()=>{pngImg=im;$('edSrc').value='png';fillItems();drawGC();};im.src=URL.createObjectURL(f);};
+$('edPngIn').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const im=new Image();im.onload=()=>{pngImg=im;$('edSrc').value='png';fillItems();drawGC();if(cur){cur.manual=true;guardar();renderList();}};im.src=URL.createObjectURL(f);};
 
 /* ---- vídeo ---- */
-function setVideo(f){
-  if(!f||!(f.type.startsWith('video/')||/\.(mp4|m4v|mov|mkv|webm|avi)$/i.test(f.name)))return;
-  if(url)URL.revokeObjectURL(url);
-  file=f;url=URL.createObjectURL(f);vid.src=url;Object.assign(T,{x:0,y:0,s:1,o:1});
-  root.classList.add('has');$('edMain').hidden=false;msg('');
-  $('edMeta').textContent=f.name;
-  $('edName').value=f.name.replace(/\.[^.]+$/,'');
-  vid.onloadedmetadata=()=>{$('edMeta').textContent=`${f.name} · ${vid.videoWidth}×${vid.videoHeight} · ${fmtT(vid.duration)}`;};
-  vid.onerror=()=>msg('Não consegui abrir este vídeo. O navegador só abre alguns formatos; MP4 H.264 é o mais seguro.',true);
-  fillSrc(true);autoPick();
+/* ---- lista de vídeos: cada um guarda o próprio GC, posição e nome ---- */
+const VIDS=[];let cur=null,vuid=0;
+const EXP={fila:'⏳ na fila',gravando:'● exportando',pronto:'✓ exportado',erro:'⚠ erro ao exportar'};
+const isVid=f=>f&&(f.type.startsWith('video/')||/\.(mp4|m4v|mov|mkv|webm|avi)$/i.test(f.name));
+function addVideos(files){
+  const ord=f=>{const k=loteDoNome(f.name),n=parseInt(k,10);return isNaN(n)?1e9:n;}; // pela numeração do lote; sem número vai para o fim
+  const novos=[...files].filter(isVid).sort((a,b)=>ord(a)-ord(b)||a.name.localeCompare(b.name,'pt',{numeric:true})).map(f=>({id:++vuid,file:f,nome:f.name.replace(/\.[^.]+$/,''),T:{x:0,y:0,s:1,o:1},src:null,item:null,manual:false,w:0,h:0,exp:''}));
+  if(!novos.length)return;
+  VIDS.push(...novos);VIDS.sort((a,b)=>ord(a.file)-ord(b.file)||a.file.name.localeCompare(b.file.name,'pt',{numeric:true}));novos.forEach(probe);
+  root.classList.add('has');$('edMain').hidden=false;
+  if(!cur)select(novos[0]);else renderList();
+  if(novos.length>1){const ok=novos.filter(v=>matchFor(v)).length;msg(`${novos.length} vídeos adicionados · ${ok} com o GC do lote encontrado. Clique em cada um na lista à esquerda para conferir.`);}
 }
+function probe(v){ // tamanho do vídeo (para exportar sem abrir cada um)
+  const e=document.createElement('video'),u=URL.createObjectURL(v.file);e.preload='metadata';e.muted=true;
+  e.onloadedmetadata=()=>{v.w=e.videoWidth;v.h=e.videoHeight;URL.revokeObjectURL(u);e.removeAttribute('src');e.load();};
+  e.onerror=()=>{v.erro=true;URL.revokeObjectURL(u);renderList();};e.src=u;
+}
+function guardar(){if(!cur)return;cur.T={...T};cur.nome=$('edName').value;cur.src=$('edSrc').value;cur.item=$('edItem').value;}
+function select(v){
+  guardar();cur=v;file=v.file;
+  if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(v.file);vid.src=url;
+  Object.assign(T,v.T);$('edName').value=v.nome;
+  $('edMeta').textContent=v.file.name;
+  vid.onloadedmetadata=()=>{v.w=vid.videoWidth;v.h=vid.videoHeight;$('edMeta').textContent=`${v.file.name} · ${vid.videoWidth}×${vid.videoHeight} · ${fmtT(vid.duration)}`;};
+  vid.onerror=()=>msg('Não consegui abrir este vídeo. O navegador só abre alguns formatos; MP4 H.264 é o mais seguro.',true);
+  fillSrc(true);
+  if(v.src==null){const m=matchFor(v);if(m){v.src=m[0];v.item=m[1];}}
+  if(v.src==null)autoPick();
+  else{$('edSrc').value=v.src;fillItems();if([...$('edItem').options].some(o=>o.value===String(v.item)))$('edItem').value=String(v.item);drawGC();}
+  guardar();renderList();
+}
+function infoVid(v){
+  if(v.erro)return['⚠ não consegui abrir','bad'];
+  const k=loteDoNome(v.file.name);
+  if(v.src==='png')return['PNG próprio',v.manual?'ok':'warn'];
+  if(v.src){const t=gens().find(x=>x.id===v.src),it=t&&t.gc.list().find(x=>String(x.i)===String(v.item));
+    if(it){const bate=k&&loteKey(it.lote)===k;return[(bate?'✓ ':v.manual?'':'⚠ ')+'GC: '+it.label,bate||v.manual?'ok':'warn'];}}
+  if(!k)return['⚠ sem número de lote no nome','warn'];
+  return['⚠ nenhum GC do lote '+(/^\d/.test(k)?k.padStart(k.replace(/\D/g,'').length<2?2+k.replace(/\d/g,'').length:k.length,'0'):k),'warn'];
+}
+function renderList(){
+  const L=$('edVids');if(!L)return;$('edCount').textContent=VIDS.length?'('+VIDS.length+')':'';L.innerHTML='';
+  VIDS.forEach(v=>{
+    if(v.src==null){const m=matchFor(v);if(m){v.src=m[0];v.item=m[1];}}
+    const[t,c]=infoVid(v),b=document.createElement('div');b.className='edv'+(v===cur?' on':'');
+    b.innerHTML='<button class="edvb"><b></b><small></small></button><button class="edvx" title="Tirar da lista" aria-label="Tirar da lista">×</button>';
+    b.querySelector('.edvb').title=v.file.name;b.querySelector('b').textContent=v.file.name.replace(/\.[^.]+$/,'');
+    const sm=b.querySelector('small');sm.textContent=(v.exp?EXP[v.exp]+' · ':'')+t;sm.className=v.exp==='pronto'?'ok':v.exp==='erro'?'bad':c;
+    b.querySelector('.edvb').onclick=()=>{if(v!==cur)select(v);};
+    b.querySelector('.edvx').onclick=()=>remover(v);
+    L.append(b);
+  });
+}
+function remover(v){
+  const i=VIDS.indexOf(v);if(i<0)return;VIDS.splice(i,1);
+  if(v===cur){cur=null;const nx=VIDS[i]||VIDS[i-1];
+    if(nx)select(nx);
+    else{file=null;vid.pause();vid.removeAttribute('src');vid.load();if(url)URL.revokeObjectURL(url);url='';root.classList.remove('has');$('edMain').hidden=!FILA.length;msg('');drawGC();}}
+  renderList();
+}
+function setVideo(f){addVideos([f]);}
 const dz=$('edDrop'),fi=$('edFile');
 dz.onclick=()=>fi.click();
 dz.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fi.click();}};
-fi.onchange=()=>{setVideo(fi.files[0]);fi.value='';};
-$('edTroca').onclick=()=>fi.click();
+fi.onchange=()=>{addVideos(fi.files);fi.value='';};
+$('edTroca').onclick=()=>{if(cur)remover(cur);};
+$('edMais').onclick=()=>fi.click();
+$('edName').oninput=()=>{if(cur)cur.nome=$('edName').value;};
 root.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('over');});
 root.addEventListener('dragleave',e=>{if(!e.relatedTarget||!root.contains(e.relatedTarget))dz.classList.remove('over');});
-root.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');const f=[...e.dataTransfer.files];const img=f.find(x=>x.type.startsWith('image/')),v=f.find(x=>!x.type.startsWith('image/'));
-  if(v)setVideo(v);
-  if(img){const im=new Image();im.onload=()=>{pngImg=im;fillSrc(true);$('edSrc').value='png';fillItems();drawGC();};im.src=URL.createObjectURL(img);}});
+root.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');const f=[...e.dataTransfer.files];const img=f.find(x=>x.type.startsWith('image/'));
+  addVideos(f);
+  if(img){const im=new Image();im.onload=()=>{pngImg=im;fillSrc(true);$('edSrc').value='png';fillItems();drawGC();if(cur){cur.manual=true;guardar();renderList();}};im.src=URL.createObjectURL(img);}});
 
 /* ---- mover / redimensionar o GC ---- */
 sel.tabIndex=0;
@@ -3014,36 +3090,51 @@ function salvarBG(J){return new Promise(async res=>{
 });}
 /* ---- fila de exportações: cada pedido guarda uma cópia do vídeo, do GC, da posição e do nome ---- */
 const FILA=[];let rodando=false,jid=0;
-function salvar(){
+function salvar(quieto){
+  guardar();
   const nome=String($('edName').value||'').replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim().replace(/\.(mp4|webm|mov)$/i,'');
-  if(!nome){msg('Digite o nome do vídeo.',true);$('edName').focus();return;}
-  if(!file||!drawGC())return;
-  const q=$('edQ').value,sw=vid.videoWidth||1920,sh=vid.videoHeight||1080;
+  if(!nome){if(!quieto){msg('Digite o nome do vídeo.',true);$('edName').focus();}return false;}
+  if(!file||!drawGC())return false;
+  const q=$('edQ').value,sw=(cur&&cur.w)||vid.videoWidth||1920,sh=(cur&&cur.h)||vid.videoHeight||1080;
   // original: vídeo deitado mantém a altura dele; vídeo em pé (celular) sai em 1920×1080 com faixas laterais
   let H=q==='orig'?(sw>=sh?Math.min(2160,Math.max(720,sh)):1080):+q;H=Math.round(H/2)*2;const W0=Math.round(H*16/9/2)*2;
   const mbps=+$('edQual').value*(W0*H)/(1920*1080);
   const gc=document.createElement('canvas');gc.width=1920;gc.height=1080;gc.getContext('2d').drawImage(gcv,0,0);
-  const J={id:++jid,nome,W:W0,H,bps:Math.round(mbps*1e6),file,url:URL.createObjectURL(file),gc,T:{...T},stop:false,status:'fila'};
+  const J={id:++jid,nome,W:W0,H,bps:Math.round(mbps*1e6),file,url:URL.createObjectURL(file),gc,T:{...T},stop:false,status:'fila',v:cur};
+  if(cur){cur.exp='fila';}
   const el=document.createElement('div');el.className='edjob';
   el.innerHTML='<b></b><span class="bt"><button class="sec x">Cancelar</button></span><small>Na fila…</small><div class="edpg"><i></i></div>';
   el.querySelector('b').textContent=nome;J.el=el;
   J.ui=(p,t)=>{el.querySelector('.edpg i').style.width=Math.max(0,Math.min(1,p))*100+'%';el.querySelector('small').textContent=t;};
-  J.fim=(st,t,blob,fname)=>{J.status=st;el.className='edjob '+st;J.ui(st==='pronto'?1:0,t);
+  J.fim=(st,t,blob,fname)=>{J.status=st;if(J.v){J.v.exp=st==='pronto'?'pronto':st==='erro'?'erro':'';renderList();}el.className='edjob '+st;J.ui(st==='pronto'?1:0,t);
     const bt=el.querySelector('.bt');bt.innerHTML='';
     if(blob){J.blob=blob;J.fname=fname;download(blob,fname);const b=document.createElement('button');b.className='sec';b.textContent='Baixar de novo';b.onclick=()=>download(J.blob,J.fname);bt.append(b);}
     const r=document.createElement('button');r.className='sec';r.textContent='Remover';r.onclick=()=>{el.remove();FILA.splice(FILA.indexOf(J),1);lista();};bt.append(r);};
   el.querySelector('.x').onclick=()=>{J.stop=true;if(J.status==='fila')J.fim('cancelado','Cancelado.');else J.cancel&&J.cancel();};
   FILA.push(J);$('edJobList').append(el);lista();
-  msg(`“${nome}” foi para a lista de exportações. Você já pode abrir o próximo vídeo.`);
-  rodar();
+  if(!quieto)msg(`“${nome}” foi para a lista de exportações. Você já pode ir para o próximo vídeo.`);
+  renderList();rodar();return true;
 }
+async function salvarTodos(){
+  guardar();const volta=cur,feitos=[],pulados=[];
+  for(const v of [...VIDS]){
+    if(v.exp==='fila'||v.exp==='gravando'||v.exp==='pronto'||v.erro)continue;
+    const k=loteDoNome(v.file.name),m=v.src&&v.src!=='png'?gens().find(x=>x.id===v.src):null,it=m&&m.gc.list().find(x=>String(x.i)===String(v.item));
+    const confirmado=v.manual||(it&&k&&loteKey(it.lote)===k);
+    if(!confirmado){pulados.push(v.nome);continue;}
+    select(v);if(salvar(true))feitos.push(v.nome);else pulados.push(v.nome);
+  }
+  if(volta&&VIDS.includes(volta))select(volta);
+  msg((feitos.length?`${feitos.length} vídeo(s) foram para a lista de exportações.`:'Nenhum vídeo novo para exportar.')+(pulados.length?` Ficaram de fora (sem GC do lote): ${pulados.join(', ')}. Escolha o GC deles e salve um por um.`:''),!feitos.length&&pulados.length>0);
+}
+$('edTodos').onclick=salvarTodos;
 function lista(){$('edJobs').hidden=!FILA.length;}
 $('edLimpa').onclick=()=>{FILA.filter(J=>J.status!=='fila'&&J.status!=='gravando').forEach(J=>{J.el.remove();FILA.splice(FILA.indexOf(J),1);});lista();};
 async function rodar(){
   if(rodando)return;rodando=true;
   await wcPronto;
   for(let J;(J=FILA.find(j=>j.status==='fila'));){
-    J.status='gravando';
+    J.status='gravando';if(J.v){J.v.exp='gravando';renderList();}
     try{
       if(VCFG){
         const ok=await salvarBG(J);
@@ -3057,7 +3148,7 @@ async function rodar(){
 }
 $('edGo').onclick=salvar;
 addEventListener('beforeunload',e=>{if(FILA.some(J=>J.status==='fila'||J.status==='gravando')){e.preventDefault();e.returnValue='';}});
-window.edAbrir=()=>{const i=$('edItem').value;fillSrc(true);fillItems();if([...$('edItem').options].some(o=>o.value===i))$('edItem').value=i;drawGC();};
+window.edAbrir=()=>{const i=$('edItem').value;fillSrc(true);fillItems();if([...$('edItem').options].some(o=>o.value===i))$('edItem').value=i;drawGC();renderList();};
 fillSrc();fillItems();drawGC();
 })();
 </script>
