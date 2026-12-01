@@ -283,6 +283,19 @@ nav.tabs #btnFull,nav.tabs #btnTema{white-space:nowrap;flex-shrink:0}
 #catalogo .mrow{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}
 #catalogo .stagewrap{flex:1 1 360px;max-width:560px}
 #catalogo .mside{flex:1 1 260px;max-width:340px}
+#catalogo .mgrid{display:grid;grid-template-columns:230px minmax(0,1fr);gap:16px;align-items:start}
+#catalogo .mlist{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:5px}
+#catalogo .mlist:empty{display:none}
+#catalogo .mlist .mlh{font-size:.72rem;letter-spacing:.12em;color:var(--mut);margin:4px 6px 6px}
+#catalogo .mli{display:block;width:100%;text-align:left;line-height:1.2;padding:5px 10px;border-radius:9px}
+#catalogo .mli b{display:block;font-weight:400}
+#catalogo .mli small{display:block;font-size:.72rem;color:var(--mut);margin-top:2px}
+#catalogo .mli.ok small{color:#2f8f4e}
+#catalogo .mli.on{border-color:var(--gold);background:var(--hov);box-shadow:inset 4px 0 0 var(--gold)}
+#catalogo .mani{margin-left:16px;width:calc(100% - 16px);padding:4px 10px;font-size:.85em}
+#catalogo .mani.on{border-color:var(--gold);background:var(--hov)}
+@media(max-width:900px){#catalogo .mgrid{grid-template-columns:1fr}
+#catalogo .mlist{position:static;max-height:240px}}
 #catalogo .artrow{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
 #catalogo .artrow .up{flex:1 1 320px}
 #catalogo .artfig{margin:0;flex:0 0 200px}
@@ -535,8 +548,7 @@ nav.tabs #btnFull,nav.tabs #btnTema{white-space:nowrap;flex-shrink:0}
   <div id="cctab-modelos" class="hidden">
     <h2>Modelos</h2>
     <p class="lead">Cada lote usa o modelo escolhido na aba Planilha. Prontos: <b>Corte</b>, <b>Tropa</b>, <b>Touro</b>, <b>Matriz</b>, <b>Matriz + Cria</b>, <b>Matriz Prenha</b> e <b>Matriz Prenha + Cria</b>. Touro e Matriz são divididos: cada animal vira uma página (em lote misto, quem tem CE usa Touro; as matrizes usam o modelo conforme os dados de cria/prenhez). Corte e Tropa usam o fundo da aba Layout; Touro e Matriz têm design próprio (logo e rodapé na aba Layout).</p>
-    <div class="chips" id="ccmBar"></div>
-    <div id="ccmBody"></div>
+    <div class="mgrid"><aside class="mlist" id="ccmBar"></aside><div id="ccmBody"></div></div>
   </div>
 <div id="cctab-gerar" class="hidden">
     <h2>Gerar</h2>
@@ -2206,8 +2218,16 @@ function renderModelos(){
   const bar=$('mBar'),box=$('mBody');if(!bar)return;
   if(!LOTES.length){bar.innerHTML='';box.innerHTML='<p class="msg">Carregue a planilha na aba Planilha para ver os lotes aqui.</p>';return;}
   if(selL>=LOTES.length)selL=0;
-  bar.innerHTML=LOTES.map((g,i)=>{const[s,ok]=chipInfo(g);return `<button class="chip${i===selL?' on':''}${ok?' ok':''}" data-i="${i}">Lote ${esc(g.lote)}<small>${esc(s)}</small></button>`;}).join('');
-  bar.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{if(selL!==+b.dataset.i){selL=+b.dataset.i;selA=0;}renderModelos();});
+  // lista de lotes ao lado; no lote escolhido, os animais (Touro/Matriz) aparecem embaixo dele
+  const rol=bar.scrollTop;
+  bar.innerHTML=`<div class="mlh">LOTES (${LOTES.length})</div>`+LOTES.map((g,i)=>{const[s,ok]=chipInfo(g);
+    let h=`<button type="button" class="mli${i===selL?' on':''}${ok?' ok':''}" data-i="${i}"><b>Lote ${esc(g.lote)}</b><small>${esc(s)}</small></button>`;
+    if(i===selL&&READY[g.type]){const pp=pagesOf(g,i);if(pp.length&&pp[0].a!=null){const ex0=EXTRA[i]||{};
+      h+=pp.map((q,k)=>`<button type="button" class="mli mani${k===selA?' on':''}" data-a="${k}"><b>Animal ${esc(rowOf(g,ex0,q.a).ANIMALINFO)}</b><small>${esc(TNAME[q.t]||q.t)}</small></button>`).join('');}}
+    return h;}).join('');
+  bar.scrollTop=rol;
+  bar.querySelectorAll('.mli:not(.mani)').forEach(b=>b.onclick=()=>{if(selL!==+b.dataset.i){selL=+b.dataset.i;selA=0;}renderModelos();});
+  bar.querySelectorAll('.mani').forEach(b=>b.onclick=()=>{selA=+b.dataset.a;renderModelos();});
   const g=LOTES[selL];
   if(!READY[g.type]){
     box.innerHTML=`<p class="msg">${g.type?`O modelo para “${esc(g.type)}” ainda não foi criado. Prontos: Corte, Tropa, Touro e os modelos de Matriz.`:'Escolha o tipo deste lote na aba Planilha para ver o modelo.'}</p>`;return;
@@ -2215,7 +2235,7 @@ function renderModelos(){
   const ps=pagesOf(g,selL),p=curPage(),div=p.a!=null;
   LAY=layFor(p.t);if(selK!==null&&!objOf(selK))selK=null;
   const ex=EXTRA[selL]||(EXTRA[selL]={}),row=rowOf(g,ex,p.a);
-  const aBar=div?`<div class="chips" id="ccaBar">${ps.map((q,k)=>`<button class="chip${k===selA?' on':''}" data-a="${k}">Animal ${esc(rowOf(g,ex,q.a).ANIMALINFO)}<small>${esc(TNAME[q.t]||q.t)}</small></button>`).join('')}</div>`:'';
+  const aBar='';
   let side;
   if(div){
     const an=animEx(selL,p.a);
@@ -2226,7 +2246,6 @@ function renderModelos(){
   box.innerHTML=aBar+`<div class="mrow"><div class="stagewrap"><div class="cvbox" style="aspect-ratio:${LW}/${pageH()}"><canvas id="cccv" width="${LW}" height="${pageH()}"></canvas><div id="ccov"></div></div>${layout.bg||layout.art||LAY.design?'':'<p class="msg">Envie a arte do leilão na aba Layout para completar o topo da página.</p>'}</div>`+
    `<div class="mside"><div class="panel">${side}</div><div class="panel" id="ccmProps"></div></div></div>`;
   if(div){
-    box.querySelectorAll('#ccaBar .chip').forEach(b=>b.onclick=()=>{selA=+b.dataset.a;renderModelos();});
     const an=animEx(selL,p.a);
     $('mZoom').oninput=e=>{an.zoom=+e.target.value;redraw();};
     $('mFotoX').onclick=()=>{if(an.foto)URL.revokeObjectURL(an.foto);an.foto=null;an.img=null;renderModelos();};
