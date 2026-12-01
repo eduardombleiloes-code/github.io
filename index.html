@@ -444,7 +444,7 @@ nav.tabs #btnFull,nav.tabs #btnTema{white-space:nowrap;flex-shrink:0}
           <label>Qualidade<select id="edQual"><option value="20">Alta (arquivo menor)</option><option value="35" selected>Muito alta (recomendado)</option><option value="60">Máxima (arquivo grande)</option></select></label>
           <div class="edrow"><button id="edGo">⬇ Salvar vídeo com GC</button></div>
           <p class="edmsg" id="edMsg"></p>
-          <p class="edhint">Ao salvar, o vídeo vai para a lista de exportações e você já pode abrir o próximo. Quanto maior a qualidade, maior o arquivo. Os vídeos são gravados um de cada vez, na ordem; cada um leva mais ou menos o tempo dele. Se você trocar de aba do navegador, a gravação pausa e continua quando voltar. Formato: <b id="edFmt"></b>.</p>
+          <p class="edhint">Ao salvar, o vídeo vai para a lista de exportações e você já pode abrir o próximo. Quanto maior a qualidade, maior o arquivo. Os vídeos são gravados um de cada vez, na ordem; cada um leva mais ou menos o tempo dele. Pode trocar de aba ou minimizar o navegador que a exportação continua (vídeos MP4 e MOV). Formato: <b id="edFmt"></b>.</p>
         </div>
       </div>
     </div>
@@ -2709,7 +2709,8 @@ function mp4Mux(V,A){ // V:{w,h,desc,samples:[{data,ts,key}]}, A:{codec,rate,ch,
   let atrak=new Uint8Array(0);
   if(A){
     let entry;
-    if(A.codec==='aac'){
+    if(A.raw){entry=A.raw;}
+    else if(A.codec==='aac'){
       const FR=[96000,88200,64000,48000,44100,32000,24000,22050,16000,12000,11025,8000,7350],fi=Math.max(0,FR.indexOf(A.rate));
       const asc=A.desc&&A.desc.length?Array.from(A.desc):[(2<<3)|(fi>>1),((fi&1)<<7)|(A.ch<<3)];
       const dsi=[5,asc.length,...asc],dcd=[4,13+dsi.length,0x40,0x15,0,0,0,...u32(256000),...u32(192000),...dsi],esd=[3,3+dcd.length+3,0,0,0,...dcd,6,1,2];
@@ -2723,6 +2724,122 @@ function mp4Mux(V,A){ // V:{w,h,desc,samples:[{data,ts,key}]}, A:{codec,rate,ch,
   const mvhd=FB('mvhd',0,0,u32(0),u32(0),u32(1000),u32(Math.round(movDur)),u32(0x10000),u16(0x100),new Uint8Array(10),MAT,new Uint8Array(24),u32(A?3:2));
   const moov=B('moov',mvhd,vtrak,atrak);
   return new Blob([ftyp,mdatHead,...items.map(x=>x.data),moov],{type:'video/mp4'});
+}
+/* ---- leitor de MP4/MOV: devolve as amostras de vídeo e de áudio do arquivo ---- */
+function mp4Demux(file,readSync){
+  const rd=(o,n)=>readSync(file.slice(o,o+n));
+  const u16=(b,i)=>(b[i]<<8)|b[i+1],u32=(b,i)=>((b[i]<<24)>>>0)+(b[i+1]<<16)+(b[i+2]<<8)+b[i+3],s32=(b,i)=>(b[i]<<24)|(b[i+1]<<16)|(b[i+2]<<8)|b[i+3];
+  const u64=(b,i)=>u32(b,i)*4294967296+u32(b,i+4),str=(b,i)=>String.fromCharCode(b[i],b[i+1],b[i+2],b[i+3]);
+  let off=0,moov=null;const size=file.size;
+  while(off+8<=size){const h=rd(off,16);let sz=u32(h,0),hl=8;const ty=str(h,4);
+    if(sz===1){sz=u64(h,8);hl=16;}else if(sz===0)sz=size-off;
+    if(sz<8)break;if(ty==='moov'){moov=rd(off+hl,sz-hl);break;}off+=sz;}
+  if(!moov)throw new Error('sem moov');
+  const kids=(b,s,e)=>{const o={};while(s+8<=e){let sz=u32(b,s),hl=8;const t=str(b,s+4);if(sz===1){sz=u64(b,s+8);hl=16;}else if(sz===0)sz=e-s;if(sz<8)break;(o[t]=o[t]||[]).push({s:s+hl,e:s+sz,box:s});s+=sz;}return o;};
+  const one=(b,o,t)=>o[t]&&o[t][0];
+  const top=kids(moov,0,moov.length),out={};
+  for(const tr of top.trak||[]){
+    const tk=kids(moov,tr.s,tr.e),md=one(moov,tk,'mdia');if(!md)continue;
+    const mk=kids(moov,md.s,md.e),hd=one(moov,mk,'hdlr'),mh=one(moov,mk,'mdhd');if(!hd||!mh)continue;
+    const htype=str(moov,hd.s+8);
+    const mv=moov[mh.s],ts=mv===1?u32(moov,mh.s+20):u32(moov,mh.s+12);
+    let rot=0;const th=one(moov,tk,'tkhd');
+    if(th){const v=moov[th.s],m=th.s+(v===1?52:40);const a=s32(moov,m)/65536,b2=s32(moov,m+4)/65536;rot=((Math.round(Math.atan2(b2,a)*180/Math.PI)%360)+360)%360;}
+    let mt=0;const ed=one(moov,tk,'edts');
+    if(ed){const ek=kids(moov,ed.s,ed.e),el=one(moov,ek,'elst');if(el){const v=moov[el.s],n=u32(moov,el.s+4);let p=el.s+8;
+      for(let i=0;i<n;i++){const mtime=v===1?s32(moov,p+8)*4294967296+u32(moov,p+12):s32(moov,p+4);p+=v===1?20:12;if(mtime>=0){mt=mtime;break;}}}}
+    const mi=one(moov,mk,'minf');if(!mi)continue;const st=one(moov,kids(moov,mi.s,mi.e),'stbl');if(!st)continue;
+    const sk=kids(moov,st.s,st.e),sd=one(moov,sk,'stsd');if(!sd)continue;
+    const es=sd.s+8,eType=str(moov,es+4),eSize=u32(moov,es),entry=moov.slice(es,es+eSize);
+    // tabelas
+    const sz=one(moov,sk,'stsz'),sizes=[];if(sz){const fix=u32(moov,sz.s+4),n=u32(moov,sz.s+8);for(let i=0;i<n;i++)sizes.push(fix||u32(moov,sz.s+12+i*4));}
+    const sc=one(moov,sk,'stsc'),stsc=[];if(sc){const n=u32(moov,sc.s+4);for(let i=0;i<n;i++)stsc.push([u32(moov,sc.s+8+i*12),u32(moov,sc.s+12+i*12)]);}
+    const co=one(moov,sk,'stco'),c6=one(moov,sk,'co64'),chunks=[];
+    if(co){const n=u32(moov,co.s+4);for(let i=0;i<n;i++)chunks.push(u32(moov,co.s+8+i*4));}
+    if(c6){const n=u32(moov,c6.s+4);for(let i=0;i<n;i++)chunks.push(u64(moov,c6.s+8+i*8));}
+    const tt=one(moov,sk,'stts'),dts=[];let t=0;if(tt){const n=u32(moov,tt.s+4);for(let i=0;i<n;i++){const c=u32(moov,tt.s+8+i*8),d=u32(moov,tt.s+12+i*8);for(let k=0;k<c;k++){dts.push(t);t+=d;}}}
+    const ct=one(moov,sk,'ctts'),cto=[];if(ct){const n=u32(moov,ct.s+4);for(let i=0;i<n;i++){const c=u32(moov,ct.s+8+i*8),o=s32(moov,ct.s+12+i*8);for(let k=0;k<c;k++)cto.push(o);}}
+    const ss=one(moov,sk,'stss');let sync=null;if(ss){sync=new Set();const n=u32(moov,ss.s+4);for(let i=0;i<n;i++)sync.add(u32(moov,ss.s+8+i*4));}
+    const samples=[];let si=0;
+    for(let c=0;c<chunks.length;c++){
+      let per=0;for(let k=stsc.length-1;k>=0;k--)if(c+1>=stsc[k][0]){per=stsc[k][1];break;}
+      let o=chunks[c];
+      for(let k=0;k<per&&si<sizes.length;k++,si++){samples.push({off:o,size:sizes[si],dts:dts[si]||0,cts:(dts[si]||0)+(cto[si]||0)-mt,key:!sync||sync.has(si+1)});o+=sizes[si];}
+    }
+    const durs=samples.map((s,i)=>i+1<samples.length?samples[i+1].dts-s.dts:(samples.length>1?samples[i].dts-samples[i-1].dts:ts));
+    if(htype==='vide'&&!out.video){
+      const w=u16(moov,es+32),h=u16(moov,es+34),ek=kids(moov,es+86,es+eSize);
+      let codec=null,desc=null;
+      if((eType==='avc1'||eType==='avc3')&&ek.avcC){const c=ek.avcC[0];desc=moov.slice(c.s,c.e);codec=eType+'.'+[desc[1],desc[2],desc[3]].map(x=>x.toString(16).padStart(2,'0')).join('');}
+      if((eType==='hvc1'||eType==='hev1')&&ek.hvcC){const c=ek.hvcC[0];desc=moov.slice(c.s,c.e);
+        const b1=desc[1],sp=['','A','B','C'][b1>>6],tier=(b1>>5)&1?'H':'L',idc=b1&31;let cf=u32(desc,2),rev=0;for(let i=0;i<32;i++){rev=(rev<<1)|(cf&1);cf>>>=1;}
+        const cons=[...desc.slice(6,12)];while(cons.length&&!cons[cons.length-1])cons.pop();
+        codec=`${eType}.${sp}${idc}.${(rev>>>0).toString(16)}.${tier}${desc[12]}`+cons.map(x=>'.'+x.toString(16)).join('');}
+      out.video={type:eType,codec,desc,width:w,height:h,ts,rot,samples,durs};
+    }
+    if(htype==='soun'&&!out.audio)out.audio={type:eType,entry,ts,ch:u16(moov,es+24),samples,durs};
+  }
+  return out;
+}
+/* ---- exportação em segundo plano (Web Worker): lê, desenha o GC e codifica, sem depender da aba estar na tela ---- */
+function edWorkerMain(){
+  let stop=false;
+  const readSync=b=>new Uint8Array(new FileReaderSync().readAsArrayBuffer(b));
+  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+  self.onmessage=async e=>{
+    const m=e.data;if(m.cancel){stop=true;return;}
+    try{
+      const{file,W,H,bps,T,gc}=m;
+      const d=mp4Demux(file,readSync),V=d.video;
+      if(!V||!V.codec||!V.samples.length)throw new Error('unsupported');
+      const dcfg={codec:V.codec,description:V.desc,codedWidth:V.width,codedHeight:V.height};
+      if(!(await VideoDecoder.isConfigSupported(dcfg)).supported)throw new Error('unsupported');
+      // codificador
+      let ecfg=null;
+      for(const lv of (W*H>1920*1088?['33','34']:['2a','28']))for(const pf of ['6400','4d00','42e0']){
+        const t={codec:'avc1.'+pf+lv,width:W,height:H,bitrate:bps,bitrateMode:'variable',framerate:30,avc:{format:'avc'},latencyMode:'quality'};
+        try{if((await VideoEncoder.isConfigSupported(t)).supported){ecfg=t;break;}}catch(x){}
+        if(ecfg)break;}
+      if(!ecfg)throw new Error('unsupported');
+      const c=new OffscreenCanvas(W,H),x=c.getContext('2d');x.imageSmoothingQuality='high';
+      const k=W/1920,tsc=1e6/V.ts;
+      const out=[];let desc=null,err=null,lastKey=-1e12,n=0;
+      const enc=new VideoEncoder({output:(ch,meta)=>{const b=new Uint8Array(ch.byteLength);ch.copyTo(b);out.push({data:b,ts:ch.timestamp,key:ch.type==='key'});if(!desc&&meta&&meta.decoderConfig&&meta.decoderConfig.description){const dd=meta.decoderConfig.description;desc=dd instanceof ArrayBuffer?new Uint8Array(dd.slice(0)):new Uint8Array(dd.buffer.slice(dd.byteOffset,dd.byteOffset+dd.byteLength));}},error:x2=>{err=x2;}});
+      enc.configure(ecfg);
+      const total=V.samples.reduce((a,s)=>Math.max(a,s.cts),0)*tsc;
+      const dec=new VideoDecoder({output:f=>{
+        try{
+          const ts=f.timestamp;
+          if(ts>=0&&!stop){
+            const rot=V.rot,fw=f.displayWidth,fh=f.displayHeight,rw=rot%180?fh:fw,rh=rot%180?fw:fh,s=Math.min(W/rw,H/rh);
+            x.setTransform(1,0,0,1,0,0);x.fillStyle='#000';x.fillRect(0,0,W,H);
+            x.translate(W/2,H/2);x.rotate(rot*Math.PI/180);x.drawImage(f,-fw*s/2,-fh*s/2,fw*s,fh*s);x.setTransform(1,0,0,1,0,0);
+            x.globalAlpha=T.o;x.drawImage(gc,T.x*k,T.y*k,1920*T.s*k,1080*T.s*k);x.globalAlpha=1;
+            const nf=new VideoFrame(c,{timestamp:ts}),key=ts-lastKey>=2e6;if(key)lastKey=ts;
+            enc.encode(nf,{keyFrame:key});nf.close();n++;
+            if(n%10===0)postMessage({type:'prog',t:ts/1e6,D:total/1e6});
+          }
+        }finally{f.close();}
+      },error:x2=>{err=x2;}});
+      dec.configure(dcfg);
+      for(let i=0;i<V.samples.length&&!stop;i++){
+        const s=V.samples[i];
+        while((dec.decodeQueueSize>6||enc.encodeQueueSize>6)&&!stop&&!err)await sleep(2);
+        if(err)throw err;
+        dec.decode(new EncodedVideoChunk({type:s.key?'key':'delta',timestamp:Math.round(s.cts*tsc),duration:Math.round(V.durs[i]*tsc),data:readSync(file.slice(s.off,s.off+s.size))}));
+      }
+      if(stop){postMessage({type:'cancel'});return;}
+      await dec.flush();dec.close();await enc.flush();enc.close();
+      if(err)throw err;
+      // áudio: copia o som original (sem recomprimir) quando ele é AAC ou Opus
+      let A=null;const Au=d.audio;
+      if(Au&&(Au.type==='mp4a'||Au.type==='Opus')&&Au.samples.length){
+        A={raw:Au.entry,rate:Au.ts,ch:Au.ch,samples:Au.samples.map((s,i)=>({data:readSync(file.slice(s.off,s.off+s.size)),dur:Au.durs[i]}))};
+      }
+      out.sort((a,b)=>a.ts-b.ts);
+      postMessage({type:'done',V:{w:W,h:H,desc,samples:out,endTs:total+(V.durs[V.durs.length-1]||0)*tsc},A,temAudio:!!Au},[]);
+    }catch(x2){postMessage({type:'error',msg:String(x2&&x2.message||x2)});}
+  };
 }
 /* ---- gravação com WebCodecs: cada quadro com o tempo exato do original, som lido do arquivo, MP4 com índice ---- */
 let VCFG=null,AOK='';
@@ -2868,14 +2985,42 @@ async function salvarMR(J){ // reserva: navegadores sem WebCodecs
   cancelAnimationFrame(raf);v.pause();v.removeAttribute('src');v.load();
   tracks.forEach(t=>t.stop());if(ac)ac.close().catch(()=>{});
 }
+/* ---- exportação em segundo plano (continua mesmo saindo da página) ---- */
+let WURL=null;
+function salvarBG(J){return new Promise(async res=>{
+  let w;
+  try{if(!window.Worker||!window.VideoDecoder)return res(false);
+    WURL=WURL||URL.createObjectURL(new Blob([mp4Demux.toString()+'\n('+edWorkerMain.toString()+')();'],{type:'text/javascript'}));
+    w=new Worker(WURL);}catch(e){return res(false);}
+  const gc=await createImageBitmap(J.gc);
+  J.ui(0,'Preparando…');
+  J.cancel=()=>{w.terminate();J.fim('cancelado','Cancelado.');res(true);};
+  w.onerror=()=>{w.terminate();res(J.stop);};
+  w.onmessage=async e=>{const m=e.data;
+    if(m.type==='prog')J.ui(m.D?m.t/m.D:0,`Gravando ${fmtT(m.t)} de ${fmtT(m.D)} · continua mesmo se você sair da página`);
+    else if(m.type==='error'){w.terminate();res(J.stop);}
+    else if(m.type==='done'){
+      w.terminate();
+      try{
+        J.ui(1,'Finalizando o arquivo…');
+        let A=m.A;if(!A&&m.temAudio)A=await lerAudio(J);
+        if(!m.V.samples.length||!m.V.desc)return res(false);
+        const blob=mp4Mux(m.V,A);
+        J.fim('pronto',`Pronto e baixado${A||!m.temAudio?'':' (sem som: o formato do som não é suportado)'}.`,blob,J.nome+'.mp4');
+      }catch(x){J.fim('erro','Não consegui gravar este vídeo.');}
+      res(true);
+    }};
+  w.postMessage({file:J.file,W:J.W,H:J.H,bps:J.bps,T:J.T,gc},[gc]);
+});}
 /* ---- fila de exportações: cada pedido guarda uma cópia do vídeo, do GC, da posição e do nome ---- */
 const FILA=[];let rodando=false,jid=0;
 function salvar(){
   const nome=String($('edName').value||'').replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim().replace(/\.(mp4|webm|mov)$/i,'');
   if(!nome){msg('Digite o nome do vídeo.',true);$('edName').focus();return;}
   if(!file||!drawGC())return;
-  const q=$('edQ').value,sh=vid.videoHeight||1080;
-  let H=q==='orig'?Math.min(2160,Math.max(720,sh)):+q;H=Math.round(H/2)*2;const W0=Math.round(H*16/9/2)*2;
+  const q=$('edQ').value,sw=vid.videoWidth||1920,sh=vid.videoHeight||1080;
+  // original: vídeo deitado mantém a altura dele; vídeo em pé (celular) sai em 1920×1080 com faixas laterais
+  let H=q==='orig'?(sw>=sh?Math.min(2160,Math.max(720,sh)):1080):+q;H=Math.round(H/2)*2;const W0=Math.round(H*16/9/2)*2;
   const mbps=+$('edQual').value*(W0*H)/(1920*1080);
   const gc=document.createElement('canvas');gc.width=1920;gc.height=1080;gc.getContext('2d').drawImage(gcv,0,0);
   const J={id:++jid,nome,W:W0,H,bps:Math.round(mbps*1e6),file,url:URL.createObjectURL(file),gc,T:{...T},stop:false,status:'fila'};
@@ -2899,7 +3044,12 @@ async function rodar(){
   await wcPronto;
   for(let J;(J=FILA.find(j=>j.status==='fila'));){
     J.status='gravando';
-    try{await (VCFG?salvarWC(J):salvarMR(J));}catch(e){J.fim('erro','Não consegui gravar este vídeo.');}
+    try{
+      if(VCFG){
+        const ok=await salvarBG(J);
+        if(!ok&&!J.stop){J.ui(0,'Este formato de vídeo não exporta em segundo plano: deixe a página aberta.');await salvarWC(J);}
+      }else await salvarMR(J);
+    }catch(e){J.fim('erro','Não consegui gravar este vídeo.');}
     if(J.status==='gravando')J.fim('erro','Não consegui gravar este vídeo.');
     URL.revokeObjectURL(J.url);J.gc=null;
   }
