@@ -236,6 +236,8 @@ nav.tabs #btnFull,nav.tabs #btnTema{white-space:nowrap;flex-shrink:0}
 #editor .edpg i{display:block;height:100%;width:0;background:var(--gold);transition:width .25s}
 /* ===== Catálogo Corte ===== */
 #catalogo .drop{border:2px dashed var(--gold);background:var(--hov);border-radius:14px;padding:44px 16px;text-align:center;cursor:pointer}
+#catalogo .drop.small{padding:14px 16px}
+#catalogo .drop.small span{display:none}
 #catalogo .drop.over{background:var(--sub);border-style:solid}
 #catalogo .drop b{display:block;font-size:1.05rem;font-weight:700;margin-bottom:6px}
 #catalogo .drop span{font-size:.9rem}
@@ -342,7 +344,9 @@ nav.tabs #btnFull,nav.tabs #btnTema{white-space:nowrap;flex-shrink:0}
 #catalogo .fxvh{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
 #catalogo .fxvh b{font-weight:600}
 #catalogo .fxmeta,#catalogo .fxst{color:var(--mut);font-size:.8rem}
-#catalogo .fxvh .rm{margin-left:auto;font-size:.75rem;padding:6px 10px}
+#catalogo .fxvh .nx{margin-left:auto;font-size:.75rem;padding:6px 10px}
+#catalogo .fxvh .rm{font-size:.75rem;padding:6px 10px}
+#catalogo #ccvList .fxvid{margin-top:0}
 #catalogo .fxlr{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px;font-size:.82rem;color:var(--mut)}
 #catalogo .fxl{width:200px;margin-left:6px}
 #catalogo .fxm.ok{color:#2f8f4e;font-weight:600}
@@ -532,7 +536,7 @@ nav.tabs #btnFull,nav.tabs #btnTema{white-space:nowrap;flex-shrink:0}
       <div class="vtools"><label>Frames por vídeo <input type="number" id="ccvN" min="4" max="60" value="15"></label></div>
       <div class="tags" id="ccvLotes"></div>
     </div>
-    <div id="ccvList"></div>
+    <div class="mgrid" id="ccvWrap" hidden><aside class="mlist" id="ccvSide"></aside><div id="ccvList"></div></div>
   </div>
   <div id="cctab-links" class="hidden">
     <h2>Links</h2>
@@ -2329,21 +2333,50 @@ async function vEl(v){if(!v.vid){const e=document.createElement('video');e.prelo
 const vLock=(v,fn)=>{const r=(v.q||Promise.resolve()).then(async()=>fn(await vEl(v)));v.q=r.catch(()=>{});return r;};
 async function vSeek(e,t){if(Math.abs(e.currentTime-t)>.001){e.currentTime=t;await ev1(e,'seeked');}}
 function vShot(e,w){const c=document.createElement('canvas'),W=w||e.videoWidth;c.width=W;c.height=Math.round(W*e.videoHeight/e.videoWidth);c.getContext('2d').drawImage(e,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',w?.8:.95));}
+let vSel=null;
+const vOrd=v=>{const t=parseLotes(v.file.name)[0];const n=t?parseInt(t,10):NaN;return isNaN(n)?1e9:n;};
+function vEscolher(v){vSel=v;vSide();const w=$('vWrap');if(w&&w.getBoundingClientRect().top<0)w.scrollIntoView({block:'start'});}
+function vSide(){
+  const sd=$('vSide'),w=$('vWrap');if(!sd)return;
+  w.hidden=!vids.length;$('vDrop').classList.toggle('small',vids.length>0);if(!vids.length){sd.innerHTML='';return;}
+  if(!vSel||!vids.includes(vSel))vSel=vids[0];
+  const rol=sd.scrollTop,feitos=vids.filter(v=>v.picked!=null).length;
+  sd.innerHTML=`<div class="mlh">VÍDEOS (${feitos}/${vids.length} com foto)</div>`;
+  vids.forEach(v=>{
+    v.sec.classList.toggle('hidden',v!==vSel);
+    const b=document.createElement('button');b.type='button';
+    const st=v.sec.querySelector('.fxst').textContent,lt=v.sec.querySelector('.fxm').textContent,erro=!v.sec.querySelector('.msg').hidden;
+    let t,c='';
+    if(v.picked!=null){t='✓ foto escolhida'+(lt.startsWith('vai para:')?' · '+lt.slice(10):'');c=' ok';}
+    else if(erro)t='⚠ não consegui ler o vídeo';
+    else if(/^Extraindo|Na fila/.test(st))t=st.replace(/…$/,'')+'…';
+    else t=lt.startsWith('vai para:')?'escolha a foto · '+lt.slice(10):'⚠ '+lt;
+    b.className='mli'+(v===vSel?' on':'')+c;b.innerHTML='<b></b><small></small>';
+    b.querySelector('b').textContent=v.file.name.replace(/\.[^.]+$/,'');b.querySelector('small').textContent=t;b.title=v.file.name;
+    b.onclick=()=>{if(v!==vSel)vEscolher(v);};
+    sd.append(b);
+  });
+  sd.scrollTop=rol;
+}
 function vAdd(files){
+  const tinha=vids.length;
   const n=Math.min(60,Math.max(4,+$('vN').value||15));
   [...files].filter(f=>f.type.startsWith('video/')||/\.(mp4|m4v|mov|mkv|webm|avi)$/i.test(f.name)).forEach(f=>{
     const v={id:++vuid,file:f,url:URL.createObjectURL(f),frames:[],n,gone:false};
     vids.push(v);vBuild(v,parseLotes(f.name).join(' '));$('vList').append(v.sec);
     vchain=vchain.then(()=>vExtract(v));
   });
+  vids.sort((a,b)=>vOrd(a)-vOrd(b)||a.file.name.localeCompare(b.file.name,'pt',{numeric:true}));
+  if(!tinha)vSel=vids[0];vSide();
 }
 function vBuild(v,lotes){
   const s=document.createElement('section');s.className='panel fxvid';
-  s.innerHTML=`<div class="fxvh"><b></b><span class="fxmeta"></span><span class="fxst">Na fila…</span><button type="button" class="rm">Remover</button></div><div class="fxlr"><label>Lote(s) deste vídeo <input type="text" class="fxl" value="${esc(lotes)}" placeholder="ex.: 01A ou 01 02 03"></label><span class="fxm"></span></div><div class="fxpg"><i></i></div><p class="msg err" hidden></p><div class="fxgrid"></div>`;
+  s.innerHTML=`<div class="fxvh"><b></b><span class="fxmeta"></span><span class="fxst">Na fila…</span><button type="button" class="nx">Próximo vídeo →</button><button type="button" class="rm">Remover</button></div><div class="fxlr"><label>Lote(s) deste vídeo <input type="text" class="fxl" value="${esc(lotes)}" placeholder="ex.: 01A ou 01 02 03"></label><span class="fxm"></span></div><div class="fxpg"><i></i></div><p class="msg err" hidden></p><div class="fxgrid"></div>`;
   s.querySelector('b').textContent=v.file.name;
   v.sec=s;v.grid=s.querySelector('.fxgrid');
   s.querySelector('.fxl').oninput=()=>vStatus(v);
   s.querySelector('.rm').onclick=()=>vRem(v);
+  s.querySelector('.nx').onclick=()=>{const i=vids.indexOf(v),nx=vids.slice(i+1).find(x=>x.picked==null)||vids[i+1]||vids[0];if(nx&&nx!==v)vEscolher(nx);};
   vStatus(v);
 }
 function vStatus(v){
@@ -2354,6 +2387,7 @@ function vStatus(v){
   else{const keys=new Set(LOTES.map(g=>loteKey(g.lote))),miss=toks.filter(x=>!keys.has(loteKey(x)));
     if(miss.length){t='não está na planilha: '+miss.join(', ');c+=' bad';}else{t='vai para: '+toks.map(x=>'Lote '+x).join(', ');c+=' ok';}}
   out.textContent=t;out.className=c;
+  if(typeof vSide==='function')vSide();
 }
 async function vExtract(v){
   if(v.gone)return;
@@ -2368,7 +2402,7 @@ async function vExtract(v){
       const b=await vLock(v,async e=>{await vSeek(e,t);return vShot(e,480);});
       if(v.gone)return;
       const f={t,url:URL.createObjectURL(b)};v.frames.push(f);vThumb(v,f,v.frames.length-1);
-      pg.style.width=((i+1)/v.n*100)+'%';
+      pg.style.width=((i+1)/v.n*100)+'%';vSide();
     }
     st.textContent=`${v.frames.length} frames · clique na melhor foto`;
   }catch(err){
@@ -2376,7 +2410,7 @@ async function vExtract(v){
     const e=v.sec.querySelector('.msg');e.hidden=false;
     e.textContent=err.message==='timeout'?'O vídeo demorou demais para responder. Tente um arquivo menor.':'Não consegui ler este vídeo. O navegador só abre alguns formatos; MP4 H.264 é o mais seguro.';
   }
-  v.sec.querySelector('.fxpg').hidden=true;
+  v.sec.querySelector('.fxpg').hidden=true;vSide();
 }
 function vThumb(v,f,i){
   const g=document.createElement('figure');g.className='fxfig';
@@ -2386,7 +2420,8 @@ function vThumb(v,f,i){
   v.grid.append(g);
 }
 function vRem(v){
-  v.gone=true;vids.splice(vids.indexOf(v),1);v.sec.remove();
+  const ix=vids.indexOf(v);v.gone=true;vids.splice(ix,1);v.sec.remove();
+  if(vSel===v)vSel=vids[ix]||vids[ix-1]||null;vSide();
   v.frames.forEach(f=>URL.revokeObjectURL(f.url));URL.revokeObjectURL(v.url);
 }
 async function vPick(v,i){
@@ -2396,7 +2431,7 @@ async function vPick(v,i){
   try{
     const blob=await vLock(v,async e=>{await vSeek(e,v.frames[i].t);return vShot(e);});
     toks.forEach(t=>{PHOTOS[loteKey(t)]=blob;});
-    v.frames.forEach(f=>f.fig&&f.fig.classList.remove('done'));fig.classList.add('done');
+    v.frames.forEach(f=>f.fig&&f.fig.classList.remove('done'));fig.classList.add('done');v.picked=i;vSide();
     const keys=new Set(LOTES.map(g=>loteKey(g.lote))),ok=toks.filter(t=>keys.has(loteKey(t)));
     applyPhotos();
     vToast(LOTES.length?(ok.length?'Foto enviada para: '+ok.map(x=>'Lote '+x).join(', '):'Nenhum desses lotes está na planilha.'):'Foto guardada. Carregue a planilha para ela entrar nos lotes.');
