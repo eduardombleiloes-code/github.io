@@ -7212,7 +7212,7 @@ $('bkFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f
 /* ===== Companheiro: vaquinha pixel art que anda pela parte de baixo do site ===== */
 (()=>{
 const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rnd=(a,b)=>a+Math.random()*(b-a);
-const GW=34,GH=28,ESC=3; // grade do desenho (pixels) e quanto aumenta na tela
+const GW=34,GH=32,OY=4,ESC=3; // OY: folga em cima para orelhas/cabeça não cortarem; // grade do desenho (pixels) e quanto aumenta na tela
 const COR={w:'#fffaf2',W:'#efe4d6',s:'#3b2a20',p:'#f6aabb',P:'#d9738c',h:'#ecdcab',H:'#c9b37a',e:'#1b1410',E:'#ffffff',b:'#ff9db4',g:'#4b3a2e',y:'#f4c542',Y:'#c99a1f',r:'#c94a3a',t:'#3b2a20',u:'#f6b3c2',n:'#f1eee9',N:'#cfc9c1',D:'#a8a198',m:'#4a4340',M:'#1f1b19',k:'#4a3f36',c:'#2f6fb8',a:'#b8733c',A:'#93572c',q:'#3a2416',z:'#e9cda8',Z:'#b98f6a'};
 let MOD='malhada'; // modelo atual: malhada | nelore
 // ---------- desenho ----------
@@ -7223,7 +7223,7 @@ Object.assign(COR,{K:'#2b2522',K2:'#463d38',J:'#d99a5c',j:'#b67a40',ml:'#8a6a52'
   jc:'#5f8c3b',jC:'#cfd68c',jd:'#3d5e25',cp:'#a06f47',cP:'#7d5636',dc:'#dc954b',dC:'#b77431',dl:'#f3c690',
   gt:'#a2a8b0',gT:'#7c828b',gs:'#555a62',cr:'#e9483a',ol:'#f0b43a'});
 function grade(){const g=[...Array(GH)].map(()=>Array(GW).fill(''));
-  const px=(x,y,c)=>{x=Math.round(x);y=Math.round(y);if(x>=0&&y>=0&&x<GW&&y<GH)g[y][x]=c;};
+  const px=(x,y,c)=>{x=Math.round(x);y=Math.round(y)+OY;if(x>=0&&y>=0&&x<GW&&y<GH)g[y][x]=c;};
   const ret=(x,y,w,h,c)=>{for(let j=0;j<h;j++)for(let i=0;i<w;i++)px(x+i,y+j,c);};
   const red=(x,y,w,h,c,r=1)=>{for(let j=0;j<h;j++)for(let i=0;i<w;i++){const cx=i<r?r-i:i>=w-r?i-(w-1-r):0,cy=j<r?r-j:j>=h-r?j-(h-1-r):0;if(cx*cx+cy*cy<=r*r+.5)px(x+i,y+j,c);}};
   const linha=(ax,ay,bx,by,rr,c)=>{for(let t=0;t<=1.001;t+=.07)red(Math.round(ax+(bx-ax)*t-rr),Math.round(ay+(by-ay)*t-rr),rr*2+1,rr*2+1,c,rr);};
@@ -7323,7 +7323,7 @@ arara(o){const{g,px,ret,red}=grade(),by=bx(o),hy0=o.hy||0,hy=(hy0>=4?hy0*1.6:hy0
 // cavalinho alazão: pescoço liga o corpo à cabeça (acompanha quando a cabeça abaixa pra comer)
 function cavalo(o){
   const g=[...Array(GH)].map(()=>Array(GW).fill(''));
-  const px=(x,y,c)=>{x=Math.round(x);y=Math.round(y);if(x>=0&&y>=0&&x<GW&&y<GH)g[y][x]=c;};
+  const px=(x,y,c)=>{x=Math.round(x);y=Math.round(y)+OY;if(x>=0&&y>=0&&x<GW&&y<GH)g[y][x]=c;};
   const ret=(x,y,w,h,c)=>{for(let j=0;j<h;j++)for(let i=0;i<w;i++)px(x+i,y+j,c);};
   const red=(x,y,w,h,c,r=1)=>{for(let j=0;j<h;j++)for(let i=0;i<w;i++){const cx=i<r?r-i:i>=w-r?i-(w-1-r):0,cy=j<r?r-j:j>=h-r?j-(h-1-r):0;if(cx*cx+cy*cy<=r*r+.5)px(x+i,y+j,c);}};
   const v=o.mod,mu=v==='mula',bu=v==='burro',dt=o.deitada,by=(o.by||0)+(dt?2:0),hy=((o.hy||0)>=4?Math.round(o.hy*2.1):(o.hy||0))+by+(dt?1:0),hx=(o.hy||0)>=4?2:(o.hx||0);
@@ -7359,20 +7359,20 @@ function cavalo(o){
   else{ret(x,y,2,2,'e');px(x,y,'E');}
   px(X+1,Y+4,'b');
   if(mu||bu){const m=mu?{a:'ml',A:'mL'}:{a:'bu',A:'bU',z:'E',Z:'D'};for(const l of g)for(let i=0;i<GW;i++)if(m[l[i]])l[i]=m[l[i]];
-    if(bu){for(let i=8;i<22;i++)if(g[15+by]&&g[15+by][i]==='bu')g[15+by][i]='n';}}
+    if(bu){for(let i=8;i<22;i++)if(g[15+by+OY]&&g[15+by+OY][i]==='bu')g[15+by+OY][i]='n';}}
   if(o.mod==='pampa'){ // pelagem pampa: branco com manchas grandes marrons
     const B=[[10,12+by,4.6],[6,10+by,3],[19,14+by,3.2],[16,10+by,2.2],[X+1,Y+1,3.6],[X+5,Y+2,1.8]];
     const mancha=(x,y)=>B.some(([cx,cy,r])=>(x-cx)**2+((y-cy)*1.2)**2<=r*r);
     for(let y=0;y<GH;y++)for(let i=0;i<GW;i++){const c=g[y][i];
-      if((c==='a'||c==='A')&&!mancha(i,y))g[y][i]=c==='a'?'n':'N';
-      else if(c==='E'&&y<16+by)g[y][i]=mancha(i,y)?'n':'n';}
+      if((c==='a'||c==='A')&&!mancha(i,y-OY))g[y][i]=c==='a'?'n':'N';
+      else if(c==='E'&&y-OY<16+by)g[y][i]='n';}
     for(let y=0;y<GH;y++)for(let i=0;i<GW;i++)if(g[y][i]==='q'&&(i+y)%3===0)g[y][i]='N'; // crina mesclada
   }
   return g;
 }
 function quadro(o){if(['cavalo','pampa','mula','burro'].includes(o.mod))return cavalo(o);if(BICHO[o.mod])return BICHO[o.mod](o);
   const g=[...Array(GH)].map(()=>Array(GW).fill(''));
-  const px=(x,y,c)=>{x=Math.round(x);y=Math.round(y);if(x>=0&&y>=0&&x<GW&&y<GH)g[y][x]=c;};
+  const px=(x,y,c)=>{x=Math.round(x);y=Math.round(y)+OY;if(x>=0&&y>=0&&x<GW&&y<GH)g[y][x]=c;};
   const ret=(x,y,w,h,c)=>{for(let j=0;j<h;j++)for(let i=0;i<w;i++)px(x+i,y+j,c);};
   const red=(x,y,w,h,c,r=1)=>{for(let j=0;j<h;j++)for(let i=0;i<w;i++){const cx=i<r?r-i:i>=w-r?i-(w-1-r):0,cy=j<r?r-j:j>=h-r?j-(h-1-r):0;if(cx*cx+cy*cy<=r*r+.5)px(x+i,y+j,c);}};
   const by=o.by||0,hy=(o.hy||0)+by,hx=o.hx||0,v=o.mod,nel=v==='nelore',ang=v==='angus',gir=v==='girolando',bez=v==='bezerro',cab=v==='cabra',mal=!v||v==='malhada';
@@ -7423,7 +7423,7 @@ function quadro(o){if(['cavalo','pampa','mula','burro'].includes(o.mod))return c
   if(ang)troca({w:'K',W:'K2',s:'K',t:'K2'});
   if(bez)troca({w:'J',W:'j',s:'w'});
   if(cab)troca({s:'J'});
-  if(gir){const B=[[9,12+by,4],[17,15+by,3.5],[22,11+by,2.5],[6,16+by,2]];for(let y=0;y<GH;y++)for(let i=0;i<GW;i++){const c=g[y][i];if((c==='w'||c==='W')&&B.some(([cx,cy,r])=>(i-cx)**2+((y-cy)*1.2)**2<=r*r))g[y][i]='K';}}
+  if(gir){const B=[[9,12+by,4],[17,15+by,3.5],[22,11+by,2.5],[6,16+by,2]];for(let y=0;y<GH;y++)for(let i=0;i<GW;i++){const c=g[y][i];if((c==='w'||c==='W')&&B.some(([cx,cy,r])=>(i-cx)**2+((y-OY-cy)*1.2)**2<=r*r))g[y][i]='K';}}
   return g;
 }
 function pinta(cv,g){
@@ -7634,12 +7634,55 @@ const cssM=document.createElement('style');cssM.textContent=`
 .dexsel button i{width:22px;height:22px;border-radius:50%;background:var(--ln);border:2px solid #fff;flex:0 0 auto}
 .dexsel button small{display:block;font:600 10px system-ui,sans-serif;opacity:.85}
 .dexsel button span{text-align:left;line-height:1.15;text-shadow:1px 1px 0 #0004}
-/* temas: cada dex tem cores e formato próprios */
-.tbov{--b:#d4283b;--bl:#e2394c;--bd:#5b0d17;--bs:#8f1525;--ln:radial-gradient(circle at 35% 30%,#bff0ff 0 12%,#3fb6f0 13% 45%,#1572b8 70%);--ls:#1d2b2f;--li:#2b3e43;--lh:#35505a;--lt:#d9f2e6;--sel:#52b35a;--selt:#0f2e12;--selb:#a6f0ad;--fr:#e8e8e8;--tt:#fff;--bt:#3f8fe0;--btd:#123a66;--rad:26px 26px 22px 22px;--rt:12px 12px 12px 40px}
-.tequ{--b:#2f6fc9;--bl:#4688e0;--bd:#0f2a55;--bs:#1b4688;--ln:radial-gradient(circle at 35% 30%,#fff7c8 0 12%,#ffd23f 13% 45%,#d18a00 70%);--ls:#10213d;--li:#1c3560;--lh:#284a80;--lt:#dbe8ff;--sel:#ffd23f;--selt:#3a2a00;--selb:#fff2a8;--fr:#d9dee8;--tt:#ffe680;--bt:#e9483a;--btd:#6b1610;--rad:40px 40px 18px 18px;--rt:30px 30px 10px 10px}
-.tgra{--b:#f2b707;--bl:#ffcc2e;--bd:#6b4a00;--bs:#a87400;--ln:radial-gradient(circle at 35% 30%,#ffe0d6 0 12%,#ff6a4a 13% 45%,#b0260f 70%);--ls:#8bac0f;--li:#9bbc0f;--lh:#acd02a;--lt:#0f380f;--sel:#306230;--selt:#cadc9f;--selb:#0f380f;--fr:#c8c6b8;--tt:#6b4a00;--bt:#53a83a;--btd:#1f4a12;--rad:14px;--rt:8px 8px 34px 8px}
-.tpet{--b:#b56fe0;--bl:#c98cf0;--bd:#4a1a6b;--bs:#7a3aa8;--ln:radial-gradient(circle at 35% 30%,#ffe3f1 0 12%,#ff7eb6 13% 45%,#c42d72 70%);--ls:#2c1e3d;--li:#3e2b57;--lh:#523a72;--lt:#f3e3ff;--sel:#ff9ccc;--selt:#4a0f2c;--selb:#ffd6ea;--fr:#f4eafb;--tt:#fff;--bt:#ff7eb6;--btd:#8a1d4f;--rad:48px;--rt:36px}
-.tpan{--b:#25332f;--bl:#33463f;--bd:#0b1210;--bs:#121b18;--ln:radial-gradient(circle at 35% 30%,#ffe9c9 0 12%,#ff9a2e 13% 45%,#b25300 70%);--ls:#0c1412;--li:#16231f;--lh:#20332d;--lt:#d6efe4;--sel:#ff9a2e;--selt:#2a1400;--selb:#ffd29e;--fr:#3a4a44;--tt:#ff9a2e;--bt:#1fa38a;--btd:#0a4a3d;--rad:20px 60px 20px 20px;--rt:14px}
+/* temas: cada dex inspirada num modelo clássico (em ordem) */
+.tbov{--b:#d42a2a;--bl:#e8433a;--bd:#5a0d0d;--bs:#8f1818;--ln:radial-gradient(circle at 35% 30%,#bff0ff 0 12%,#3fb6f0 13% 45%,#1572b8 70%);--ls:#11181c;--li:#1f2b31;--lh:#2b3c44;--lt:#d9f2e6;--sel:#52b35a;--selt:#0f2e12;--selb:#a6f0ad;--fr:#ececec;--tt:#fff;--bt:#3f8fe0;--btd:#123a66;--rad:10px 26px 10px 10px;--rt:8px 8px 8px 34px}
+.tequ{--b:#d6364d;--bl:#e8566a;--bd:#5e0f1c;--bs:#8e1f30;--ln:#222;--ls:#c3cf62;--li:#b2bf52;--lh:#cfda78;--lt:#26300c;--sel:#3e4a12;--selt:#e9f2a6;--selb:#26300c;--fr:#4a4048;--tt:#fff;--bt:#3a7fd6;--btd:#123a66;--rad:22px 22px 30px 30px;--rt:10px}
+.tgra{--b:#d93a2b;--bl:#ea5541;--bd:#560f08;--bs:#8f2014;--ln:#4bbf5a;--ls:#a7bf9e;--li:#b8cfb0;--lh:#c8dcc0;--lt:#1b2a18;--sel:#3d5838;--selt:#e3f1dd;--selb:#1b2a18;--fr:#2e2e30;--tt:#fff;--bt:#2f8f4a;--btd:#123d1d;--rad:70px 18px 18px 46px;--rt:10px 10px 30px 30px}
+.tpet{--b:#e0352f;--bl:#f05447;--bd:#5a0e0c;--bs:#97211b;--ln:#3f8fe0;--ls:#ece7dd;--li:#f8f4ec;--lh:#fff;--lt:#3a2a20;--sel:#e0352f;--selt:#fff;--selb:#5a0e0c;--fr:#3b3b3e;--tt:#fff;--bt:#3f8fe0;--btd:#123a66;--rad:24px;--rt:16px}
+.tpan{--b:#d93d3d;--bl:#ea5a56;--bd:#4a0e0e;--bs:#8a2222;--ln:#4bbf5a;--ls:#f4f3ee;--li:#fff;--lh:#ffeceb;--lt:#2f2f33;--sel:#d93d3d;--selt:#fff;--selb:#4a0e0e;--fr:#d8d8dc;--tt:#fff;--bt:#4bbf5a;--btd:#1d5a26;--rad:60px 20px 20px 60px;--rt:12px}
+/* enfeites que cada modelo usa */
+.dex .bola,.dex .gema,.dex .emb,.dex .dial,.dex .teclas,.dex .pts,.dex .dobra{display:none}
+.dex{position:relative}
+/* 1 · clássica: lente azul, teclado azul na direita */
+.tbov .teclas{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:14px;padding:6px;background:#1a1a1a;border:3px solid var(--bd);border-radius:6px}
+.tbov .teclas i{height:16px;background:#58a8ff;border:2px solid #1d4f8f;border-radius:2px}
+.tbov .lado.d .topo:after{content:"";width:46px;height:10px;margin-left:12px;background:linear-gradient(90deg,#fff 0 18px,transparent 18px 26px,#fff 26px)}
+/* 2 · bolinha preta em cima, tela LCD amarelo-esverdeada, botões redondos */
+.tequ .lente,.tequ .luz{display:none}
+.tequ .bola{display:block;width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#888 0 8%,#333 30%,#0a0a0a 70%);margin:0 auto;box-shadow:0 6px 0 #0006}
+.tequ .lado.e .topo{justify-content:center}
+.tequ .tela{border-color:#1a1a1a}
+.tequ .pts{display:flex;gap:8px}.tequ .pts i{width:16px;height:16px;border-radius:50%;background:#2a2a2a;border:2px solid var(--bd)}
+.tequ .pes .pl{display:none}
+.tequ .info .bar u{background:#26300c55}.tequ .info .bar u i{background:#3e4a12}
+.tequ .lista button canvas,.tequ .lista button .sem{background:#e3eba0}
+.tequ .lista,.tequ .info{font-family:ui-monospace,monospace}
+/* 3 · tampa com joia verde, dobradiça e emblema redondo */
+.tgra .lente,.tgra .luz{display:none}
+.tgra .gema{display:block;width:40px;height:40px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#d8ffd8 0 12%,#4bbf5a 25%,#1d6a2a 80%);border:4px solid var(--bd);margin-left:auto}
+.tgra .emb{display:block;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle,#3f8fe0 0 30%,#fff 31% 45%,#111 46% 60%,#fff 61%);border:3px solid #111;box-shadow:0 3px 0 #0005}
+.tgra .pes .sl,.tgra .pes .pl.b{display:none}
+.tgra .dobra{display:block;position:absolute;left:50%;top:60px;width:26px;margin-left:-13px;height:120px;border-radius:13px;background:linear-gradient(90deg,#777,#ddd 45%,#888);border:3px solid #333;z-index:2}
+.tgra .tela{border-color:#111;border-width:5px;border-radius:14px}
+/* 4 · tampa com emblema grande de anel e centro verde, botão azul */
+.tpet .lente,.tpet .luz{display:none}
+.tpet .emb{display:block;width:84px;height:84px;border-radius:50%;margin:0 auto 4px;background:radial-gradient(circle,#4bbf5a 0 16%,#8f1a0e 17% 26%,transparent 27%),linear-gradient(transparent 44%,#8f1a0e 44% 56%,transparent 56%),radial-gradient(circle,transparent 58%,#8f1a0e 59% 72%,transparent 73%);background-color:#d63a2a;box-shadow:inset 0 0 0 4px #ff9a8a}.tpet .pes .emb,.tgra .topo .emb{display:none}
+.tpet .lado.e .topo{justify-content:center}
+.dex.tpet .lado.e{background:linear-gradient(#f05447,#e0352f 30%)}
+.tpet .tela{border-color:#3b3b3e;border-width:6px;border-radius:12px}
+.tpet .pes .pl{display:none}.tpet .pes .bt{width:46px;height:46px;margin-left:0}.tpet .pes{justify-content:space-between}
+.tpet .info .bar u{background:#0000001a}
+/* 5 · asa cinza com controle, disco verde na lateral, tela clara */
+.dex.tpan .lado.e{background:linear-gradient(90deg,#3a3d43,#4a4e55);border-right-color:#1d1f22}
+.tpan .lente{display:none}.tpan .luz{border-color:#111}
+.tpan .dpad button,.tpan .dpad i{background:#1d1f22}
+.tpan .dial{display:block;width:54px;height:54px;border-radius:50%;background:radial-gradient(circle,#4bbf5a 0 22%,#2a2c30 23% 30%,#8a8d93 31% 52%,#2a2c30 53% 60%,#b8bbc0 61%);border:3px solid #1d1f22}
+.tpan .lado.d .topo{flex-direction:row-reverse}
+.tpan .marca{margin-left:0;margin-right:auto}
+.tpan .moldura{border-color:#1d1f22}
+.tpan .pes .pl.a{background:#d93d3d}.tpan .pes .pl.b{background:#d93d3d}
+.tpan .info .bar u{background:#0000001a}
+.tpan .dica,.tpet .dica,.tgra .dica,.tequ .dica{color:#fff}
 .dex{display:grid;grid-template-columns:1fr 1fr;background:var(--b);border:4px solid var(--bd);border-radius:var(--rad);box-shadow:0 14px 0 var(--bs),0 22px 40px #0005;overflow:hidden;font-family:'PopM',system-ui,sans-serif;transition:background .3s}
 .dex .lado{padding:22px 24px 26px;position:relative}
 .dex .lado.e{border-right:6px solid var(--bd);background:linear-gradient(var(--bl),var(--b) 40%)}
@@ -7652,7 +7695,7 @@ const cssM=document.createElement('style');cssM.textContent=`
 .dex .moldura{background:var(--fr);border:3px solid var(--bd);border-radius:var(--rt);padding:14px 18px 26px;position:relative}
 .dex .moldura:before{content:"";position:absolute;top:6px;left:50%;width:26px;margin-left:-13px;height:6px;background:radial-gradient(circle,var(--b) 3px,transparent 3.5px) 0 0/13px 6px repeat-x}
 .dex .tela{position:relative;height:230px;border:3px solid #333;border-radius:6px;overflow:hidden;display:flex;align-items:flex-end;justify-content:center;padding-bottom:16px;box-sizing:border-box}
-.dex .tela canvas{width:204px;height:168px;image-rendering:pixelated;position:relative;z-index:2}
+.dex .tela canvas{width:204px;height:192px;image-rendering:pixelated;position:relative;z-index:2}
 .dex .cen{position:absolute;inset:0;z-index:0;overflow:hidden}
 .dex .cen *{position:absolute}
 .dex .tela .vazio{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#fff;font:700 15px 'PopB',sans-serif;gap:6px;text-shadow:0 2px 4px #0008}
@@ -7681,7 +7724,7 @@ const cssM=document.createElement('style');cssM.textContent=`
 .dex .lista button:hover{background:var(--lh)}
 .dex .lista button.ver{background:var(--sel);color:var(--selt);border-color:var(--selb)}
 .dex .lista button .nn{font:700 12px ui-monospace,monospace;opacity:.7;width:34px}
-.dex .lista button canvas{width:44px;height:36px;image-rendering:pixelated;background:#ffffff1c;border-radius:5px}
+.dex .lista button canvas{width:39px;height:36px;image-rendering:pixelated;background:#ffffff1c;border-radius:5px}
 .dex .lista button .sem{width:44px;height:36px;display:flex;align-items:center;justify-content:center;background:#ffffff1c;border-radius:5px;font-size:16px}
 .dex .lista button .ck{margin-left:auto;font-size:12px;font-weight:800}
 .dex .info{margin-top:16px;background:var(--ls);border:3px solid var(--bd);border-radius:10px;padding:14px 16px;color:var(--lt)}
@@ -7697,10 +7740,6 @@ const cssM=document.createElement('style');cssM.textContent=`
 .dex .escolher:hover{filter:brightness(1.1)}.dex .escolher:active{transform:translateY(4px);box-shadow:0 1px 0 var(--btd)}
 .dex .escolher:disabled{opacity:1!important;filter:none!important;background:#5bd36a!important;border-color:#1f4d22;box-shadow:0 5px 0 #1f4d22;color:#0f2e12;cursor:default}
 .dex .dica{color:var(--tt);font-size:11.5px;margin-top:12px;text-align:center;opacity:.85}
-.tgra .lista button{font-family:ui-monospace,monospace;font-weight:700}
-.tgra .lista button canvas,.tgra .lista button .sem{background:#cadc9f}
-.tgra .info{background:#9bbc0f;color:#0f380f}.tgra .info .bar u{background:#306230}
-.tpan .lente{border-color:#ff9a2e}
 /* cenários */
 .cen.pasto{background:linear-gradient(#bfe6fa,#e2f4fc 58%,#9bd17a 58% 66%,#7cb85b 66%)}
 .cen .sol{width:38px;height:38px;border-radius:50%;background:#ffe066;box-shadow:0 0 18px #ffe066;top:18px;left:22px}
@@ -7772,14 +7811,14 @@ function trocaDex(id){dexAt=id;try{localStorage.setItem('mb-dex',id);}catch(e){}
 function anda(k){const L=itens(),i=L.findIndex(d=>d.m===ver);ver=L[(i+k+L.length)%L.length].m;marcaCards();const b=grid.querySelector('.lista .ver');if(b)b.scrollIntoView({block:'nearest'});}
 if(grid){
   grid.innerHTML=`<div class="dexsel">${GRUPOS.map(g=>`<button type="button" class="t${g.id}" data-g="${g.id}"><i></i><span>${g.nome}<small></small></span></button>`).join('')}</div>
-    <div class="dex"><div class="lado e"><div class="topo"><div class="lente"></div><div class="luz r"></div><div class="luz y"></div><div class="luz g"></div></div>
+    <div class="dex"><span class="dobra"></span><div class="lado e"><div class="topo"><span class="bola"></span><span class="emb"></span><div class="lente"></div><div class="luz r"></div><div class="luz y"></div><div class="luz g"></div><span class="gema"></span></div>
     <div class="moldura"><div class="tela"><div class="cen"></div><div class="vazio"><b>✖</b>Nenhum companheiro</div><span class="ativo">✓ COM VOCÊ</span><div class="scan"></div></div>
     <div class="bot"><span class="bol"></span><span class="gr"><i></i><i></i><i></i></span></div></div>
     <div class="ctrl"><div class="nome"></div><div class="dpad"><button class="u" title="Anterior">▲</button><button class="l" title="Anterior">◀</button><i></i><button class="r" title="Próximo">▶</button><button class="dd" title="Próximo">▼</button></div></div>
-    <div class="pes"><span class="pl a"></span><span class="pl b"></span><span class="sl"><i></i><i></i><i></i></span><span class="bt"></span></div></div>
-    <div class="lado d"><div class="topo"><span class="marca"></span></div><div class="lista"></div>
+    <div class="pes"><span class="emb"></span><span class="pl a"></span><span class="pl b"></span><span class="pts"><i></i><i></i><i></i><i></i></span><span class="sl"><i></i><i></i><i></i></span><span class="bt"></span></div></div>
+    <div class="lado d"><div class="topo"><span class="dial"></span><span class="marca"></span></div><div class="lista"></div>
     <div class="info"><div class="tp"></div><div class="ap"></div><p></p><div class="bars"></div></div>
-    <button type="button" class="escolher"></button><div class="dica">Use ◀ ▶ ou as setas do teclado para navegar e Enter para escolher</div></div></div>`;
+    <div class="teclas"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><button type="button" class="escolher"></button><div class="dica">Use ◀ ▶ ou as setas do teclado para navegar e Enter para escolher</div></div></div>`;
   telaCv=document.createElement('canvas');telaCv.width=GW;telaCv.height=GH;grid.querySelector('.tela').appendChild(telaCv);
   grid.querySelectorAll('.dexsel button').forEach(b=>b.onclick=()=>trocaDex(b.dataset.g));
   const ds=()=>grid.querySelectorAll('.dexsel button').forEach(b=>b.classList.toggle('on',b.dataset.g===dexAt));
