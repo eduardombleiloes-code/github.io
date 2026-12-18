@@ -7479,7 +7479,7 @@ const LISTA=[
   ['nelore','Boizinho Nelore','Cinza-claro, com cupim, orelhas caídas, barbela e focinho preto. Muge "Mu!".'],
   ['cavalo','Cavalinho alazão','Marrom-avermelhado, crina escura, lista branca na cara e meias brancas. Relincha "Hiin!".'],
   ['pampa','Cavalo pampa','Branco com manchas grandes caramelo e crina mesclada. Relincha "Hiin!".']];
-let esc='malhada';try{const v=localStorage.getItem('mb-companheiro');esc=v==='0'?'0':LISTA.some(l=>l[0]===v)?v:'malhada';}catch(e){}
+let esc='0';try{const v=localStorage.getItem('mb-companheiro');esc=LISTA.some(l=>l[0]===v)?v:'0';}catch(e){} // primeira visita: nenhum
 function escolhe(m){const antes=esc;esc=m;try{localStorage.setItem('mb-companheiro',m);}catch(e){}marcaCards();
   if(m==='0'){desliga();return;}
   if(vivo&&antes!=='0'){MOD=m;ultChave='';V.y=Math.max(V.y,1);V.vy=520;V.vx=0;V.va=V.dir*360;V.forca=500;muda('voa',99);poeira(8,1);setTimeout(()=>fala('Muuu! ♥'),400);return;}
@@ -7504,7 +7504,7 @@ const cssM=document.createElement('style');cssM.textContent=`
 const grid=$('compGrid'),prevs=[];
 function marcaCards(){if(grid)grid.querySelectorAll('.comp').forEach(b=>b.classList.toggle('sel',b.dataset.m===esc));}
 if(grid){
-  [...LISTA,['0','Nenhum companheiro','Tira o bichinho da tela. Você pode escolher outro quando quiser.']].forEach(([m,t,d])=>{
+  [['0','Nenhum companheiro','Sem bichinho na tela. Você pode escolher um quando quiser.'],...LISTA].forEach(([m,t,d])=>{
     const b=document.createElement('button');b.type='button';b.className='comp';b.dataset.m=m;
     const pal=document.createElement('div');pal.className='pal';
     if(m==='0')pal.innerHTML='<span class="sem">✖</span>';else{const c=document.createElement('canvas');c.width=GW;c.height=GH;pal.appendChild(c);prevs.push([c,m]);}
