@@ -7474,48 +7474,125 @@ function liga1(){if(vivo)return;vivo=true;
   document.body.appendChild(el);V.x=rnd(40,Math.max(60,innerWidth-W()-40));V.y=innerHeight*.5;V.vy=0;V.vx=0;V.va=0;V.forca=500;muda('voa',99);ultChave='';ult=0;raf=requestAnimationFrame(loop);}
 function desliga(){vivo=false;cancelAnimationFrame(raf);if(el)el.remove();document.querySelectorAll('.vfx').forEach(d=>d.remove());}
 // ---------- escolha do companheiro (página Outros → Companheiros) ----------
-const LISTA=[
-  ['malhada','Vaquinha malhada','Branquinha com manchas pretas, focinho rosa e sininho na coleira. Muge "Mu!".'],
-  ['nelore','Boizinho Nelore','Cinza-claro, com cupim, orelhas caídas, barbela e focinho preto. Muge "Mu!".'],
-  ['cavalo','Cavalinho alazão','Marrom-avermelhado, crina escura, lista branca na cara e meias brancas. Relincha "Hiin!".'],
-  ['pampa','Cavalo pampa','Branco com manchas grandes caramelo e crina mesclada. Relincha "Hiin!".']];
+const DEX=[
+  {m:'0',n:'Nenhum',t:[['Vazio','#9a9a9a']],d:'Nenhum bichinho passeando pela tela. O pasto fica quietinho até você escolher um companheiro.',al:'—',pe:'—',st:[0,0,0,0]},
+  {m:'malhada',n:'Vaquinha malhada',t:[['Bovino','#c9772f'],['Leiteira','#e07ba0']],d:'Branquinha com manchas pretas, focinho rosa e sininho na coleira. Adora capim fresquinho, tira cochilos no meio do dia e muge "Mu!" para todo mundo.',al:'1,40 m',pe:'550 kg',st:[95,45,60,90]},
+  {m:'nelore',n:'Boizinho Nelore',t:[['Bovino','#c9772f'],['Zebuíno','#7d8aa6']],d:'Cinza-claro, com cupim nas costas, orelhas compridas e caídas, barbela e focinho preto. Forte e resistente ao calor, é a estrela dos leilões.',al:'1,55 m',pe:'800 kg',st:[85,50,80,85]},
+  {m:'cavalo',n:'Cavalinho alazão',t:[['Equino','#8a5a3c'],['Corredor','#e2b23a']],d:'Marrom-avermelhado, crina escura, lista branca na cara e meias brancas. Pasta de cabeça baixa e relincha "Hiin!" quando fica feliz.',al:'1,60 m',pe:'480 kg',st:[80,90,55,70]},
+  {m:'pampa',n:'Cavalo pampa',t:[['Equino','#8a5a3c'],['Malhado','#5aa1c9']],d:'Branco com manchas grandes caramelo e crina mesclada. Cada pampa tem um desenho único no pelo, não existe outro igual.',al:'1,58 m',pe:'470 kg',st:[90,85,65,70]}];
+const LISTA=DEX.filter(d=>d.m!=='0').map(d=>[d.m]);
+const ST=['Fofura','Velocidade','Teimosia','Apetite'];
 let esc='0';try{const v=localStorage.getItem('mb-companheiro');esc=LISTA.some(l=>l[0]===v)?v:'0';}catch(e){} // primeira visita: nenhum
+let ver=esc; // o que está aparecendo na tela da dex
 function escolhe(m){const antes=esc;esc=m;try{localStorage.setItem('mb-companheiro',m);}catch(e){}marcaCards();
   if(m==='0'){desliga();return;}
   if(vivo&&antes!=='0'){MOD=m;ultChave='';V.y=Math.max(V.y,1);V.vy=520;V.vx=0;V.va=V.dir*360;V.forca=500;muda('voa',99);poeira(8,1);setTimeout(()=>fala('Muuu! ♥'),400);return;}
   MOD=m;liga1();setTimeout(()=>fala('Muuu! ♥'),700);}
 const cssM=document.createElement('style');cssM.textContent=`
-#companheiros .compwrap{max-width:1100px;margin:0 auto;padding:26px 20px 140px}
-#companheiros .compgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:18px}
-#companheiros .comp{position:relative;display:flex;flex-direction:column;align-items:stretch;width:100%;background:var(--card,#fff);border:2px solid #e6dccb;border-radius:16px;overflow:hidden;cursor:pointer;text-align:left;padding:0;font:inherit;color:inherit;transition:transform .15s,box-shadow .15s,border-color .15s}
-#companheiros .comp:hover{transform:translateY(-3px);box-shadow:0 10px 24px #0002}
-#companheiros .comp.sel{border-color:#d9b25f;box-shadow:0 0 0 3px #d9b25f55}
-#companheiros .comp .pal{width:100%;box-sizing:border-box;align-self:stretch;flex:0 0 150px;height:150px;display:flex;align-items:flex-end;justify-content:center;background:linear-gradient(#e9f4fb 0 62%,#9bd17a 62% 70%,#7cb85b 70%);padding-bottom:12px}
-#companheiros .comp .pal canvas{width:136px;height:112px;flex:0 0 auto;image-rendering:pixelated}
-#companheiros .comp .pal .sem{font-size:54px;opacity:.55;align-self:center;margin-top:30px}
-#companheiros .comp .tx{padding:14px 16px 16px}
-#companheiros .comp h3{margin:0 0 6px;font-size:17px;font-family:'PopB',sans-serif;color:var(--brown,#6b4a2b)}
-#companheiros .comp p{margin:0;font-size:13px;line-height:1.45;opacity:.8}
-#companheiros .comp .ok{position:absolute;top:10px;right:10px;background:#d9b25f;color:#2a1c12;font:700 12px system-ui,sans-serif;padding:4px 10px;border-radius:999px;display:none}
-#companheiros .comp.sel .ok{display:block}
-#companheiros .dica{margin:0 0 18px;opacity:.8;font-size:14px}
-[data-theme=dark] #companheiros .comp{background:#2a2420;border-color:#4a3d2c}
-[data-theme=dark] #companheiros .comp .pal{background:linear-gradient(#1d2a3a 0 62%,#3f6b32 62% 70%,#355a2a 70%)}`;document.head.appendChild(cssM);
-const grid=$('compGrid'),prevs=[];
-function marcaCards(){if(grid)grid.querySelectorAll('.comp').forEach(b=>b.classList.toggle('sel',b.dataset.m===esc));}
+#companheiros .compwrap{max-width:1040px;margin:0 auto;padding:28px 18px 150px}
+.dex{display:grid;grid-template-columns:1fr 1fr;gap:0;background:#d4283b;border:4px solid #5b0d17;border-radius:26px 26px 22px 22px;box-shadow:0 14px 0 #8f1525,0 22px 40px #0005;overflow:hidden;font-family:'PopM',system-ui,sans-serif}
+.dex .lado{padding:22px 24px 26px;position:relative}
+.dex .lado.e{border-right:6px solid #5b0d17;background:linear-gradient(#e2394c,#d4283b 40%)}
+.dex .lado.d{background:linear-gradient(#d4283b,#c41f32)}
+.dex .topo{display:flex;align-items:center;gap:12px;margin:-4px 0 18px}
+.dex .lente{width:58px;height:58px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#bff0ff 0 12%,#3fb6f0 13% 45%,#1572b8 70%);border:5px solid #fff;box-shadow:0 0 0 3px #5b0d17,0 0 16px #6fd0ff99;animation:dexl 2.6s ease-in-out infinite}
+@keyframes dexl{50%{box-shadow:0 0 0 3px #5b0d17,0 0 26px #9fe2ff}}
+.dex .luz{width:14px;height:14px;border-radius:50%;border:2px solid #5b0d17;align-self:flex-start;margin-top:4px}
+.dex .luz.r{background:#ff5252}.dex .luz.y{background:#ffd23f}.dex .luz.g{background:#5bd36a}
+.dex .marca{margin-left:auto;color:#fff;font-family:'PopB',sans-serif;font-size:20px;letter-spacing:.06em;text-shadow:2px 2px 0 #5b0d17}
+.dex .moldura{background:#e8e8e8;border:3px solid #5b0d17;border-radius:12px 12px 12px 40px;padding:14px 18px 26px;position:relative}
+.dex .moldura:before{content:"";position:absolute;top:6px;left:50%;width:26px;margin-left:-13px;height:6px;background:radial-gradient(circle,#d4283b 3px,transparent 3.5px) 0 0/13px 6px repeat-x}
+.dex .tela{position:relative;height:230px;border:3px solid #333;border-radius:6px;overflow:hidden;background:linear-gradient(#cfeaf7 0 58%,#9bd17a 58% 66%,#7cb85b 66%);display:flex;align-items:flex-end;justify-content:center;padding-bottom:16px;box-sizing:border-box}
+.dex .tela canvas{width:204px;height:168px;image-rendering:pixelated;position:relative;z-index:1}
+.dex .tela .nuv{position:absolute;top:22px;width:54px;height:16px;background:#fff;border-radius:16px;opacity:.9;animation:dexn 18s linear infinite}
+.dex .tela .nuv:before{content:"";position:absolute;left:12px;top:-9px;width:24px;height:20px;background:#fff;border-radius:50%}
+@keyframes dexn{from{transform:translateX(-80px)}to{transform:translateX(480px)}}
+.dex .tela .vazio{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#33522a;font:700 15px 'PopB',sans-serif;gap:6px}
+.dex .tela .vazio b{font-size:44px;opacity:.5}
+.dex .tela .scan{position:absolute;inset:0;background:repeating-linear-gradient(#0000 0 3px,#0000000d 3px 4px);pointer-events:none;z-index:2}
+.dex .ativo{position:absolute;top:8px;right:8px;z-index:3;background:#5bd36a;color:#103a14;border:2px solid #103a14;font:800 11px system-ui,sans-serif;padding:3px 8px;border-radius:999px;display:none}
+.dex .ativo.on{display:block}
+.dex .bot{display:flex;align-items:center;justify-content:space-between;margin-top:10px}
+.dex .bot .bol{width:22px;height:22px;border-radius:50%;background:#d4283b;border:2px solid #5b0d17}
+.dex .bot .gr{display:flex;flex-direction:column;gap:3px}.dex .bot .gr i{display:block;width:30px;height:3px;background:#555;border-radius:2px}
+.dex .ctrl{display:flex;align-items:center;gap:18px;margin-top:18px}
+.dex .nome{flex:1;background:#52b35a;border:3px solid #1f4d22;border-radius:8px;padding:9px 12px;color:#0f2e12;font:700 15px 'PopB',sans-serif;box-shadow:inset 0 0 0 2px #7fd487}
+.dex .nome small{display:block;font:600 11px system-ui,sans-serif;opacity:.75;margin-bottom:2px;letter-spacing:.06em}
+.dex .dpad{position:relative;width:72px;height:72px;flex:0 0 auto}
+.dex .dpad button{position:absolute;background:#2a2a2a;border:0;cursor:pointer;color:#777;font-size:10px;padding:0}
+.dex .dpad button:hover{background:#3a3a3a;color:#ddd}
+.dex .dpad .u,.dex .dpad .dd{left:24px;width:24px;height:25px}.dex .dpad .u{top:0;border-radius:5px 5px 0 0}.dex .dpad .dd{bottom:0;border-radius:0 0 5px 5px}
+.dex .dpad .l,.dex .dpad .r{top:24px;width:25px;height:24px}.dex .dpad .l{left:0;border-radius:5px 0 0 5px}.dex .dpad .r{right:0;border-radius:0 5px 5px 0}
+.dex .dpad i{position:absolute;left:24px;top:24px;width:24px;height:24px;background:#2a2a2a}
+.dex .lista{background:#1d2b2f;border:3px solid #5b0d17;border-radius:10px;padding:8px;max-height:290px;overflow:auto;display:flex;flex-direction:column;gap:4px;box-shadow:inset 0 0 0 2px #0d1416}
+.dex .lista button{display:flex;align-items:center;gap:10px;background:#2b3e43;border:2px solid transparent;border-radius:7px;padding:3px 10px 3px 4px;color:#d9f2e6;font:600 13px 'PopM',system-ui,sans-serif;cursor:pointer;text-align:left}
+.dex .lista button:hover{background:#35505a}
+.dex .lista button.ver{background:#52b35a;color:#0f2e12;border-color:#a6f0ad}
+.dex .lista button .nn{font:700 12px ui-monospace,monospace;opacity:.7;width:34px}
+.dex .lista button canvas{width:44px;height:36px;image-rendering:pixelated;background:#ffffff14;border-radius:5px}
+.dex .lista button .sem{width:44px;height:36px;display:flex;align-items:center;justify-content:center;background:#ffffff14;border-radius:5px;font-size:16px}
+.dex .lista button .ck{margin-left:auto;font-size:12px;color:#5bd36a}
+.dex .lista button.ver .ck{color:#0f2e12}
+.dex .info{margin-top:16px;background:#1d2b2f;border:3px solid #5b0d17;border-radius:10px;padding:14px 16px;color:#d9f2e6}
+.dex .info .tp{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.dex .info .tp span{font:800 11px system-ui,sans-serif;color:#fff;padding:3px 10px;border-radius:999px;text-transform:uppercase;letter-spacing:.05em;text-shadow:0 1px 0 #0005}
+.dex .info p{margin:0 0 10px;font-size:13px;line-height:1.5;color:#c4dccf}
+.dex .info .ap{display:flex;gap:16px;font-size:12px;color:#9fc0b2;margin-bottom:10px}.dex .info .ap b{color:#fff}
+.dex .info .bar{display:grid;grid-template-columns:78px 1fr 30px;align-items:center;gap:8px;font-size:11px;margin:4px 0;color:#9fc0b2}
+.dex .info .bar u{display:block;height:8px;background:#0d1416;border-radius:4px;overflow:hidden;text-decoration:none}
+.dex .info .bar u i{display:block;height:100%;background:linear-gradient(90deg,#5bd36a,#ffd23f);border-radius:4px;transition:width .5s}
+.dex .info .bar em{font-style:normal;color:#fff;text-align:right}
+.dex .escolher{margin-top:16px;width:100%;text-align:center;justify-content:center;background:#3f8fe0;color:#fff;border:3px solid #123a66;border-radius:12px;padding:12px;font:800 15px 'PopB',system-ui,sans-serif;cursor:pointer;box-shadow:0 5px 0 #123a66;letter-spacing:.03em;transition:transform .08s,box-shadow .08s}
+.dex .escolher:hover{background:#4d9cf0}.dex .escolher:active{transform:translateY(4px);box-shadow:0 1px 0 #123a66}
+.dex .escolher:disabled{opacity:1!important;filter:none!important;background:#5bd36a!important;border-color:#1f4d22;box-shadow:0 5px 0 #1f4d22;color:#0f2e12;cursor:default}
+.dex .dica{color:#ffe1e5;font-size:11.5px;margin-top:12px;text-align:center;opacity:.85}
+.dex .pes{display:flex;align-items:center;gap:12px;margin-top:22px}
+.dex .pes .pl{width:64px;height:12px;border-radius:8px;border:2px solid #5b0d17}.dex .pes .pl.a{background:#5bd36a}.dex .pes .pl.b{background:#ffd23f}
+.dex .pes .bt{width:38px;height:38px;border-radius:50%;background:#3f8fe0;border:3px solid #123a66;margin-left:auto;box-shadow:0 3px 0 #123a66}
+.dex .pes .sl{display:flex;flex-direction:column;gap:4px}.dex .pes .sl i{display:block;width:44px;height:4px;background:#5b0d17;border-radius:2px;opacity:.6}
+@media(max-width:780px){.dex{grid-template-columns:1fr}.dex .lado.e{border-right:0;border-bottom:6px solid #5b0d17}}`;document.head.appendChild(cssM);
+const grid=$('compGrid'),miniPrev=[];let telaCv=null,pinta2=null;
+const num=i=>'#'+String(i).padStart(3,'0');
+function marcaCards(){if(!grid)return;grid.querySelectorAll('.lista button').forEach(b=>{b.classList.toggle('ver',b.dataset.m===ver);b.querySelector('.ck').textContent=b.dataset.m===esc?'✓ com você':'';});mostra();}
+function mostra(){if(!grid)return;const i=DEX.findIndex(d=>d.m===ver),d=DEX[i];
+  grid.querySelector('.nome').innerHTML='<small>'+num(i)+'</small>'+d.n;
+  grid.querySelector('.tp').innerHTML=d.t.map(([t,c])=>'<span style="background:'+c+'">'+t+'</span>').join('');
+  grid.querySelector('.info p').textContent=d.d;
+  grid.querySelector('.ap').innerHTML='<span>Altura: <b>'+d.al+'</b></span><span>Peso: <b>'+d.pe+'</b></span>';
+  grid.querySelector('.bars').innerHTML=ST.map((n,k)=>'<div class="bar">'+n+'<u><i style="width:'+d.st[k]+'%"></i></u><em>'+d.st[k]+'</em></div>').join('');
+  grid.querySelector('.vazio').style.display=ver==='0'?'flex':'none';telaCv.style.display=ver==='0'?'none':'block';
+  grid.querySelector('.ativo').classList.toggle('on',ver===esc&&ver!=='0');
+  const bt=grid.querySelector('.escolher');bt.disabled=ver===esc;bt.textContent=ver===esc?(ver==='0'?'✓ Sem companheiro':'✓ Esse é o seu companheiro'):(ver==='0'?'Ficar sem companheiro':'★ Escolher '+d.n);
+  pinta2='';}
+function anda(k){const i=DEX.findIndex(d=>d.m===ver);ver=DEX[(i+k+DEX.length)%DEX.length].m;marcaCards();const b=grid.querySelector('.lista .ver');if(b)b.scrollIntoView({block:'nearest'});}
 if(grid){
-  [['0','Nenhum companheiro','Sem bichinho na tela. Você pode escolher um quando quiser.'],...LISTA].forEach(([m,t,d])=>{
-    const b=document.createElement('button');b.type='button';b.className='comp';b.dataset.m=m;
-    const pal=document.createElement('div');pal.className='pal';
-    if(m==='0')pal.innerHTML='<span class="sem">✖</span>';else{const c=document.createElement('canvas');c.width=GW;c.height=GH;pal.appendChild(c);prevs.push([c,m]);}
-    b.appendChild(pal);b.insertAdjacentHTML('beforeend','<span class="ok">✓ Escolhido</span><div class="tx"><h3>'+t+'</h3><p>'+d+'</p></div>');
-    b.onclick=()=>{if(m!==esc)escolhe(m);};grid.appendChild(b);});
+  grid.innerHTML=`<div class="dex"><div class="lado e"><div class="topo"><div class="lente"></div><div class="luz r"></div><div class="luz y"></div><div class="luz g"></div></div>
+    <div class="moldura"><div class="tela"><div class="nuv" style="animation-delay:-4s"></div><div class="nuv" style="top:48px;animation-delay:-12s;transform:scale(.7)"></div><div class="vazio"><b>✖</b>Nenhum companheiro</div><span class="ativo">✓ COM VOCÊ</span><div class="scan"></div></div>
+    <div class="bot"><span class="bol"></span><span class="gr"><i></i><i></i><i></i></span></div></div>
+    <div class="ctrl"><div class="nome"></div><div class="dpad"><button class="u" title="Anterior">▲</button><button class="l" title="Anterior">◀</button><i></i><button class="r" title="Próximo">▶</button><button class="dd" title="Próximo">▼</button></div></div>
+    <div class="pes"><span class="pl a"></span><span class="pl b"></span><span class="sl"><i></i><i></i><i></i></span><span class="bt"></span></div></div>
+    <div class="lado d"><div class="topo"><span class="marca">MB·DEX</span></div><div class="lista"></div>
+    <div class="info"><div class="tp"></div><div class="ap"></div><p></p><div class="bars"></div></div>
+    <button type="button" class="escolher"></button><div class="dica">Use ◀ ▶ ou as setas do teclado para navegar e Enter para escolher</div></div></div>`;
+  telaCv=document.createElement('canvas');telaCv.width=GW;telaCv.height=GH;grid.querySelector('.tela').appendChild(telaCv);
+  const L=grid.querySelector('.lista');
+  DEX.forEach((d,i)=>{const b=document.createElement('button');b.type='button';b.dataset.m=d.m;b.innerHTML='<span class="nn">'+num(i)+'</span>';
+    if(d.m==='0')b.insertAdjacentHTML('beforeend','<span class="sem">✖</span>');else{const c=document.createElement('canvas');c.width=GW;c.height=GH;pinta(c,quadro({mod:d.m,olho:'aberto',fr:0,tail:.4}));b.appendChild(c);}
+    b.insertAdjacentHTML('beforeend','<span>'+d.n+'</span><span class="ck"></span>');
+    b.onclick=()=>{ver=d.m;marcaCards();};b.ondblclick=()=>{ver=d.m;if(ver!==esc)escolhe(ver);};L.appendChild(b);});
+  grid.querySelector('.dpad .u').onclick=grid.querySelector('.dpad .l').onclick=()=>anda(-1);
+  grid.querySelector('.dpad .dd').onclick=grid.querySelector('.dpad .r').onclick=()=>anda(1);
+  grid.querySelector('.escolher').onclick=()=>{if(ver!==esc)escolhe(ver);};
+  addEventListener('keydown',e=>{const sec=$('companheiros');if(!sec||!sec.classList.contains('on')||e.target.matches&&e.target.matches('input,textarea,select'))return;
+    if(e.key==='ArrowDown'||e.key==='ArrowRight'){e.preventDefault();anda(1);}else if(e.key==='ArrowUp'||e.key==='ArrowLeft'){e.preventDefault();anda(-1);}else if(e.key==='Enter'&&ver!==esc){e.preventDefault();escolhe(ver);}});
   marcaCards();
-  // prévias animadas: andando no lugar e piscando (só quando a página está aberta)
-  let ch='';const anima=t=>{requestAnimationFrame(anima);const sec=$('companheiros');if(!sec||!sec.classList.contains('on'))return;
-    const p=t/1000*8,k=Math.sin(p*Math.PI/2),fr=Math.floor(t/125)%4,pisca=(t/1000)%3<.12;
-    const o={fr,tail:Math.sin(t/1000*3)*.7,olho:pisca?'fechado':'aberto',legs:[[Math.round(k),k>0?1:0],[Math.round(-k),k<0?1:0],[Math.round(-k),k<0?1:0],[Math.round(k),k>0?1:0]],by:Math.abs(Math.cos(p*Math.PI/2))>.7?0:-1};
-    const key=JSON.stringify(o);if(key===ch)return;ch=key;prevs.forEach(([c,m])=>pinta(c,quadro(Object.assign({mod:m},o))));};
+  // tela grande animada: anda no lugar, pisca, de vez em quando come ou fica feliz
+  const anima=t=>{requestAnimationFrame(anima);const sec=$('companheiros');if(!sec||!sec.classList.contains('on')||ver==='0')return;
+    const sg=t/1000,ciclo=sg%8,p=sg*7,k=Math.sin(p*Math.PI/2),fr=Math.floor(sg*8)%4;let o;
+    if(ciclo>5&&ciclo<6.6)o={fr,hy:5,hx:1,boca:Math.floor(sg*6)%2,olho:'feliz',tail:Math.sin(sg*3)*.7};
+    else if(ciclo>=6.6&&ciclo<7.4)o={fr,hy:-2,boca:true,olho:'feliz',tail:Math.sin(sg*14)*1.6};
+    else o={fr,tail:Math.sin(sg*3)*.7,olho:sg%3<.12?'fechado':'aberto',legs:[[Math.round(k),k>0?1:0],[Math.round(-k),k<0?1:0],[Math.round(-k),k<0?1:0],[Math.round(k),k>0?1:0]],by:Math.abs(Math.cos(p*Math.PI/2))>.7?0:-1};
+    o.mod=ver;const key=JSON.stringify(o);if(key===pinta2)return;pinta2=key;pinta(telaCv,quadro(o));};
   requestAnimationFrame(anima);}
 if(esc!=='0'){MOD=esc;liga1();}
 addEventListener('resize',()=>{if(vivo)V.x=clamp(V.x,0,innerWidth-W());});
