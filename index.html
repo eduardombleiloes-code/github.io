@@ -7250,9 +7250,17 @@ function cavalo(o){
   else if(t==='grande'||t==='confusa'){ret(x,y-1,2,3,'e');px(x,y-1,'E');}
   else{ret(x,y,2,2,'e');px(x,y,'E');}
   px(X+1,Y+4,'b');
+  if(o.mod==='pampa'){ // pelagem pampa: branco com manchas grandes marrons
+    const B=[[10,12+by,4.6],[6,10+by,3],[19,14+by,3.2],[16,10+by,2.2],[X+1,Y+1,3.6],[X+5,Y+2,1.8]];
+    const mancha=(x,y)=>B.some(([cx,cy,r])=>(x-cx)**2+((y-cy)*1.2)**2<=r*r);
+    for(let y=0;y<GH;y++)for(let i=0;i<GW;i++){const c=g[y][i];
+      if((c==='a'||c==='A')&&!mancha(i,y))g[y][i]=c==='a'?'n':'N';
+      else if(c==='E'&&y<16+by)g[y][i]=mancha(i,y)?'n':'n';}
+    for(let y=0;y<GH;y++)for(let i=0;i<GW;i++)if(g[y][i]==='q'&&(i+y)%3===0)g[y][i]='N'; // crina mesclada
+  }
   return g;
 }
-function quadro(o){if(o.mod==='cavalo')return cavalo(o);
+function quadro(o){if(o.mod==='cavalo'||o.mod==='pampa')return cavalo(o);
   const g=[...Array(GH)].map(()=>Array(GW).fill(''));
   const px=(x,y,c)=>{x=Math.round(x);y=Math.round(y);if(x>=0&&y>=0&&x<GW&&y<GH)g[y][x]=c;};
   const ret=(x,y,w,h,c)=>{for(let j=0;j<h;j++)for(let i=0;i<w;i++)px(x+i,y+j,c);};
@@ -7334,7 +7342,7 @@ const css=document.createElement('style');css.textContent=`
 let el=null,cv=null,vivo=false,raf=0,ult=0;
 const V={x:200,y:0,vx:0,vy:0,dir:1,est:'parada',t:0,dur:2,fr:0,ang:0,va:0,sq:1,arr:null,tonta:0,ultClique:0,passo:0,cool:0,mov:false};
 const W=()=>GW*ESC,H=()=>GH*ESC,chao=()=>innerHeight; // y = distância do chão (0 = no chão)
-function fala(t){if(MOD==='cavalo')t=t.replace(/mu+/gi,m=>{const s='Hi'+'i'.repeat(Math.max(1,m.length-1))+'n';return m===m.toUpperCase()?s.toUpperCase():s;});const b=document.createElement('div');b.className='vfx vbal';b.textContent=t;document.body.appendChild(b);
+function fala(t){if(MOD==='cavalo'||MOD==='pampa')t=t.replace(/mu+/gi,m=>{const s='Hi'+'i'.repeat(Math.max(1,m.length-1))+'n';return m===m.toUpperCase()?s.toUpperCase():s;});const b=document.createElement('div');b.className='vfx vbal';b.textContent=t;document.body.appendChild(b);
   const r=el.getBoundingClientRect();b.style.left=(r.left+r.width*(V.dir>0?.55:.05))+'px';b.style.top=(r.top-34)+'px';setTimeout(()=>b.remove(),1500);}
 function solta(cls,txt,x,y,extra){const d=document.createElement('div');d.className='vfx '+cls;if(txt)d.textContent=txt;d.style.left=x+'px';d.style.top=y+'px';if(extra)for(const k in extra)d.style.setProperty(k,extra[k]);document.body.appendChild(d);setTimeout(()=>d.remove(),2400);return d;}
 function cabeca(){const r=el.getBoundingClientRect();return[r.left+r.width*(V.dir>0?.78:.22),r.top+r.height*.22];}
@@ -7462,7 +7470,7 @@ function liga1(){if(vivo)return;vivo=true;
   document.body.appendChild(el);V.x=rnd(40,Math.max(60,innerWidth-W()-40));V.y=innerHeight*.5;V.vy=0;V.vx=0;V.va=0;V.forca=500;muda('voa',99);ultChave='';ult=0;raf=requestAnimationFrame(loop);}
 function desliga(){vivo=false;cancelAnimationFrame(raf);if(el)el.remove();document.querySelectorAll('.vfx').forEach(d=>d.remove());}
 const btn=$('btnVaca');
-const ICO={malhada:'🐄',nelore:'🐂',cavalo:'🐴'};
+const ICO={malhada:'🐄',nelore:'🐂',cavalo:'🐴',pampa:'🐎'};
 function marca(m){btn.classList.toggle('on',m!=='0');btn.textContent=(ICO[m]||'🐄')+' Companheiro';btn.title='Escolher o companheiro';}
 let esc='malhada';try{const v=localStorage.getItem('mb-companheiro');esc=v==='0'?'0':ICO[v]?v:'malhada';}catch(e){}
 function escolhe(m){const antes=esc;esc=m;try{localStorage.setItem('mb-companheiro',m);}catch(e){}marca(m);
@@ -7486,7 +7494,7 @@ let menu=null;
 function fechaMenu(){if(menu){menu.remove();menu=null;}}
 function abreMenu(){fechaMenu();menu=document.createElement('div');menu.id='vacaMenu';
   menu.innerHTML='<div class="vt">Companheiro</div>';
-  [['malhada','Vaquinha malhada'],['nelore','Boizinho Nelore'],['cavalo','Cavalinho'],['0','Nenhum companheiro']].forEach(([m,t])=>{const b=document.createElement('button');if(esc===m)b.className='sel';
+  [['malhada','Vaquinha malhada'],['nelore','Boizinho Nelore'],['cavalo','Cavalinho alazão'],['pampa','Cavalo pampa'],['0','Nenhum companheiro']].forEach(([m,t])=>{const b=document.createElement('button');if(esc===m)b.className='sel';
     if(m==='0'){b.innerHTML='<span class="sem">✖</span>'+t;}else{const c=document.createElement('canvas');c.width=GW;c.height=GH;pinta(c,quadro({mod:m,olho:'feliz',fr:0,tail:.5}));b.appendChild(c);b.append(t);}
     b.onclick=()=>{fechaMenu();if(m!==esc)escolhe(m);};menu.appendChild(b);});
   document.body.appendChild(menu);const r=btn.getBoundingClientRect();
