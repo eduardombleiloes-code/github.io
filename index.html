@@ -565,7 +565,6 @@ nav.tabs #btnVaca.on{border-color:#d9b25f;box-shadow:inset 0 0 0 1px #d9b25f55}
   <button class="tab" role="tab" data-tab="catalogos" id="tabbtn-catalogos">Catálogos</button>
   <button class="tab" role="tab" data-tab="outros" id="tabbtn-outros">Outros</button>
   <span class="sp"></span>
-  <button id="btnVaca" title="Escolher o companheiro">🐄 Companheiro</button>
   <button id="btnFull" title="Tela cheia (F11)">⛶ Tela cheia</button>
   <button id="btnTema" title="Alternar modo claro/escuro">🌙 Dark mode</button>
 </nav>
@@ -2823,6 +2822,7 @@ numeros(document.querySelector('.tlh'));tudo();ajustaTela();render();
     <a class="card ferr" href="#veditor"><div class="pv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="15" height="14" rx="2"/><path d="M17 10l5-3v10l-5-3z"/></svg><b>EDITOR DE VÍDEO</b></div><div class="cb"><h3>EDITOR DE VÍDEO</h3><p>Importe os vídeos, corte, divida, junte, coloque transições (dissolver, fade pelo preto, deslizar) e exporte em MP4.</p><span class="go">Abrir →</span></div></a>
     <a class="card ferr" href="#feditor"><div class="pv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="M21 16l-5-5-9 9"/></svg><b>EDITOR DE FOTOS</b></div><div class="cb"><h3>EDITOR DE FOTOS</h3><p>Ajuste cores, filtros, corte, texto, marca d'água, moldura e colagem de várias fotos.</p><span class="go">Abrir →</span></div></a>
     <a class="card ferr" href="#frames"><div class="pv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M17.5 14v7M14 17.5h7"/></svg><b>EXTRATOR DE FRAMES</b></div><div class="cb"><h3>EXTRATOR DE FRAMES</h3><p>Coloque o vídeo, o site tira os frames e você baixa só os que quiser.</p><span class="go">Abrir →</span></div></a>
+    <a class="card ferr" href="#companheiros"><div class="pv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="16" rx="4.5" ry="3.5"/><circle cx="5.5" cy="10.5" r="2"/><circle cx="9.5" cy="6.5" r="2"/><circle cx="14.5" cy="6.5" r="2"/><circle cx="18.5" cy="10.5" r="2"/></svg><b>COMPANHEIROS</b></div><div class="cb"><h3>COMPANHEIROS</h3><p>Escolha o bichinho que passeia pela parte de baixo do site: vaquinha, nelore, cavalinhos ou nenhum.</p><span class="go">Abrir →</span></div></a>
   </div>
   <div class="grp">Backup do site</div>
   <div class="bkp"><p>Salva num arquivo tudo o que o site guarda neste navegador: <b>catálogos em andamento</b> (com fotos, artes e links), o tema claro/escuro e as preferências. Use para levar para outro computador, ou antes de limpar o navegador.</p>
@@ -2830,6 +2830,10 @@ numeros(document.querySelector('.tlh'));tudo();ajustaTela();render();
     <input type="file" id="bkFile" accept=".mbbackup,.zip" hidden><p class="bkmsg" id="bkMsg"></p>
     <p class="bknota">Os projetos do Editor de Vídeo não ficam no navegador: salve-os pelo botão “💾 Salvar projeto” dentro do editor.</p></div>
   </div>
+</section>
+<section id="companheiros" class="tabpanel">
+  <header><h1><a class="voltamb" href="#outros">← Voltar para Outros</a>Companheiros<small>Escolha o bichinho que passeia pela parte de baixo do site. Ele segue o mouse, pode ser pego, arremessado e ganha carinho com um clique.</small></h1></header>
+  <div class="compwrap"><div class="compgrid" id="compGrid"></div></div>
 </section>
 <section id="frames" class="tabpanel">
   <header><h1><a class="voltamb" href="#outros">← Voltar para Outros</a>Extrator de Frames<small>Arraste os vídeos, clique nos frames que quiser e baixe só esses. Tudo roda no seu navegador, nada é enviado.</small></h1></header>
@@ -4751,20 +4755,20 @@ function abrirEditorVideo(){ // editor de vídeo isolado num iframe (carrega uma
 function abrirAba(id){
   const capCat=/^catalogo-(capao|sesmarias|aurora)$/.test(id)?id.slice(9):'';if(capCat)id='catalogo';if(id==='catalogo'&&window.ccTema)window.ccTema(capCat||'mb');
   const home=id==='home';
-  const tg=TABS.find(t=>t.id===id),navId=id==='catalogo'?'catalogos':(id==='editor'||id==='frames'||id==='veditor'||id==='feditor')?'outros':tg?(tg.brand||'home'):id; // catálogo e geradores ficam dentro da área de cada marca
+  const tg=TABS.find(t=>t.id===id),navId=id==='catalogo'?'catalogos':(id==='editor'||id==='frames'||id==='veditor'||id==='feditor'||id==='companheiros')?'outros':tg?(tg.brand||'home'):id; // catálogo e geradores ficam dentro da área de cada marca
   document.querySelectorAll('nav.tabs .tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===navId));
   $('home').classList.toggle('on',home);
   $('capao').classList.toggle('on',id==='capao');
   $('sesmarias').classList.toggle('on',id==='sesmarias');
   $('aurora').classList.toggle('on',id==='aurora');
   $('apae').classList.toggle('on',id==='apae');
-  $('catalogos').classList.toggle('on',id==='catalogos');$('outros').classList.toggle('on',id==='outros');$('veditor').classList.toggle('on',id==='veditor');if(id==='veditor')abrirEditorVideo();$('feditor').classList.toggle('on',id==='feditor');if(id==='feditor')abrirEditorFotos();$('frames').classList.toggle('on',id==='frames');if(id!=='frames'&&window.fxFechar)window.fxFechar();
+  $('catalogos').classList.toggle('on',id==='catalogos');$('outros').classList.toggle('on',id==='outros');$('veditor').classList.toggle('on',id==='veditor');if(id==='veditor')abrirEditorVideo();$('feditor').classList.toggle('on',id==='feditor');if(id==='feditor')abrirEditorFotos();$('frames').classList.toggle('on',id==='frames');$('companheiros').classList.toggle('on',id==='companheiros');if(id!=='frames'&&window.fxFechar)window.fxFechar();
   $('catalogo').classList.toggle('on',id==='catalogo');$('editor').classList.toggle('on',id==='editor');if(id==='editor'&&window.edAbrir)window.edAbrir();if(id==='catalogo'&&window.ccAbrir)window.ccAbrir();
   // catálogo de fazenda usa as cores da fazenda (Capão, Sesmarias, Aurora)
   const marca=id==='catalogo'?capCat:navId;
   if(marca==='capao'||marca==='sesmarias'||marca==='aurora'||marca==='apae')document.documentElement.dataset.brand=marca;else delete document.documentElement.dataset.brand;
   TABS.forEach(t=>t.root.classList.toggle('on',t.id===id));
-  ACTIVE=(home||id==='veditor'||id==='feditor'||id==='catalogos'||id==='catalogo'||id==='editor'||id==='frames'||id==='outros'||id==='capao'||id==='sesmarias'||id==='aurora'||id==='apae')?null:TABS.find(t=>t.id===id);if(ACTIVE)ACTIVE.render();
+  ACTIVE=(home||id==='companheiros'||id==='veditor'||id==='feditor'||id==='catalogos'||id==='catalogo'||id==='editor'||id==='frames'||id==='outros'||id==='capao'||id==='sesmarias'||id==='aurora'||id==='apae')?null:TABS.find(t=>t.id===id);if(ACTIVE)ACTIVE.render();
   window.scrollTo(0,0);
 }
 document.querySelectorAll('nav.tabs .tab').forEach(b=>b.onclick=()=>{abrirAba(b.dataset.tab);history.replaceState(null,'','#'+b.dataset.tab);});
@@ -4930,7 +4934,7 @@ function separarMatrizes(boxId){ // igual à aba MB: P.O em “Lotes e animais�
     });
   }
   try{history.scrollRestoration='manual'}catch(e){}
-  const ir=()=>{const h=location.hash.slice(1);abrirAba(h==='gc-capao-po'?'gc-capao-ind':(h==='catalogo'||h==='catalogo-capao'||h==='catalogo-sesmarias'||h==='catalogo-aurora'||h==='catalogos'||h==='veditor'||h==='feditor'||h==='editor'||h==='frames'||h==='outros'||h==='capao'||h==='sesmarias'||h==='aurora'||h==='apae'||TABS.some(t=>t.id===h))?h:'home');};
+  const ir=()=>{const h=location.hash.slice(1);abrirAba(h==='gc-capao-po'?'gc-capao-ind':(h==='catalogo'||h==='catalogo-capao'||h==='catalogo-sesmarias'||h==='catalogo-aurora'||h==='catalogos'||h==='veditor'||h==='feditor'||h==='editor'||h==='frames'||h==='companheiros'||h==='outros'||h==='capao'||h==='sesmarias'||h==='aurora'||h==='apae'||TABS.some(t=>t.id===h))?h:'home');};
   addEventListener('hashchange',ir);ir();
 })();
 </script>
@@ -7469,41 +7473,52 @@ function liga1(){if(vivo)return;vivo=true;
   if(!el){el=document.createElement('div');el.id='vaca';el.title='Companheiro: clique para fazer carinho, arraste para pegar e jogar';cv=document.createElement('canvas');cv.width=GW;cv.height=GH;el.appendChild(cv);liga();}
   document.body.appendChild(el);V.x=rnd(40,Math.max(60,innerWidth-W()-40));V.y=innerHeight*.5;V.vy=0;V.vx=0;V.va=0;V.forca=500;muda('voa',99);ultChave='';ult=0;raf=requestAnimationFrame(loop);}
 function desliga(){vivo=false;cancelAnimationFrame(raf);if(el)el.remove();document.querySelectorAll('.vfx').forEach(d=>d.remove());}
-const btn=$('btnVaca');
-const ICO={malhada:'🐄',nelore:'🐂',cavalo:'🐴',pampa:'🐎'};
-function marca(m){btn.classList.toggle('on',m!=='0');btn.textContent=(ICO[m]||'🐄')+' Companheiro';btn.title='Escolher o companheiro';}
-let esc='malhada';try{const v=localStorage.getItem('mb-companheiro');esc=v==='0'?'0':ICO[v]?v:'malhada';}catch(e){}
-function escolhe(m){const antes=esc;esc=m;try{localStorage.setItem('mb-companheiro',m);}catch(e){}marca(m);
+// ---------- escolha do companheiro (página Outros → Companheiros) ----------
+const LISTA=[
+  ['malhada','Vaquinha malhada','Branquinha com manchas pretas, focinho rosa e sininho na coleira. Muge "Mu!".'],
+  ['nelore','Boizinho Nelore','Cinza-claro, com cupim, orelhas caídas, barbela e focinho preto. Muge "Mu!".'],
+  ['cavalo','Cavalinho alazão','Marrom-avermelhado, crina escura, lista branca na cara e meias brancas. Relincha "Hiin!".'],
+  ['pampa','Cavalo pampa','Branco com manchas grandes caramelo e crina mesclada. Relincha "Hiin!".']];
+let esc='malhada';try{const v=localStorage.getItem('mb-companheiro');esc=v==='0'?'0':LISTA.some(l=>l[0]===v)?v:'malhada';}catch(e){}
+function escolhe(m){const antes=esc;esc=m;try{localStorage.setItem('mb-companheiro',m);}catch(e){}marcaCards();
   if(m==='0'){desliga();return;}
   if(vivo&&antes!=='0'){MOD=m;ultChave='';V.y=Math.max(V.y,1);V.vy=520;V.vx=0;V.va=V.dir*360;V.forca=500;muda('voa',99);poeira(8,1);setTimeout(()=>fala('Muuu! ♥'),400);return;}
   MOD=m;liga1();setTimeout(()=>fala('Muuu! ♥'),700);}
 const cssM=document.createElement('style');cssM.textContent=`
-#vacaMenu{position:fixed;z-index:9995;background:#fff;border:1.5px solid #d9b25f;border-radius:12px;box-shadow:0 10px 30px #0004;padding:6px;min-width:190px;font:600 14px system-ui,sans-serif}
-#vacaMenu .vt{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#8a7560;padding:6px 10px 4px}
-#vacaMenu button{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-radius:8px;padding:6px 10px;color:#3b2a20;font:inherit;cursor:pointer;text-align:left}
-#vacaMenu button:hover{background:#f6ecd8}
-#vacaMenu button.sel{background:#f3e3bf}
-#vacaMenu button.sel:after{content:"✓";margin-left:auto;color:#a8812c}
-#vacaMenu canvas{width:51px;height:42px;image-rendering:pixelated}
-#vacaMenu .sem{width:51px;text-align:center;font-size:20px}
-[data-theme=dark] #vacaMenu{background:#2a2420;color:#eee}
-[data-theme=dark] #vacaMenu button{color:#f1e6d6}
-[data-theme=dark] #vacaMenu button:hover{background:#3a312a}
-[data-theme=dark] #vacaMenu button.sel{background:#4a3d2c}`;document.head.appendChild(cssM);
-let menu=null;
-function fechaMenu(){if(menu){menu.remove();menu=null;}}
-function abreMenu(){fechaMenu();menu=document.createElement('div');menu.id='vacaMenu';
-  menu.innerHTML='<div class="vt">Companheiro</div>';
-  [['malhada','Vaquinha malhada'],['nelore','Boizinho Nelore'],['cavalo','Cavalinho alazão'],['pampa','Cavalo pampa'],['0','Nenhum companheiro']].forEach(([m,t])=>{const b=document.createElement('button');if(esc===m)b.className='sel';
-    if(m==='0'){b.innerHTML='<span class="sem">✖</span>'+t;}else{const c=document.createElement('canvas');c.width=GW;c.height=GH;pinta(c,quadro({mod:m,olho:'feliz',fr:0,tail:.5}));b.appendChild(c);b.append(t);}
-    b.onclick=()=>{fechaMenu();if(m!==esc)escolhe(m);};menu.appendChild(b);});
-  document.body.appendChild(menu);const r=btn.getBoundingClientRect();
-  menu.style.top=(r.bottom+6)+'px';menu.style.left=clamp(r.right-menu.offsetWidth,8,innerWidth-menu.offsetWidth-8)+'px';}
-btn.onclick=e=>{e.stopPropagation();menu?fechaMenu():abreMenu();};
-document.addEventListener('pointerdown',e=>{if(menu&&!menu.contains(e.target)&&e.target!==btn)fechaMenu();});
-addEventListener('keydown',e=>{if(e.key==='Escape')fechaMenu();});
-marca(esc);if(esc!=='0'){MOD=esc;liga1();}
-addEventListener('resize',()=>{fechaMenu();if(vivo)V.x=clamp(V.x,0,innerWidth-W());});
+#companheiros .compwrap{max-width:1100px;margin:0 auto;padding:26px 20px 140px}
+#companheiros .compgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:18px}
+#companheiros .comp{position:relative;display:flex;flex-direction:column;align-items:stretch;width:100%;background:var(--card,#fff);border:2px solid #e6dccb;border-radius:16px;overflow:hidden;cursor:pointer;text-align:left;padding:0;font:inherit;color:inherit;transition:transform .15s,box-shadow .15s,border-color .15s}
+#companheiros .comp:hover{transform:translateY(-3px);box-shadow:0 10px 24px #0002}
+#companheiros .comp.sel{border-color:#d9b25f;box-shadow:0 0 0 3px #d9b25f55}
+#companheiros .comp .pal{width:100%;box-sizing:border-box;align-self:stretch;flex:0 0 150px;height:150px;display:flex;align-items:flex-end;justify-content:center;background:linear-gradient(#e9f4fb 0 62%,#9bd17a 62% 70%,#7cb85b 70%);padding-bottom:12px}
+#companheiros .comp .pal canvas{width:136px;height:112px;flex:0 0 auto;image-rendering:pixelated}
+#companheiros .comp .pal .sem{font-size:54px;opacity:.55;align-self:center;margin-top:30px}
+#companheiros .comp .tx{padding:14px 16px 16px}
+#companheiros .comp h3{margin:0 0 6px;font-size:17px;font-family:'PopB',sans-serif;color:var(--brown,#6b4a2b)}
+#companheiros .comp p{margin:0;font-size:13px;line-height:1.45;opacity:.8}
+#companheiros .comp .ok{position:absolute;top:10px;right:10px;background:#d9b25f;color:#2a1c12;font:700 12px system-ui,sans-serif;padding:4px 10px;border-radius:999px;display:none}
+#companheiros .comp.sel .ok{display:block}
+#companheiros .dica{margin:0 0 18px;opacity:.8;font-size:14px}
+[data-theme=dark] #companheiros .comp{background:#2a2420;border-color:#4a3d2c}
+[data-theme=dark] #companheiros .comp .pal{background:linear-gradient(#1d2a3a 0 62%,#3f6b32 62% 70%,#355a2a 70%)}`;document.head.appendChild(cssM);
+const grid=$('compGrid'),prevs=[];
+function marcaCards(){if(grid)grid.querySelectorAll('.comp').forEach(b=>b.classList.toggle('sel',b.dataset.m===esc));}
+if(grid){
+  [...LISTA,['0','Nenhum companheiro','Tira o bichinho da tela. Você pode escolher outro quando quiser.']].forEach(([m,t,d])=>{
+    const b=document.createElement('button');b.type='button';b.className='comp';b.dataset.m=m;
+    const pal=document.createElement('div');pal.className='pal';
+    if(m==='0')pal.innerHTML='<span class="sem">✖</span>';else{const c=document.createElement('canvas');c.width=GW;c.height=GH;pal.appendChild(c);prevs.push([c,m]);}
+    b.appendChild(pal);b.insertAdjacentHTML('beforeend','<span class="ok">✓ Escolhido</span><div class="tx"><h3>'+t+'</h3><p>'+d+'</p></div>');
+    b.onclick=()=>{if(m!==esc)escolhe(m);};grid.appendChild(b);});
+  marcaCards();
+  // prévias animadas: andando no lugar e piscando (só quando a página está aberta)
+  let ch='';const anima=t=>{requestAnimationFrame(anima);const sec=$('companheiros');if(!sec||!sec.classList.contains('on'))return;
+    const p=t/1000*8,k=Math.sin(p*Math.PI/2),fr=Math.floor(t/125)%4,pisca=(t/1000)%3<.12;
+    const o={fr,tail:Math.sin(t/1000*3)*.7,olho:pisca?'fechado':'aberto',legs:[[Math.round(k),k>0?1:0],[Math.round(-k),k<0?1:0],[Math.round(-k),k<0?1:0],[Math.round(k),k>0?1:0]],by:Math.abs(Math.cos(p*Math.PI/2))>.7?0:-1};
+    const key=JSON.stringify(o);if(key===ch)return;ch=key;prevs.forEach(([c,m])=>pinta(c,quadro(Object.assign({mod:m},o))));};
+  requestAnimationFrame(anima);}
+if(esc!=='0'){MOD=esc;liga1();}
+addEventListener('resize',()=>{if(vivo)V.x=clamp(V.x,0,innerWidth-W());});
 document.addEventListener('visibilitychange',()=>{ult=0;});
 })();
 </script>
