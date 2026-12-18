@@ -7209,11 +7209,50 @@ $('bkFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f
 (()=>{
 const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rnd=(a,b)=>a+Math.random()*(b-a);
 const GW=34,GH=28,ESC=3; // grade do desenho (pixels) e quanto aumenta na tela
-const COR={w:'#fffaf2',W:'#efe4d6',s:'#3b2a20',p:'#f6aabb',P:'#d9738c',h:'#ecdcab',H:'#c9b37a',e:'#1b1410',E:'#ffffff',b:'#ff9db4',g:'#4b3a2e',y:'#f4c542',Y:'#c99a1f',r:'#c94a3a',t:'#3b2a20',u:'#f6b3c2',n:'#f1eee9',N:'#cfc9c1',D:'#a8a198',m:'#4a4340',M:'#1f1b19',k:'#4a3f36',c:'#2f6fb8'};
+const COR={w:'#fffaf2',W:'#efe4d6',s:'#3b2a20',p:'#f6aabb',P:'#d9738c',h:'#ecdcab',H:'#c9b37a',e:'#1b1410',E:'#ffffff',b:'#ff9db4',g:'#4b3a2e',y:'#f4c542',Y:'#c99a1f',r:'#c94a3a',t:'#3b2a20',u:'#f6b3c2',n:'#f1eee9',N:'#cfc9c1',D:'#a8a198',m:'#4a4340',M:'#1f1b19',k:'#4a3f36',c:'#2f6fb8',a:'#b8733c',A:'#93572c',q:'#3a2416',z:'#e9cda8',Z:'#b98f6a'};
 let MOD='malhada'; // modelo atual: malhada | nelore
 // ---------- desenho ----------
 // desenha a vaca numa grade pequena (cada célula vira um "pixel"), depois contorna tudo de marrom escuro
-function quadro(o){
+// cavalinho alazão: pescoço liga o corpo à cabeça (acompanha quando a cabeça abaixa pra comer)
+function cavalo(o){
+  const g=[...Array(GH)].map(()=>Array(GW).fill(''));
+  const px=(x,y,c)=>{x=Math.round(x);y=Math.round(y);if(x>=0&&y>=0&&x<GW&&y<GH)g[y][x]=c;};
+  const ret=(x,y,w,h,c)=>{for(let j=0;j<h;j++)for(let i=0;i<w;i++)px(x+i,y+j,c);};
+  const red=(x,y,w,h,c,r=1)=>{for(let j=0;j<h;j++)for(let i=0;i<w;i++){const cx=i<r?r-i:i>=w-r?i-(w-1-r):0,cy=j<r?r-j:j>=h-r?j-(h-1-r):0;if(cx*cx+cy*cy<=r*r+.5)px(x+i,y+j,c);}};
+  const dt=o.deitada,by=(o.by||0)+(dt?2:0),hy=((o.hy||0)>=4?Math.round(o.hy*2.1):(o.hy||0))+by+(dt?1:0),hx=(o.hy||0)>=4?2:(o.hx||0);
+  // rabo comprido de crina
+  const ta=o.tail||0;for(let i=0;i<9;i++){const x=5-i*.35+Math.sin(i*.5)*ta*.8*(i/8),y=11+by+i;px(x,y,'q');px(x-1,y,i>1?'q':'');if(i>3)px(x+1,y,'q');}
+  // pernas compridas com meias brancas nas da frente
+  if(!dt){const L=o.legs||[0,0,0,0];[[7,0],[10,1],[19,2],[22,3]].forEach(([x,k])=>{const d=L[k]||0,dx=typeof d==='object'?d[0]:0,dy=typeof d==='object'?d[1]:d;
+      ret(x+dx,16+by-dy,2,6,k%2?'A':'a');if(k>=2)ret(x+dx,20+by-dy,2,2,'E');ret(x+dx,22+by-dy,2,1,'q');});}
+  else{ret(8,18+by,5,2,'A');ret(18,18+by,5,2,'A');ret(12,19+by,2,1,'q');ret(22,19+by,2,1,'q');}
+  // corpo
+  red(5,9+by,20,dt?8:9,'a',3);
+  // pescoço: do peito até a cabeça
+  const X=22+hx,Y=3+hy,ax=21,ay=10+by,bx=X+1,byy=Y+4;
+  for(let t=0;t<=1.001;t+=.08){const x=ax+(bx-ax)*t,y=ay+(byy-ay)*t;red(Math.round(x-2),Math.round(y-2),5,5,'a',2);}
+  // crina no alto do pescoço
+  for(let t=0;t<=1.001;t+=.08){const x=ax+(bx-ax)*t-2.2,y=ay+(byy-ay)*t-1.6;px(x,y,'q');px(x-1,y+1,'q');}
+  // cabeça comprida
+  ret(X+1,Y-1,1,2,'a');px(X+1,Y-2,'A');ret(X+3,Y-1,1,2,'A');px(X+3,Y-2,'q'); // orelhas
+  red(X,Y,6,6,'a',2);red(X+3,Y+3,7,5,'a',2);
+  ret(X+1,Y,3,1,'q');px(X+2,Y+1,'q'); // topete
+  ret(X+4,Y+1,1,3,'E');ret(X+5,Y+3,1,2,'E'); // estrela/lista branca
+  red(X+6,Y+4,4,4,'z',1);px(X+8,Y+5,'Z'); // focinho clarinho + narina
+  if(o.boca||o.torta)ret(X+6,Y+7,3,1,'Z');
+  ret(X+3,Y+3,1,5,'r');ret(X+3,Y+5,6,1,'r');px(X+3,Y+5,'y'); // cabresto
+  // olho (de perfil)
+  const x=X+2,y=Y+2,t=o.olho||'aberto';
+  if(t==='fechado')ret(x,y+1,2,1,'e');
+  else if(t==='feliz'){px(x,y+1,'e');px(x+1,y,'e');}
+  else if(t==='x'){px(x,y,'e');px(x+1,y+1,'e');}
+  else if(t==='tonta'){ret(x,y,2,2,'e');px(x+(o.fr%2),y+(o.fr>>1&1),'E');}
+  else if(t==='grande'||t==='confusa'){ret(x,y-1,2,3,'e');px(x,y-1,'E');}
+  else{ret(x,y,2,2,'e');px(x,y,'E');}
+  px(X+1,Y+4,'b');
+  return g;
+}
+function quadro(o){if(o.mod==='cavalo')return cavalo(o);
   const g=[...Array(GH)].map(()=>Array(GW).fill(''));
   const px=(x,y,c)=>{x=Math.round(x);y=Math.round(y);if(x>=0&&y>=0&&x<GW&&y<GH)g[y][x]=c;};
   const ret=(x,y,w,h,c)=>{for(let j=0;j<h;j++)for(let i=0;i<w;i++)px(x+i,y+j,c);};
@@ -7295,7 +7334,7 @@ const css=document.createElement('style');css.textContent=`
 let el=null,cv=null,vivo=false,raf=0,ult=0;
 const V={x:200,y:0,vx:0,vy:0,dir:1,est:'parada',t:0,dur:2,fr:0,ang:0,va:0,sq:1,arr:null,tonta:0,ultClique:0,passo:0,cool:0,mov:false};
 const W=()=>GW*ESC,H=()=>GH*ESC,chao=()=>innerHeight; // y = distância do chão (0 = no chão)
-function fala(t){const b=document.createElement('div');b.className='vfx vbal';b.textContent=t;document.body.appendChild(b);
+function fala(t){if(MOD==='cavalo')t=t.replace(/mu+/gi,m=>{const s='Hi'+'i'.repeat(Math.max(1,m.length-1))+'n';return m===m.toUpperCase()?s.toUpperCase():s;});const b=document.createElement('div');b.className='vfx vbal';b.textContent=t;document.body.appendChild(b);
   const r=el.getBoundingClientRect();b.style.left=(r.left+r.width*(V.dir>0?.55:.05))+'px';b.style.top=(r.top-34)+'px';setTimeout(()=>b.remove(),1500);}
 function solta(cls,txt,x,y,extra){const d=document.createElement('div');d.className='vfx '+cls;if(txt)d.textContent=txt;d.style.left=x+'px';d.style.top=y+'px';if(extra)for(const k in extra)d.style.setProperty(k,extra[k]);document.body.appendChild(d);setTimeout(()=>d.remove(),2400);return d;}
 function cabeca(){const r=el.getBoundingClientRect();return[r.left+r.width*(V.dir>0?.78:.22),r.top+r.height*.22];}
@@ -7423,13 +7462,13 @@ function liga1(){if(vivo)return;vivo=true;
   document.body.appendChild(el);V.x=rnd(40,Math.max(60,innerWidth-W()-40));V.y=innerHeight*.5;V.vy=0;V.vx=0;V.va=0;V.forca=500;muda('voa',99);ultChave='';ult=0;raf=requestAnimationFrame(loop);}
 function desliga(){vivo=false;cancelAnimationFrame(raf);if(el)el.remove();document.querySelectorAll('.vfx').forEach(d=>d.remove());}
 const btn=$('btnVaca');
-const MODS={malhada:'🐄 Malhada',nelore:'🐂 Nelore'};
-function marca(m){btn.classList.toggle('on',m!=='0');btn.textContent=(m==='nelore'?'🐂':'🐄')+' Companheiro';btn.title='Escolher o companheiro';}
-let esc='malhada';try{const v=localStorage.getItem('mb-companheiro');esc=v==='0'?'0':v==='nelore'?'nelore':'malhada';}catch(e){}
+const ICO={malhada:'🐄',nelore:'🐂',cavalo:'🐴'};
+function marca(m){btn.classList.toggle('on',m!=='0');btn.textContent=(ICO[m]||'🐄')+' Companheiro';btn.title='Escolher o companheiro';}
+let esc='malhada';try{const v=localStorage.getItem('mb-companheiro');esc=v==='0'?'0':ICO[v]?v:'malhada';}catch(e){}
 function escolhe(m){const antes=esc;esc=m;try{localStorage.setItem('mb-companheiro',m);}catch(e){}marca(m);
   if(m==='0'){desliga();return;}
-  if(vivo&&antes!=='0'){MOD=m;ultChave='';V.y=Math.max(V.y,1);V.vy=520;V.vx=0;V.va=V.dir*360;V.forca=500;muda('voa',99);poeira(8,1);setTimeout(()=>fala(m==='nelore'?'Muuu! 🐂':'Muuu! ♥'),400);return;}
-  MOD=m;liga1();setTimeout(()=>fala(m==='nelore'?'Muuu! 🐂':'Muuu! ♥'),700);}
+  if(vivo&&antes!=='0'){MOD=m;ultChave='';V.y=Math.max(V.y,1);V.vy=520;V.vx=0;V.va=V.dir*360;V.forca=500;muda('voa',99);poeira(8,1);setTimeout(()=>fala('Muuu! ♥'),400);return;}
+  MOD=m;liga1();setTimeout(()=>fala('Muuu! ♥'),700);}
 const cssM=document.createElement('style');cssM.textContent=`
 #vacaMenu{position:fixed;z-index:9995;background:#fff;border:1.5px solid #d9b25f;border-radius:12px;box-shadow:0 10px 30px #0004;padding:6px;min-width:190px;font:600 14px system-ui,sans-serif}
 #vacaMenu .vt{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#8a7560;padding:6px 10px 4px}
@@ -7447,7 +7486,7 @@ let menu=null;
 function fechaMenu(){if(menu){menu.remove();menu=null;}}
 function abreMenu(){fechaMenu();menu=document.createElement('div');menu.id='vacaMenu';
   menu.innerHTML='<div class="vt">Companheiro</div>';
-  [['malhada','Vaquinha malhada'],['nelore','Boizinho Nelore'],['0','Nenhum companheiro']].forEach(([m,t])=>{const b=document.createElement('button');if(esc===m)b.className='sel';
+  [['malhada','Vaquinha malhada'],['nelore','Boizinho Nelore'],['cavalo','Cavalinho'],['0','Nenhum companheiro']].forEach(([m,t])=>{const b=document.createElement('button');if(esc===m)b.className='sel';
     if(m==='0'){b.innerHTML='<span class="sem">✖</span>'+t;}else{const c=document.createElement('canvas');c.width=GW;c.height=GH;pinta(c,quadro({mod:m,olho:'feliz',fr:0,tail:.5}));b.appendChild(c);b.append(t);}
     b.onclick=()=>{fechaMenu();if(m!==esc)escolhe(m);};menu.appendChild(b);});
   document.body.appendChild(menu);const r=btn.getBoundingClientRect();
