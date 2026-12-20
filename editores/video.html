@@ -337,7 +337,7 @@ const ICON=Object.fromEntries(Object.entries(TR).map(([k,v])=>[k,v[1]]));
 const SEM_SOBRA=['corte','preto','branco']; // essas não sobrepõem os dois trechos
 const FPS=30,FD=1/FPS,IMG_DUR=5;
 // propriedades de cada item que entram no desfazer e na cópia
-const CAMPOS=['in','out','start','vol','mudo','x','y','s','o','sp','hdrfix','fi','fo','flt','br','ct','sa','hu','bl','mh','mv','afi','afo','anim','and','ans','duck','dk','kb','kz','kfx','kfy'];
+const CAMPOS=['trava','in','out','start','vol','mudo','x','y','s','o','sp','hdrfix','fi','fo','flt','br','ct','sa','hu','bl','mh','mv','afi','afo','anim','and','ans','duck','dk','kb','kz','kfx','kfy'];
 let INTERNO=false;
 const SITE=(()=>{try{return parent!==window&&parent.veGCs?parent:null;}catch(e){return null;}})();
 // imagens e a tela não podem ser arrastadas como arquivo (isso criava cópias “download”)
@@ -600,8 +600,9 @@ function transparente(im){
   try{const c=document.createElement('canvas'),w=c.width=64,h=c.height=Math.max(1,Math.round(64*im.naturalHeight/im.naturalWidth)),x=c.getContext('2d');x.drawImage(im,0,0,w,h);
     const d=x.getImageData(0,0,w,h).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]<250)n++;return n>d.length/4*.05;}catch(e){return false;}
 }
+const GC_TRAVA=new WeakSet(); // GCs vindos do “Puxar GC”: entram travados no lugar (preenchendo a tela)
 function novoItem(F,v){
-  const it={id:++uid,f:F,in:0,out:F.tipo==='img'?IMG_DUR:F.dur,start:0,tr:{type:'corte',d:.8},vol:1,mudo:false,x:0,y:0,s:1,o:1,sp:1,fi:0,fo:0,flt:'',br:100,ct:100,sa:100,hu:0,bl:0,mh:false,mv:false,afi:0,afo:0};
+  const it={trava:GC_TRAVA.has(F.file),id:++uid,f:F,in:0,out:F.tipo==='img'?IMG_DUR:F.dur,start:0,tr:{type:'corte',d:.8},vol:1,mudo:false,x:0,y:0,s:1,o:1,sp:1,fi:0,fo:0,flt:'',br:100,ct:100,sa:100,hu:0,bl:0,mh:false,mv:false,afi:0,afo:0};
   if(F.tipo==='video'){it.el=v||novoVideo(F.url);it.el.addEventListener('loadeddata',()=>render(),{once:true});}
   if(F.tipo==='audio'){it.el=v||(()=>{const a=new Audio();a.preload='auto';a.src=F.url;return a;})();it.duck=true;it.dk=.25;it.vol=.6;}
   return it;
@@ -813,7 +814,9 @@ function caixaSel(){
   b.style.left=(cv.offsetLeft+r.x*k)+'px';b.style.top=(cv.offsetTop+r.y*k)+'px';b.style.width=(r.w*k)+'px';b.style.height=(r.h*k)+'px';
 }
 $('selb').onpointerdown=e=>{
-  const it=S.sel;if(!it)return;e.preventDefault();e.stopPropagation();pausa();guardarHist();
+  const it=S.sel;if(!it)return;e.preventDefault();e.stopPropagation();pausa();
+  if(it.trava){msg('🔒 Este GC está travado no lugar. Para mover, desmarque “Travar posição” em Posição.');return;}
+  guardarHist();
   const c=e.target.dataset.c,k=cv.clientWidth/cv.width,W=cv.width,H=cv.height,x0=e.clientX,y0=e.clientY,o={x:it.x,y:it.y,s:it.s},r0=rectSel();
   const mv=ev2=>{const dx=(ev2.clientX-x0)/k,dy=(ev2.clientY-y0)/k;
     const lim=9/k,gx=[],gy=[],T=alvosTrava(it);
@@ -1180,7 +1183,8 @@ function painel(){
       <div class="row"><label>Horizontal (%)<input type="number" id="pX" step="1" value="${pct(c.x)}"></label><label>Vertical (%)<input type="number" id="pY" step="1" value="${pct(c.y)}"></label></div>
       <label>Tamanho <span id="pSv">${pct(c.s)}%</span><input type="range" id="pS" min="5" max="300" step="1" value="${pct(c.s)}"></label>
       <label>Opacidade <span id="pOv">${pct(c.o)}%</span><input type="range" id="pO" min="0" max="100" step="1" value="${pct(c.o)}"></label>
-      <div class="row"><button id="pFull">⛶ Tela cheia</button><button id="pCen">◎ Centralizar</button></div></div>`;
+      <div class="row"><button id="pFull">⛶ Tela cheia</button><button id="pCen">◎ Centralizar</button></div>
+      <label class="chk"><input type="checkbox" id="pTrava" ${c.trava?'checked':''}> 🔒 Travar posição (não sai do lugar ao clicar ou arrastar na tela)</label></div>`;
   }else if(aba==='audio'){
     h=`<div class="box">${h3}${topo}${sl('cVol','Volume',pct(c.vol),0,200,1,'%')}
       <label class="chk"><input type="checkbox" id="cMu" ${c.mudo?'checked':''}> Sem som neste item</label>
@@ -1264,7 +1268,7 @@ function painel(){
       limpaTrilhas();layout();tudo();seek(S.t);};}
   if($('pX')){const pos=(id,k)=>{$(id).onfocus=$(id).onpointerdown=()=>guardarHist();$(id).oninput=e=>{c[k]=Math.round(+e.target.value)/100;if(k==='s')c.s=Math.max(.03,c.s);painelPos();render();};};
     pos('pX','x');pos('pY','y');pos('pS','s');pos('pO','o');
-    $('pFull').onclick=()=>{guardarHist();c.x=0;c.y=0;c.s=1;painelPos();render();};$('pCen').onclick=()=>{guardarHist();c.x=0;c.y=0;painelPos();render();};}
+    $('pTrava').onchange=e=>{guardarHist();c.trava=e.target.checked;};$('pFull').onclick=()=>{guardarHist();c.x=0;c.y=0;c.s=1;painelPos();render();};$('pCen').onclick=()=>{guardarHist();c.x=0;c.y=0;painelPos();render();};}
   [['cVol',v=>c.vol=v/100,'%'],['cAfi',v=>c.afi=v,' s'],['cAfo',v=>c.afo=v,' s'],['cFi',v=>c.fi=v,' s'],['cFo',v=>c.fo=v,' s'],['cBl',v=>c.bl=v,' px'],
    ['cBr',v=>c.br=v,'%'],['cCt',v=>c.ct=v,'%'],['cSa',v=>c.sa=v,'%'],['cHu',v=>c.hu=v,'°']].forEach(([id,fn,suf])=>{const el=$(id);if(el){el.dataset.suf=suf;liga(id,fn);}});
   if($('cMu'))$('cMu').onchange=e=>{guardarHist();c.mudo=e.target.checked;desenhaTL();};
@@ -1764,7 +1768,7 @@ async function adicionaGC(){
     const c=document.createElement('canvas');c.width=vt?1080:1920;c.height=vt?1920:1080;SITE.veGCdraw(g.id,it.i,c.getContext('2d'),vt,ps[k]?k:null);
     const b=await new Promise(r=>c.toBlob(r,'image/png'));
     let nm=String(it.name||it.label).replace(/\.[a-z0-9]+$/i,'').replace(/(_\d_[A-Z]+)?_VERTICAL$/,'');if(!/^gc/i.test(nm))nm='GC '+nm;if(ps[k])nm+='_'+(k+1)+'_'+ps[k];if(vt)nm+='_VERTICAL';
-    fs.push(new File([b],nm.replace(/[\\/:*?"<>|]+/g,' ').slice(0,90)+'.png',{type:'image/png'}));}}
+    {const fl=new File([b],nm.replace(/[\\/:*?"<>|]+/g,' ').slice(0,90)+'.png',{type:'image/png'});GC_TRAVA.add(fl);fs.push(fl);}}}
   $('gcm').hidden=true;GCesc.clear();await importar(fs);
 }
 if(SITE){$('bGC').hidden=false;$('bGC').onclick=abreGC;}
