@@ -1761,7 +1761,7 @@ function makeTab(cfg){
   const tab={id:cfg.id,cfg,root,render,importFile,brand:cfg.brand||'',rows:()=>st.rows,items:()=>st.items};
   tab.gc={title:cfg.edTitle||cfg.title.replace(/^Gerador de GC\s*[–-]\s*/,''),
     list:()=>st.items.map((it,i)=>{if(!it)return null;const d=document.createElement('div');d.innerHTML=cfg.info(it);return{i,label:d.textContent,lote:String(it.loteNum||it.lote||''),name:nomeArq(it)};}).filter(Boolean),
-    draw:(c2,i)=>drawGC(c2,st.items[i]||null,cad())};
+    draw:(c2,i,vert)=>{if(!vert){drawGC(c2,st.items[i]||null,cad());return;}drawGC(offHc,st.items[i]||null,cad());c2.drawImage(gcVertical(offH),0,0);}};
   buildTable();refresh(false);
   TABS.push(tab);return tab;
 }
@@ -1779,8 +1779,8 @@ addEventListener('hashchange',()=>{const el=$('veProg');if(location.hash==='#ved
 // GCs dos geradores para o Editor de Vídeo (botão “Puxar GC”)
 window.veBaixar=(blob,nome)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),120000);};
 window.veGCs=()=>TABS.filter(t=>t.gc).map(t=>({id:t.id,titulo:t.gc.title,marca:t.brand||'mb',itens:t.gc.list()}));
-window.veGCdraw=(id,i,ctx)=>{const t=TABS.find(x=>x.id===id);if(!t||!t.gc)return; // desenha aqui (onde estão as fontes do site) e copia para o editor
-  const c=document.createElement('canvas');c.width=1920;c.height=1080;t.gc.draw(c.getContext('2d'),+i);ctx.drawImage(c,0,0,1920,1080);};
+window.veGCdraw=(id,i,ctx,vert)=>{const t=TABS.find(x=>x.id===id);if(!t||!t.gc)return; // desenha aqui (onde estão as fontes do site) e copia para o editor
+  const W=vert?1080:1920,H=vert?1920:1080,c=document.createElement('canvas');c.width=W;c.height=H;t.gc.draw(c.getContext('2d'),+i,!!vert);ctx.drawImage(c,0,0,W,H);};
 document.addEventListener('paste',e=>{const sec=document.getElementById('feditor');if(!sec||!sec.classList.contains('on'))return;if(e.target.matches&&e.target.matches('input,textarea'))return;
   const fs=[...(e.clipboardData&&e.clipboardData.items||[])].filter(i=>i.kind==='file').map(i=>i.getAsFile());try{const w=document.getElementById('feFrame').contentWindow;if(w&&w.colarFotos&&w.colarFotos(fs))e.preventDefault();}catch(x){}});
 function abrirEditorFotos(){ // editor de fotos, também isolado num iframe
