@@ -1696,7 +1696,8 @@ $('bPlay').onclick=()=>S.playing?pausa():toca();
 $('bIni').onclick=()=>{pausa();seek(0);};$('bFim').onclick=()=>{pausa();seek(S.total);};
 $('bSplit').onclick=dividir;$('bUndo').onclick=desfazer;$('bRedo').onclick=refazer;$('bDel').onclick=()=>remover(S.sel);
 $('bMenos').onclick=()=>{const p=S.playing;pausa();seek(S.t-5);if(p)toca();};$('bMais').onclick=()=>{const p=S.playing;pausa();seek(S.t+5);if(p)toca();};
-$('bExp').onclick=()=>{pausa();$('expo').hidden=false;exView(S.exp?'run':S.ult&&!S.ult.visto?'fim':'cfg');tudo();};window.veCancelar=()=>{if(S.exp){S.exp.stop=true;if(S.exp.stopW)S.exp.stopW();msg('Cancelando…');}};
+$('bExp').onclick=()=>{pausa();$('expo').hidden=false;exView(S.exp?'run':S.ult&&!S.ult.visto?'fim':'cfg');tudo();};window.temTrabalho=()=>S.main.length+S.ov.flat().length+S.mus.length>0; // usado pelo site para avisar antes de fechar a aba
+window.veCancelar=()=>{if(S.exp){S.exp.stop=true;if(S.exp.stopW)S.exp.stopW();msg('Cancelando…');}};
 $('bCanTop').onclick=()=>window.veCancelar();
 $('bExp2').onclick=()=>exportar();$('bCan').onclick=()=>window.veCancelar();
 $('exVolta').onclick=()=>{$('expo').hidden=true;if(S.ult&&$('exFim').hidden===false)S.ult.visto=true;const v=$('exVid');v.pause();};

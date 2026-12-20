@@ -620,7 +620,10 @@ async function rodar(){
   rodando=false;
 }
 $('edGo').onclick=salvar;
-addEventListener('beforeunload',e=>{if(FILA.some(J=>J.status==='fila'||J.status==='gravando')){e.preventDefault();e.returnValue='';}});
+addEventListener('beforeunload',e=>{
+  // avisa antes de fechar/recarregar se tem GC gravando ou trabalho aberto no editor de fotos ou de vídeo (senão perde tudo)
+  const editorComTrabalho=['feFrame','veFrame'].some(id=>{try{const w=document.getElementById(id).contentWindow;return !!(w&&w.temTrabalho&&w.temTrabalho());}catch(x){return false;}});
+  if(editorComTrabalho||FILA.some(J=>J.status==='fila'||J.status==='gravando')){e.preventDefault();e.returnValue='';}});
 window.edAbrir=()=>{const i=$('edItem').value;fillSrc(true);fillItems();if([...$('edItem').options].some(o=>o.value===i))$('edItem').value=i;drawGC();renderList();};
 fillSrc();fillItems();drawGC();
 // logo MB (a mesma dos GCs) nos cabeçalhos do Editor de Vídeo e do Catálogo Corte
