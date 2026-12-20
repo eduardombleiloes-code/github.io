@@ -1551,6 +1551,29 @@ function maskData(v,apagando){
   return o;
 }
 
+/* GC vertical 9:16 (Stories/Reels): pega o GC 16:9 já desenhado, separa as partes (logos e tarja)
+   pelas colunas vazias e monta 1080x1920: a tarja embaixo (acima da área dos botões do Instagram) e os logos acima dela */
+function gcVertical(src){
+  const W=src.width,H=src.height,d=src.getContext('2d').getImageData(0,0,W,H).data,C=10,gw=Math.ceil(W/C),gh=Math.ceil(H/C);
+  // grade de 10px: célula ocupada se tem algum pixel visível
+  const g=new Uint8Array(gw*gh);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(d[(y*W+x)*4+3]>8)g[((y/C)|0)*gw+((x/C)|0)]=1;
+  // partes = grupos de células próximas (até 2 células de distância)
+  const lab=new Int32Array(gw*gh).fill(-1),partes=[];
+  for(let k=0;k<gw*gh;k++){if(!g[k]||lab[k]>=0)continue;const id=partes.length,b={x0:gw,y0:gh,x1:0,y1:0};const pilha=[k];lab[k]=id;
+    while(pilha.length){const c=pilha.pop(),cx=c%gw,cy=(c/gw)|0;if(cx<b.x0)b.x0=cx;if(cy<b.y0)b.y0=cy;if(cx>b.x1)b.x1=cx;if(cy>b.y1)b.y1=cy;
+      for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const nx=cx+dx,ny=cy+dy;if(nx<0||ny<0||nx>=gw||ny>=gh)continue;const n=ny*gw+nx;if(g[n]&&lab[n]<0){lab[n]=id;pilha.push(n);}}}
+    partes.push({x:b.x0*C,y:b.y0*C,w:Math.min(W,(b.x1+1)*C)-b.x0*C,h:Math.min(H,(b.y1+1)*C)-b.y0*C});}
+  const out=document.createElement('canvas');out.width=1080;out.height=1920;if(!partes.length)return out;
+  const o=out.getContext('2d'),M=30;
+  const main=partes.reduce((m,p)=>p.w*p.h>m.w*m.h&&p.w>=m.w*.6||p.w>m.w*1.6?p:m),resto=partes.filter(p=>p!==main).sort((a,b)=>a.x-b.x).filter((p,i,L)=>!L.slice(0,i).some(q=>Math.abs(q.w-p.w)<=C&&Math.abs(q.h-p.h)<=C)); // logo repetido nos dois cantos entra uma vez só
+  const s=Math.min(1.25,(1080-2*M)/main.w),mh=main.h*s,my=1920-330-mh;
+  o.drawImage(src,main.x,main.y,main.w,main.h,(1080-main.w*s)/2,my,main.w*s,mh);
+  if(resto.length){let sr=Math.max(s,.75);const tot=()=>resto.reduce((a,p)=>a+p.w*sr,0)+40*(resto.length-1);while(tot()>1080-2*M&&sr>.2)sr*=.95;
+    const rh=Math.max(...resto.map(p=>p.h*sr));let x=(1080-tot())/2;const base=my-30;
+    resto.forEach(p=>{const ph=p.h*sr;o.drawImage(src,p.x,p.y,p.w,p.h,x,base-ph-(rh-ph)/2,p.w*sr,ph);x+=p.w*sr+40;});}
+  return out;
+}
 function makeTab(cfg){
   const root=document.createElement('section');root.className='tabpanel';root.id='tab-'+cfg.id;
   root.innerHTML=`
@@ -1578,6 +1601,7 @@ function makeTab(cfg){
       </div>
       <div class="confere"></div>
       <div class="modelos"><span>Modelo do GC:</span><div class="seg"><button type="button" class="mb on" data-m="1">Modelo 1</button><button type="button" class="mb" data-m="2">Modelo 2 · com localização</button></div><div class="mhint">O Modelo 2 é igual ao 1, com uma etiqueta de <b>localização do lote</b> (preencha a coluna “Localização” na tabela).</div></div>
+      <div class="modelos formatos"><span>Formato:</span><div class="seg"><button type="button" class="fm on" data-f="h">Horizontal 16:9 (vídeo)</button><button type="button" class="fm" data-f="v">Vertical 9:16 (Stories/Reels)</button></div><div class="mhint">O vertical usa os mesmos dados: a tarja fica embaixo, acima dos botões do Instagram, e os logos logo acima dela.</div></div>
       <label class="cad">Faixa superior: <input class="cadin" value="${esc(DEFAULT_CAD)}" placeholder="Deixe vazio para ocultar a faixa"></label>
     </section>
   </main>`;
@@ -1586,14 +1610,18 @@ function makeTab(cfg){
   const cv=q('canvas'),ctx=cv.getContext('2d'),tbody=q('tbody');
   const empty=()=>{const o={};cfg.columns.forEach(c=>o[c.key]='');return o;};
   cfg.empty=empty;
-  const st={rows:[empty()],items:[],sel:0,modelo:1};
+  const st={rows:[empty()],items:[],sel:0,modelo:1,formato:'h'};
+  const offH=document.createElement('canvas');offH.width=1920;offH.height=1080;const offHc=offH.getContext('2d');
   const calc=()=>comLocal(cfg.derive(st.rows),st.rows);
-  const nomeArq=it=>{const n=cfg.fname(it);return st.modelo===2?n.replace(/\.png$/,'_MODELO2.png'):n;};
+  const nomeArq=it=>{let n=cfg.fname(it);if(st.modelo===2)n=n.replace(/\.png$/,'_MODELO2.png');if(st.formato==='v')n=n.replace(/\.png$/,'_VERTICAL.png');return n;};
   function drawGC(c2,it,cadv){cfg.draw(c2,it||null,cadv);if(st.modelo===2&&it&&it.local&&cfg.localAnchor){const an=cfg.localAnchor(cadv);drawLocal(c2,it.local,an.right,an.top,an.maxW,cfg.localCor);}}
   const cad=()=>q('.cadin').value.trim();
 
   function showMsg(t,cls){q('.msgwrap').innerHTML=t?`<div class="note ${cls}">${t}</div>`:'';}
-  function render(){drawGC(ctx,st.items[st.sel]||null,cad());}
+  function render(){
+    const v=st.formato==='v';q('.checker').classList.toggle('vert',v);
+    if(!v){if(cv.width!==1920){cv.width=1920;cv.height=1080;}drawGC(ctx,st.items[st.sel]||null,cad());return;}
+    drawGC(offHc,st.items[st.sel]||null,cad());if(cv.width!==1080){cv.width=1080;cv.height=1920;}ctx.clearRect(0,0,1080,1920);ctx.drawImage(gcVertical(offH),0,0);}
   function updateInfo(){
     const it=st.items[st.sel];
     q('.info').innerHTML=it?cfg.info(it)+(st.modelo===2&&it.local?' · 📍 '+esc(it.local):''):'Preencha a linha para ver o GC.';
@@ -1700,6 +1728,7 @@ function makeTab(cfg){
   q('.prev').onclick=()=>{setSel(st.sel-1);q('tbody tr.on')?.scrollIntoView({block:'nearest'});};
   q('.next').onclick=()=>{setSel(st.sel+1);q('tbody tr.on')?.scrollIntoView({block:'nearest'});};
   q('.cadin').oninput=render;
+  root.querySelectorAll('.fm').forEach(b=>b.onclick=()=>{st.formato=b.dataset.f;root.querySelectorAll('.fm').forEach(x=>x.classList.toggle('on',x===b));render();});
   root.querySelectorAll('.mb').forEach(b=>b.onclick=()=>{st.modelo=+b.dataset.m;root.querySelectorAll('.mb').forEach(x=>x.classList.toggle('on',x===b));updateInfo();render();});
   q('.btnImport').onclick=()=>q('.file').click();
   q('.file').onchange=e=>{if(e.target.files[0])importFile(e.target.files[0]);e.target.value='';};
@@ -1712,7 +1741,7 @@ function makeTab(cfg){
     const zip=new JSZip(),off=document.createElement('canvas');off.width=1920;off.height=1080;const oc=off.getContext('2d'),c=cad(),used={};
     for(let i=0;i<list.length;i++){
       drawGC(oc,list[i],c);
-      const blob=await new Promise(r=>off.toBlob(r));
+      const blob=await new Promise(r=>(st.formato==='v'?gcVertical(off):off).toBlob(r));
       let nm=nomeArq(list[i]);if(used[nm]){used[nm]++;nm=nm.replace(/\.png$/,'-'+used[nm]+'.png');}else used[nm]=1;
       (cfg.folder?zip.folder(cfg.folder(list[i])):zip).file(nm,blob);
       p.value=i+1;await new Promise(r=>setTimeout(r));
@@ -1769,6 +1798,7 @@ function abrirAba(id){
   const home=id==='home';
   const tg=TABS.find(t=>t.id===id),navId=id==='catalogo'?'catalogos':(id==='editor'||id==='frames'||id==='textos'||id==='veditor'||id==='feditor'||id==='companheiros'||id==='tutorial')?'outros':tg?(tg.brand||'home'):id; // catálogo e geradores ficam dentro da área de cada marca
   document.querySelectorAll('nav.tabs .tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===navId));
+  {const tb=document.querySelector('nav.tabs .tab.on');if(tb&&innerWidth<760){const n=tb.parentElement;n.scrollTo({left:tb.offsetLeft-(n.clientWidth-tb.offsetWidth)/2,behavior:'smooth'});}} // no celular, a aba aberta fica visível na barra
   $('home').classList.toggle('on',home);
   $('capao').classList.toggle('on',id==='capao');
   $('sesmarias').classList.toggle('on',id==='sesmarias');

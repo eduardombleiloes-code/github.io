@@ -9,7 +9,7 @@ const TUT=[
   p:[['site_abas','Use as abas lá em cima','<b>MB</b>, <b>Capão de Angico</b>, <b>Nelore Sesmarias</b>, <b>Nelore Aurora</b> e <b>APAE</b> têm os geradores de GC de cada marca. <b>Catálogos</b> tem os catálogos em PDF. <b>Outros</b> tem as ferramentas (editor de vídeo, editor de fotos, extrator de frames, texto dos lotes, companheiros, backup e este tutorial).'],
      ['site_cards','Escolha o que quer fazer','Dentro de cada aba aparecem cartões com uma prévia. Clique em <b>Abrir gerador</b> (ou Abrir catálogo / Abrir) para entrar.'],
      ['site_bt','Tela cheia e modo escuro','<b>Tela cheia</b> esconde a barra do navegador. <b>Dark mode</b> deixa o site escuro (fica salvo). Para voltar de qualquer página, use o link <b>← Voltar</b> no topo.']],
-  d:['Use o Backup (em Outros) para levar seus catálogos em andamento para outro computador.']}]},
+  d:['Use o Backup (em Outros) para levar seus catálogos em andamento para outro computador.','No celular, as telas mais usadas (geradores de GC, catálogo, texto dos lotes e tutorial) se ajustam à tela. Arraste a barra de abas para o lado para ver todas. Os editores de vídeo e fotos funcionam melhor no computador.']}]},
 {g:'GCs',it:[
  {id:'gclote',ic:'🏷️',t:'GC de lote (Corte e Tropa)',ab:'#gc-corte',
   o:'Gera a tarja (GC) de cada lote com quantidade, sexo, categoria, raça e peso (Corte) ou pelagem e idade (Tropa). Sai em PNG transparente para colocar no vídeo.',
@@ -20,9 +20,10 @@ const TUT=[
      ['gc_tabela','Confira ou digite na tabela','Cada linha é um GC. Dá para digitar direto, colar do Excel (Ctrl+V), <b>+ Linha</b> para adicionar e <b>Limpar tudo</b> para recomeçar. Clique numa linha para ver o GC dela.'],
      ['gc_previa','Veja a prévia','O GC aparece do lado direito, como vai ficar no vídeo. Use ◀ ▶ para passar pelos lotes.'],
      ['gc_modelo','Escolha o modelo e a faixa','<b>Modelo 1</b> é o padrão; <b>Modelo 2</b> coloca também a etiqueta de localização (coluna “Localização”). Em <b>Faixa superior</b> você muda o texto de cima (telefones de cadastro e lances).'],
+     ['gc_vert','Horizontal ou vertical','Em <b>Formato</b>, escolha <b>Horizontal 16:9</b> (o GC normal, para o vídeo do leilão) ou <b>Vertical 9:16</b> (Stories e Reels). O vertical usa os mesmos dados: a tarja fica embaixo, acima dos botões do Instagram, e os logos logo acima. Os downloads (um ou o ZIP) saem no formato escolhido, com “_VERTICAL” no nome.'],
      ['gc_conf','Confira o que falta','Embaixo da prévia, a <b>Conferência</b> avisa os lotes com campo vazio (peso, raça…) e lotes ou registros repetidos. Clique no aviso para ir direto na célula. É só um aviso: o download continua liberado.'],
      ['gc_baixar','Baixe os GCs','<b>Baixar este GC (PNG)</b> baixa só o que está na tela. <b>Baixar todos (ZIP)</b> baixa todos de uma vez numa pasta compactada (se a conferência tiver avisos, o site lembra quantos são).']],
-  d:['A conferência existe em todos os geradores de GC (lote, P.O, matriz e APAE). Campos marcados como opcionais não entram no aviso.']},
+  d:['A conferência existe em todos os geradores de GC (lote, P.O, matriz e APAE). Campos marcados como opcionais não entram no aviso.','O formato vertical 9:16 também existe em todos os geradores de GC.']},
  {id:'gcpo',ic:'🐂',t:'GC por animal (P.O)',ab:'#gc-po',
   o:'Um GC por animal P.O, com registro, nascimento, peso, CE, iABCZ, DECA, pai e avô materno, com o logo da marca.',
   s:['Leilão P.O · MB','GCs P.O · Capão de Angico','GCs P.O · Nelore Sesmarias','GCs P.O · Nelore Aurora','GCs P.O · APAE'],
@@ -54,6 +55,7 @@ const TUT=[
      ['cat_links','Aba Links: cole os links do YouTube','Cole a lista de links (um por linha) ou a página da playlist copiada (Ctrl+A, Ctrl+V) e clique em <b>Distribuir pelos lotes</b>. Também dá para colar lote por lote embaixo.'],
      ['cat_modelos','Aba Modelos: confira cada página','Clique num lote à esquerda para ver a página. Ajuste localização e zoom da foto, troque a foto e clique num campo para mover ou ajustar.'],
      ['cat_conf','Aba Gerar: veja o que falta','A <b>Conferência dos lotes</b> mostra o que cada lote ainda precisa (modelo, foto, vídeo, dados). Clique num × para ir direto onde resolve.'],
+     ['cat_yt','Capas do YouTube (opcional)','Na aba Gerar, marque <b>Gerar também a capa (miniatura) do YouTube de cada lote</b>. Cada capa (1280×720) usa a foto do lote, o número, a categoria e o logo. Dá para pôr um texto em cima (ex.: 577° LEILÃO VIRTUAL), ver lote por lote com ◀ ▶ e baixar uma ou todas num .zip. Vem desligado.'],
      ['cat_gerar','Gere o PDF','Confira tamanho da página, resolução e qualidade, dê um nome e clique em <b>Gerar PDF</b>. Também dá para baixar as páginas em PNG ou um PDF por página.']],
   d:['O PDF sai na ordem: capa, lotes na ordem da planilha e contracapa.','Touro e Matriz viram uma página por animal.']},
  {id:'projeto',ic:'💾',t:'Salvar e continuar um catálogo',ab:'#catalogo',
@@ -78,6 +80,7 @@ const TUT=[
      ['ve_prop','Ajuste o item selecionado','As abas da direita mudam o item: <b>Item</b>, <b>Texto</b>, <b>Posição</b>, <b>Animação</b>, <b>Áudio</b>, <b>Fade</b>, <b>Filtros</b>, <b>Efeitos</b> (Ken Burns), <b>Ajustar cores</b>, <b>Velocidade</b> e <b>Transição</b>. Clique de novo na aba para recolher o painel.'],
      ['ve_mais','GC, texto e música','<b>Puxar GC</b> traz os GCs dos geradores, <b>Texto</b> cria um título com estilos e fontes e <b>Música</b> coloca a trilha (abaixa sozinha quando alguém fala).'],
      ['ve_play','Assista e dê zoom','▶ toca a prévia. Os botões − 100% + (ou Ctrl+roda do mouse) dão zoom na tela. Arraste o divisor para aumentar a linha do tempo.'],
+     ['ve_cart','Abertura e encerramento (opcional)','<b>🎬 Abertura e encerramento</b> põe uma tela com o logo (MB, Capão, Sesmarias, Aurora ou APAE) no começo e/ou no fim do vídeo, com fade. Vem tudo desmarcado: marque o que quer, escolha o fundo, um texto se quiser (ex.: nome do leilão) e a duração, e clique em <b>Aplicar</b>. Ctrl+Z desfaz; <b>Tirar do vídeo</b> remove.'],
      ['ve_exp','Exporte','Clique em <b>Exportar</b>, escolha o destino (Formato do projeto, Reels/Stories, Feed, WhatsApp, Status, YouTube) e a qualidade. Pode voltar com a seta que a exportação continua em segundo plano; no fim aparecem os botões para baixar e compartilhar. Enquanto exporta, mostra o <b>tempo restante</b>. Em <b>Marca d’água</b> escolha o logo (MB, Capão, Sesmarias, Aurora, APAE ou uma imagem sua), o canto, o tamanho e a opacidade: ele aparece na prévia e no vídeo exportado.']],
   d:['<b>Salvar projeto</b> guarda tudo num arquivo .mbvideo para continuar depois.','O editor salva sozinho enquanto você edita. Se a aba fechar ou o computador desligar, ao abrir de novo aparece <b>Recuperar</b> com o vídeo que estava em edição.','Se tentar fechar a aba com trabalho não exportado, o navegador pergunta antes.','Atalhos: espaço toca/pausa, Ctrl+Z desfaz, Delete apaga, Ctrl+D duplica, Ctrl+A seleciona tudo.']},
  {id:'feditor',ic:'🖼️',t:'Editor de fotos',ab:'#feditor',
@@ -174,7 +177,7 @@ const css=document.createElement('style');css.textContent=`
 [data-theme=dark] #tutorial .tbusca{background:#1f1a16;border-color:#4a3d2c;color:#eee}
 [data-theme=dark] #tutorial .tnota{background:#3a2f20;color:#f0dcb8}
 [data-theme=dark] #tutorial table.tatal td{border-color:#4a3d2c}
-@media(max-width:860px){#tutorial .tutwrap{grid-template-columns:1fr}#tutorial .tside{position:static;max-height:none}#tutorial .passo{grid-template-columns:1fr}}`;document.head.appendChild(css);
+@media(max-width:860px){#tutorial .tutwrap{grid-template-columns:1fr;padding:12px 10px 110px;gap:12px}#tutorial .tside{position:static;max-height:42vh}#tutorial .passo{grid-template-columns:1fr}#tutorial .tcard{padding:16px}#tutorial h2{font-size:21px}}`;document.head.appendChild(css);
 let IMG=null;const img=n=>{if(!IMG){try{IMG=JSON.parse($('tutImgs').textContent);}catch(e){IMG={};}}return IMG[n]||'';};
 const raiz=$('tutWrap');if(!raiz)return;
 raiz.innerHTML='<aside class="tside"><input class="tbusca" placeholder="🔍 Buscar no tutorial…"><div class="tlist"></div></aside><div class="tmain"></div>';
@@ -202,7 +205,7 @@ function abre(id,rolar){para();atual=id;const t=todos.find(x=>x.id===id);monta(b
   if(t.p.length){main.querySelector('.pv').onclick=()=>{para();mostra(idx-1);};main.querySelector('.px').onclick=()=>{para();mostra(idx+1);};main.querySelector('.pp').onclick=toca;
     main.querySelectorAll('.pbar i').forEach((b,k)=>b.onclick=()=>{para();mostra(k);});
     main.querySelectorAll('.passo').forEach((b,k)=>b.onclick=()=>{para();mostra(k);main.querySelector('.player').scrollIntoView({behavior:'smooth',block:'start'});});mostra(0);}
-  if(rolar)window.scrollTo({top:0,behavior:'smooth'});}
+  if(rolar){if(innerWidth<860)main.scrollIntoView({behavior:'smooth',block:'start'});else window.scrollTo({top:0,behavior:'smooth'});}}
 monta('');abre('inicio');
 new MutationObserver(()=>{if(!$('tutorial').classList.contains('on'))para();}).observe($('tutorial'),{attributes:true,attributeFilter:['class']});
 })();
