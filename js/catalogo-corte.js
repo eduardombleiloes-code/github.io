@@ -1439,11 +1439,15 @@ window.ccTextos=()=>{
     const pr=[U(gv(r,'STATUS')),gv(r,'COBERTURA')&&'COBERTURA: '+U(gv(r,'COBERTURA')),gv(r,'PREV. PARTO')&&'PREV. PARTO: '+U(gv(r,'PREV. PARTO')),gv(r,'PAI DA PRENHEZ')&&'PAI DA PRENHEZ: '+U(gv(r,'PAI DA PRENHEZ')),gv(r,'PRENHEZ iABCZ')&&'IABCZ: '+gv(r,'PRENHEZ iABCZ'),gv(r,'PRENHEZ DECA')&&'DECA: '+gv(r,'PRENHEZ DECA')].filter(Boolean);
     if(pr.length)p.push('PRENHEZ: '+pr.join(' - '));
     return p.join(' - ');};
+  // corte/tropa: LOTE - QTD SEXO - CATEGORIA - RAÇA (ou PELAGEM) - PESO (ou IDADE)
+  const txLote=(t,r,L)=>{const q=gv(r,'QTD');
+    return ['LOTE '+L,[q,plural(gv(r,'SEXO'),q)].filter(Boolean).join(' '),U(gv(r,'CATEGORIA')),
+      ...(t==='CORTE'?[U(gv(r,'RAÇA')),kg(gv(r,'PESO'))]:[U(gv(r,'PELAGEM')),U(gv(r,'IDADE'))])].filter(Boolean).join(' - ');};
   const out=[];
   LOTES.forEach((g,i)=>{const L=pad(g.lote);if(!g.rows.length)return;
     const ex=EXTRA[i]||{},loc=String(ex.loc!==undefined?ex.loc:(g.rows.map(r=>gv(r,'LOCALIZAÇÃO')).find(Boolean)||'')).trim();
     const tps=g.rows.map(r=>tipoRow(g,r));
-    if(tps.every(t=>t==='CORTE'||t==='TROPA')){g.rows.forEach((r,i)=>out.push({lote:L,tipo:tps[i],texto:gcText(tps[i],{...r,LOTE:L}),loc}));return;}
+    if(tps.every(t=>t==='CORTE'||t==='TROPA')){g.rows.forEach((r,i)=>out.push({lote:L,tipo:tps[i],texto:txLote(tps[i],r,L),loc}));return;}
     const cont={};tps.forEach(t=>{cont[t]=(cont[t]||0)+1;});
     const cab=Object.entries(cont).map(([t,n])=>{const w=NOME[t]||[t,t];return n+' '+(n===1?w[0]:w[1]);}).join(' E ');
     const an=g.rows.map((r,i)=>dados(r,tps[i]));

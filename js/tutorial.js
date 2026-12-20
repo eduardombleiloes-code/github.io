@@ -93,7 +93,7 @@ const TUT=[
  {id:'textos',ic:'📝',t:'Texto dos lotes (YouTube e WhatsApp)',ab:'#textos',
   o:'Monta o texto de cada lote pronto para o título do YouTube, a descrição do vídeo e o WhatsApp, com o nome do leilão em cima e a localização 📍 embaixo.',
   s:['Catálogo interativo aberto','Projeto do catálogo (.json)','Planilha do leilão','Geradores de GC preenchidos'],
-  n:'Cada tipo de lote tem o seu modelo: Corte e Tropa (quantidade, sexo, categoria, raça/pelagem, peso/idade), Touro (registro, nascimento, CE, iABCZ, DECA, peso, pai e avô materno, um ANIMAL 01, 02… por animal) e Matriz (com os dados da cria e da prenhez).',
+  n:'Cada tipo de lote tem o seu modelo: Corte e Tropa (quantidade e sexo, categoria, raça/pelagem, peso/idade; ex.: LOTE 21 - 32 FÊMEAS - NOVILHA - CRUZADA - 409KG), Touro (registro, nascimento, CE, iABCZ, DECA, peso, pai e avô materno, um ANIMAL 01, 02… por animal) e Matriz (com os dados da cria e da prenhez).',
   p:[['tx','Escolha de onde vêm os lotes','Em <b>Outros</b>, abra <b>Texto dos lotes</b>. Se o catálogo interativo estiver aberto, ele já vem escolhido. Também dá para usar <b>Abrir projeto do catálogo</b> (.json), <b>Importar planilha</b> ou um gerador de GC preenchido.'],
      ['tx','Nome do leilão e opções','Digite o nome do leilão (ex.: 577° Leilão Virtual - MB Leilões); ele fica salvo. Marque se quer o nome numa linha separada, o texto do lote em maiúsculas e a <b>📍 localização no fim</b> (vem do campo de localização do catálogo ou da coluna LOCALIZAÇÃO).'],
      ['tx','Copie ou baixe','Cada lote tem seu texto com o botão <b>Copiar</b>. Dá para corrigir o texto direto na caixa antes de copiar. <b>Copiar todos</b> copia tudo de uma vez e <b>Baixar .txt</b> salva num arquivo.']],
