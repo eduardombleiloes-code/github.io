@@ -100,7 +100,7 @@ body.semprop{grid-template-columns:270px 1fr 0 76px}body.semprop .prop{display:n
 .ex-tela{position:relative;flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
 .ex-tela canvas,.ex-tela video{max-width:100%;max-height:100%;border-radius:10px;background:#000;box-shadow:0 10px 30px var(--sh)}
 .ex-tela canvas{width:auto;height:auto}
-.ex-pct{position:absolute;font-size:64px;font-weight:800;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.7)}
+.ex-pct{position:absolute;font-size:64px;font-weight:800;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.7)}.ex-pct{display:flex;flex-direction:column;align-items:center;line-height:1}.ex-pct small{font-size:18px;font-weight:600;margin-top:8px}.ex-pct[hidden]{display:none}
 .ex-prev .bar{width:min(640px,100%)}.ex-prev .msg{text-align:center}
 .ex-side{background:var(--pn);border-left:1px solid var(--ln);padding:18px;overflow:auto}
 .ex-side section{display:flex;flex-direction:column;gap:10px}.ex-side section[hidden]{display:none}
@@ -1491,7 +1491,11 @@ async function exportar(){
   pausa();
   const D=destAtual(),[W,H]=expDims(),nome=($('oNome').value||'VIDEO EDITADO').replace(/[\\/:*?"<>|]+/g,' ').trim()+(D.suf||'');
   const J=S.exp={stop:false,p:0,nome,dest:D.k};S.ult=null;tudo();exView('run');
-  const pb=$('pb'),ui=(p,t)=>{J.p=p;pb.style.width=Math.round(p*100)+'%';msg(t);progresso(p,t);};
+  const pb=$('pb'),t0=performance.now(),ui=(p,t)=>{J.p=p;pb.style.width=Math.round(p*100)+'%';
+    // tempo que falta: calculado pelo ritmo desde o começo (só depois de alguns segundos, para não chutar errado)
+    const el=(performance.now()-t0)/1000;J.rest=p>.02&&p<.97&&el>3?el/p*(1-p):null;
+    t=String(t||'').replace(/ · falta ~\d+ s/,'');if(J.rest!=null)t+=` · falta ${fmtResta(J.rest)}`;
+    msg(t);progresso(p,t);};
   const c2=document.createElement('canvas');c2.width=W;c2.height=H;const x=c2.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';
   const vs=[];let vdesc=null,verr=null;const L=new Map();
   try{
@@ -1549,10 +1553,12 @@ async function exportar(){
   S.exp=null;tudo();progresso(null,$('msg').textContent);exView(S.ult?'fim':'cfg');
 }
 // progresso da exportação: no botão Exportar e no site (fora do editor)
+function fmtResta(s){s=Math.max(1,Math.ceil(s));if(s<60)return`~${s} s`;const m=Math.floor(s/60),r=Math.round((s%60)/10)*10;return r&&m<10?`~${m} min ${r} s`:`~${m+(r>=30&&m>=10?1:0)} min`;}
 function progresso(p,t){
-  if(p!=null){$('exPct').textContent=Math.round(p*100)+'%';$('exRunTxt').textContent=t||'';}
-  $('bCanTop').hidden=p==null;const b=$('bExp');b.textContent=p==null?'⤓ Exportar':`⏳ Exportando ${Math.round(p*100)}%`;b.classList.toggle('rodando',p!=null);
-  try{if(parent!==window)parent.postMessage({veExport:true,p,t},'*');}catch(e){}
+  const rest=S.exp&&p!=null&&S.exp.rest!=null?fmtResta(S.exp.rest):'';
+  if(p!=null){$('exPct').innerHTML=Math.round(p*100)+'%'+(rest?`<small>falta ${rest}</small>`:'');$('exRunTxt').textContent=t||'';}
+  $('bCanTop').hidden=p==null;const b=$('bExp');b.textContent=p==null?'⤓ Exportar':`⏳ Exportando ${Math.round(p*100)}%${rest?' · '+rest:''}`;b.classList.toggle('rodando',p!=null);
+  try{if(parent!==window)parent.postMessage({veExport:true,p,t,rest},'*');}catch(e){}
 }
 
 // baixa o arquivo pela página do site (mais confiável do que de dentro do editor)

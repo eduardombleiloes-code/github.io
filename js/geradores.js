@@ -1718,7 +1718,7 @@ $('veCan').onclick=e=>{e.preventDefault();e.stopPropagation();try{$('veFrame').c
 addEventListener('message',e=>{const d=e.data;if(!d||!d.veExport)return;const el=$('veProg');
   $('veCan').hidden=d.p==null;
   if(d.p==null){$('vePt').textContent=/^Pronto/.test(d.t||'')?'✓ Vídeo exportado':/cancelada/.test(d.t||'')?'Exportação cancelada':'Exportação encerrada';$('vePb').style.width='100%';setTimeout(()=>{el.hidden=true;},5000);}
-  else{$('vePt').textContent=`Exportando vídeo ${Math.round(d.p*100)}%`;$('vePb').style.width=Math.round(d.p*100)+'%';}
+  else{$('vePt').textContent=`Exportando vídeo ${Math.round(d.p*100)}%${d.rest?' · falta '+d.rest:''}`;$('vePb').style.width=Math.round(d.p*100)+'%';}
   el.hidden=location.hash==='#veditor'&&d.p!=null;});
 addEventListener('hashchange',()=>{const el=$('veProg');if(location.hash==='#veditor'&&!/✓|encerrada/.test($('vePt').textContent))el.hidden=true;});
 // GCs dos geradores para o Editor de Vídeo (botão “Puxar GC”)
