@@ -1586,12 +1586,12 @@ function temaFaixaV(brand){ // mesmas cores do GC horizontal de cada marca
   if(brand==='aurora')return{bg:TEMA_AURORA.cor,ac:TEMA_AURORA.ouro,tx:'#ffffff',lb:TEMA_AURORA.lab1,logo:()=>TEMA_AURORA.logo()};
   if(brand==='sesmarias')return{bg:TEMA_SESMARIAS.cor,ac:TEMA_SESMARIAS.ouro,tx:'#ffffff',lb:TEMA_SESMARIAS.lab1,logo:()=>TEMA_SESMARIAS.logo()};
   if(brand==='apae')return{bg:'#13398a',ac:'#ACC500',tx:'#ffffff',lb:'#c9d6f2',logo:()=>imgs.apae};
-  return{bg:'#664221',ac:'#E0C671',tx:'#E0C671',lb:'#d8c3a0',logo:null};
+  return{bg:'#664221',ac:'#E0C671',tx:'#E0C671',vl:'#FBF1DA',lb:'#d8c3a0',logo:null};
 }
 function faixaVertical(o,cfg,row,cad,local,parte){
   // tamanho das letras diminui só se as informações não couberem na tela
-  const fundo=1920-210,topoMin=320,ALT=640;let r;for(let f=1;f>=.5;f-=.05){r=faixaMonta(cfg,row,cad,local,f,parte);if(r.total<=ALT)break;} // no máximo 1/3 da tela: o animal ou o lote aparece por cima
-  const fim=Math.min(1880,Math.max(fundo,topoMin+r.total)),topo=Math.max(topoMin,fim-r.total);o.drawImage(r.c,0,0,1080,fim-topo,0,topo,1080,fim-topo);
+  const ALT=680;let r;for(let f=1;f>=.5;f-=.05){r=faixaMonta(cfg,row,cad,local,f,parte);if(r.total<=ALT)break;} // no máximo ~1/3 da tela: o animal ou o lote aparece por cima
+  const h=Math.min(r.total,1920-320);o.drawImage(r.c,0,0,1080,h,0,1920-h,1080,h); // encostada na borda de baixo
 }
 function faixaMonta(cfg,row,cad,local,F,parte){
   row=row||{};const T=temaFaixaV(cfg.brand),P=40,FW=1080,c=document.createElement('canvas');c.width=FW;c.height=2000;const x=c.getContext('2d');x.textBaseline='alphabetic';
@@ -1613,45 +1613,54 @@ function faixaMonta(cfg,row,cad,local,F,parte){
   if(parte==='nomes')return ng.length>1?ng.map(g=>g.n==='DADOS DA CRIA'?'CRIA':g.n==='DADOS DA PRENHEZ'?'PRENHEZ':'REGISTRO'):[];
   if(parte!=null&&ng.length>1){const fica=ng[parte]||ng[0];grupos.forEach(g=>{if(g!==fica)g.c=[];});}
   // aba do lote
-  let y=0;const lote=up(row.lote),loteTx=lote?('LOTE '+(/^\d+$/.test(lote)?lote.padStart(2,'0'):lote)):'';const TH=loteTx?88:0;let tabX=P,tabW=0;
-  if(loteTx){x.font='56px PopB';tabW=x.measureText(loteTx).width+80;}
-  y=TH;const y0=y;
+  let y=0;const lote=up(row.lote),loteN=lote?(/^\d+$/.test(lote)?lote.padStart(2,'0'):lote):'',loteTx=loteN?'LOTE '+loteN:'';const TH=loteTx?52:0;let tabX=P,tabW=0;
+  if(loteTx){tabW=msr(x,'LOTE','PopM',30)+msr(x,loteN,'PopB',68)+76;}
+  y=TH;const y0=y;const VL=T.vl||'#ffffff';
   // conteúdo (desenha e mede de uma vez; a faixa de fundo vai por baixo no fim)
-  const cont=document.createElement('canvas');cont.width=FW;cont.height=2000;const k=cont.getContext('2d');k.textBaseline='alphabetic';let cy=34;
+  const cont=document.createElement('canvas');cont.width=FW;cont.height=2000;const k=cont.getContext('2d');k.textBaseline='alphabetic';let cy=loteTx?70:40;const cy0=cy;
   const logo=T.logo&&T.logo();let lw=0,lh=0;if(logo){const iw=logo.naturalWidth||logo.width,ih=logo.naturalHeight||logo.height;const f=Math.min(300/iw,130*F/ih);lw=iw*f;lh=ih*f;}
   if(titulo){const maxW=FW-2*P-(lw?lw+60:0);let sz=64*F,L;do{L=linhasTexto(k,titulo,'PopB',sz,maxW);if(L.length<=(tem('texto')?5:2))break;sz-=4;}while(sz>36);
-    const lh2=sz*1.18,top=cy;k.fillStyle=T.tx;k.font=sz+'px PopB';L.forEach((ln,i)=>k.fillText(ln,P,cy+sz*.92+i*lh2));cy+=L.length*lh2;
+    const lh2=sz*1.18,top=cy;k.fillStyle=T.tx;k.shadowColor='rgba(0,0,0,.35)';k.shadowBlur=8;k.shadowOffsetY=3;k.font=sz+'px PopB';L.forEach((ln,i)=>k.fillText(ln,P,cy+sz*.92+i*lh2));k.shadowColor='transparent';k.shadowBlur=0;k.shadowOffsetY=0;cy+=L.length*lh2;
     if(sub){const ss=fitText(k,sub,'PopM',40,maxW);k.font=ss+'px PopM';k.fillStyle=T.lb;k.fillText(sub,P,cy+ss);cy+=ss*1.3;}
     if(logo){const hb=cy-top,ly=top+Math.max(0,(hb-lh)/2);k.fillStyle='#fff';rr(k,FW-P-lw-14,ly-10,lw+28,lh+20,14);k.fill();k.drawImage(logo,FW-P-lw,ly,lw,lh);cy=Math.max(cy,ly+lh+10);}cy+=18;}
   else if(logo){k.fillStyle='#fff';rr(k,(FW-lw)/2-14,cy-10,lw+28,lh+20,14);k.fill();k.drawImage(logo,(FW-lw)/2,cy,lw,lh);cy+=lh+28;}
-  const linha=(yy)=>{k.fillStyle=T.ac;k.globalAlpha=.55;k.fillRect(P,yy,FW-2*P,3);k.globalAlpha=1;};
+  const linha=(yy)=>{const g=k.createLinearGradient(P,0,FW-P,0);g.addColorStop(0,T.ac);g.addColorStop(.7,T.ac);g.addColorStop(1,'rgba(0,0,0,0)');k.fillStyle=g;k.globalAlpha=.6;k.fillRect(P,yy,FW-2*P,2);k.globalAlpha=1;};
   const nCampos=grupos.reduce((a,g)=>a+g.c.length,0),NC=nCampos>6?4:3,CW=(FW-2*P)/NC,LS=30*F,VS=50*F,RH=(nCampos>6?112:130)*F;
   grupos.forEach(g=>{if(!g.c.length)return;
-    if(cy>34){linha(cy);cy+=12;}
-    if(g.n){k.fillStyle=T.ac;k.font=Math.round(30*F)+'px PopB';k.fillText(g.n,P,cy+28*F);cy+=40*F;}
+    if(cy>cy0){linha(cy);cy+=14;}
+    if(g.n){k.fillStyle=T.ac;rr(k,P,cy+4*F,8,28*F,4);k.fill();k.font=Math.round(30*F)+'px PopB';k.fillText(g.n,P+20,cy+28*F);cy+=42*F;}
     // monta as linhas: cada campo ocupa 1, 2 ou 3 colunas conforme o tamanho do texto
     const rows=[];let cur=[],uso=0;
     g.c.forEach(f=>{const need=Math.max(msr(k,f.l,'PopM',LS),msr(k,f.v,'PopB',VS))+34;let sp=Math.min(NC,f.w||Math.ceil(need/CW));if(uso+sp>NC){rows.push(cur);cur=[];uso=0;}cur.push({...f,sp});uso+=sp;});if(cur.length)rows.push(cur);
     rows.forEach((r,ri)=>{const tot=r.reduce((a,f)=>a+f.sp,0);if(tot<NC)r[r.length-1].sp+=NC-tot;let cx=P;
-      r.forEach((f,i)=>{const w=f.sp*CW;if(i){k.fillStyle=T.tx;k.globalAlpha=.22;k.fillRect(cx,cy+8*F,2,RH-24*F);k.globalAlpha=1;}
+      r.forEach((f,i)=>{const w=f.sp*CW;if(i){k.fillStyle=T.ac;k.globalAlpha=.4;k.fillRect(cx,cy+12*F,2,RH-30*F);k.globalAlpha=1;}
         const tx=i?cx+22:cx;const mw=w-(i?34:14);
-        k.fillStyle=T.lb;k.font=fitText(k,f.l,'PopM',LS,mw)+'px PopM';k.fillText(f.l,tx,cy+40*F);
-        k.fillStyle=T.tx;k.font=fitText(k,f.v,'PopB',VS,mw)+'px PopB';k.fillText(f.v,tx,cy+100*F);cx+=w;});
+        k.fillStyle=T.ac;k.font=fitText(k,f.l,'PopB',LS*.9,mw)+'px PopB';k.fillText(f.l,tx,cy+40*F);
+        k.fillStyle=VL;k.font=fitText(k,f.v,'PopB',VS,mw)+'px PopB';k.fillText(f.v,tx,cy+100*F);cx+=w;});
       cy+=RH;});});
   // cadastros e lances (como na arte: selo com contorno + telefones)
-  if(cad&&!['capao','aurora','sesmarias'].includes(cfg.brand)){linha(cy);cy+=22;const sel='CADASTROS E LANCES';k.font='26px PopB';const sw=k.measureText(sel).width+44;
+  let rod=0;if(cad&&!['capao','aurora','sesmarias'].includes(cfg.brand)){cy+=14;rod=cy;cy+=22;const sel='CADASTROS E LANCES';k.font='26px PopB';const sw=k.measureText(sel).width+44;
     const nums=cad.replace(/^.*?:/,'').split(/[|\/]/).map(t=>t.trim()).filter(Boolean),tx2=(nums.length?nums:[cad]).join('   ');
     const mw=FW-2*P-sw-30,ns=fitText(k,tx2,'PopB',42,mw);
     k.fillStyle=T.ac;rr(k,P,cy+6,sw,54,27);k.fill();k.fillStyle=T.bg;k.font='26px PopB';k.textAlign='center';k.fillText(sel,P+sw/2,cy+43);k.textAlign='left';
-    k.fillStyle=T.ac;k.font=ns+'px PopB';k.fillText(tx2,P+sw+30,cy+48);cy+=78;}
-  cy+=26;
-  const BH=Math.ceil(cy),total=TH+BH;
+    k.fillStyle=VL;k.font=ns+'px PopB';k.fillText(tx2,P+sw+30,cy+48);cy+=78;}
+  cy+=rod?14:30;
+  const BH=Math.ceil(cy),total=TH+BH;x.textBaseline='alphabetic';
   // fundo: aba + faixa de ponta a ponta, com o filete de cor por cima
-  x.fillStyle=T.bg;if(loteTx){rr(x,tabX,4,tabW,TH+10,[30,30,0,0]);x.fill();x.strokeStyle=T.ac;x.lineWidth=6;x.stroke();}
-  x.fillStyle=T.bg;x.fillRect(0,y0,FW,BH);x.fillStyle=T.ac;
-  if(loteTx){x.fillRect(0,y0-3,tabX+3,6);x.fillRect(tabX+tabW-3,y0-3,FW,6);x.fillStyle=T.bg;x.fillRect(tabX+3,y0-3,tabW-6,8);}else x.fillRect(0,y0-3,FW,6);
-  if(loteTx){x.fillStyle=T.ac;x.font='56px PopB';x.textAlign='center';x.fillText(loteTx,tabX+tabW/2,TH-14);x.textAlign='left';}
+  // fundo em degradê da cor da marca, com brilho diagonal e filete dourado no alto
+  const escuro=(hex,f)=>{const n=parseInt(hex.slice(1),16);return`rgb(${(n>>16)*f|0},${(n>>8&255)*f|0},${(n&255)*f|0})`;};
+  const gb=x.createLinearGradient(0,y0,0,y0+BH);gb.addColorStop(0,T.bg);gb.addColorStop(1,escuro(T.bg,.55));x.fillStyle=gb;x.fillRect(0,y0,FW,BH);
+  x.save();x.beginPath();x.rect(0,y0,FW,BH);x.clip();x.globalAlpha=.07;x.fillStyle='#fff';
+  for(let i=0;i<3;i++){x.beginPath();x.moveTo(FW*.55+i*150,y0);x.lineTo(FW*.55+i*150+70,y0);x.lineTo(FW*.55+i*150-260,y0+BH);x.lineTo(FW*.55+i*150-330,y0+BH);x.closePath();x.fill();}
+  x.restore();
+  if(rod){x.fillStyle='rgba(0,0,0,.28)';x.fillRect(0,y0+rod,FW,BH-rod);}
+  const ga=x.createLinearGradient(0,0,FW,0);ga.addColorStop(0,T.ac);ga.addColorStop(.5,'#fff6d8');ga.addColorStop(1,T.ac);
+  x.save();x.shadowColor=T.ac;x.shadowBlur=18;x.fillStyle=ga;x.fillRect(0,y0-3,FW,7);x.restore();
   x.drawImage(cont,0,0,FW,BH,0,y0,FW,BH);
+  // selo do lote em dourado, metade para fora da faixa
+  if(loteTx){const bh=100,by=y0-bh/2;x.save();x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=16;x.shadowOffsetY=5;
+    const gs=x.createLinearGradient(0,by,0,by+bh);gs.addColorStop(0,'#fff1c4');gs.addColorStop(.45,T.ac);gs.addColorStop(1,escuro(T.ac.length===7?T.ac:'#E0C671',.78));x.fillStyle=gs;rr(x,tabX,by,tabW,bh,20);x.fill();x.restore();
+    x.fillStyle=T.bg;x.font='30px PopM';const lw2=msr(x,'LOTE','PopM',30);x.font='30px PopM';x.fillText('LOTE',tabX+30,by+bh/2+11);x.font='68px PopB';x.fillText(loteN,tabX+30+lw2+16,by+bh/2+25);}
   return{c,total};
 }
 function makeTab(cfg){
