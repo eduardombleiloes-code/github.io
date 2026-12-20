@@ -567,6 +567,13 @@ nav.tabs #btnVaca.on{border-color:#d9b25f;box-shadow:inset 0 0 0 1px #d9b25f55}
 #textos select,#textos input:not([type=checkbox]){font:inherit;color:var(--txt);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:240px}
 #textos .txmsg{margin:10px 2px;font-size:13px;color:var(--mut)}#textos .txmsg.err{color:#b3261e}
 #textos .txbar{display:flex;gap:10px;align-items:center;margin:6px 0 10px}#textos .txbar b{flex:1;font-family:'PopB',sans-serif;font-weight:400}
+#textos .txcampos{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:0 0 12px}
+#textos .txcampos summary{cursor:pointer;font-family:'PopB',sans-serif;padding:4px 0}#textos .txcampos summary small{font-family:inherit;color:var(--mut);font-size:12px}
+#textos .txcampos table{width:100%;border-collapse:collapse;margin-top:8px;font-size:13.5px}
+#textos .txcampos th{text-align:left;font-size:12px;color:var(--mut);font-weight:600;padding:4px 8px;border-bottom:1px solid var(--line)}
+#textos .txcampos td{padding:5px 8px;border-bottom:1px solid var(--line)}#textos .txcampos td:first-child{width:28px}
+#textos .txcampos tr.off td:not(:first-child){opacity:.45;text-decoration:line-through}
+#textos .txcampos .txcb{display:flex;gap:8px;margin-top:8px}
 #textos .txit{display:flex;gap:10px;align-items:flex-start;margin:0 0 8px}
 #textos .txit textarea{flex:1;font:14px/1.45 'PopM',system-ui,sans-serif;color:var(--txt);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;resize:vertical;min-height:44px}
 #textos .txit button{white-space:nowrap}

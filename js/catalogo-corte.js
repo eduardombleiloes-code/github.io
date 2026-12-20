@@ -1422,40 +1422,8 @@ window.ccAbrir=()=>{renderModelos();renderGerar();};
 window.ccLotesN=()=>LOTES.length;
 window.ccImportar=f=>importarProjeto(f);
 window.ccNome=()=>PLAN_NOME||'Catálogo';
-window.ccTextos=()=>{
-  const pad=l=>/^\d+$/.test(String(l).trim())?String(l).trim().padStart(2,'0'):String(l).trim().toUpperCase();
-  const kg=v=>/^[\d.,]+$/.test(v)?v+'KG':v;
-  const U=v=>String(v||'').trim().toUpperCase();
-  const tipoRow=(g,r)=>{let t=g.type;
-    if(t==='MISTO'||!t){if(gv(r,'QTD')&&!gv(r,'REGISTRO'))return gv(r,'PELAGEM')||gv(r,'IDADE')?'TROPA':'CORTE';return isMatriz(r)?matrizVar(r):'TOURO';}
-    if(MATS.includes(t)&&t==='MATRIZ')return matrizVar(r);return t;};
-  const NOME={TOURO:['TOURO','TOUROS'],MATRIZ:['MATRIZ','MATRIZES'],'MATRIZ + CRIA':['MATRIZ COM CRIA','MATRIZES COM CRIA'],
-    'MATRIZ PRENHA':['MATRIZ PRENHA','MATRIZES PRENHAS'],'MATRIZ PRENHA + CRIA':['MATRIZ PRENHA E COM CRIA','MATRIZES PRENHAS E COM CRIA']};
-  const dados=(r,t)=>{const p=[],add=(k,rot,f)=>{let v=gv(r,k);if(!v)return;if(f)v=f(v);p.push(rot?rot+': '+v:v);};
-    if(t!=='TOURO')add('NOME',0,U);add('REGISTRO',0,U);add('NASC','NASC');add('CE','CE');add('iABCZ','IABCZ');add('DECA','DECA');add('PESO',0,kg);add('PAI','PAI',U);
-    const avo=gv(r,'AVÔ MAT.')||gv(r,'AVÔ MATERNO');if(avo)p.push('AVÔ MATERNO: '+U(avo));
-    const c=[U(gv(r,'CRIA REG')),U(gv(r,'CRIA SEXO')),gv(r,'CRIA NASC')&&'NASC: '+gv(r,'CRIA NASC'),gv(r,'CRIA iABCZ')&&'IABCZ: '+gv(r,'CRIA iABCZ'),gv(r,'CRIA DECA')&&'DECA: '+gv(r,'CRIA DECA'),gv(r,'CRIA PAI')&&'PAI: '+U(gv(r,'CRIA PAI'))].filter(Boolean);
-    if(c.length)p.push('CRIA: '+c.join(' - '));
-    const pr=[U(gv(r,'STATUS')),gv(r,'COBERTURA')&&'COBERTURA: '+U(gv(r,'COBERTURA')),gv(r,'PREV. PARTO')&&'PREV. PARTO: '+U(gv(r,'PREV. PARTO')),gv(r,'PAI DA PRENHEZ')&&'PAI DA PRENHEZ: '+U(gv(r,'PAI DA PRENHEZ')),gv(r,'PRENHEZ iABCZ')&&'IABCZ: '+gv(r,'PRENHEZ iABCZ'),gv(r,'PRENHEZ DECA')&&'DECA: '+gv(r,'PRENHEZ DECA')].filter(Boolean);
-    if(pr.length)p.push('PRENHEZ: '+pr.join(' - '));
-    return p.join(' - ');};
-  // corte/tropa: LOTE - QTD SEXO - CATEGORIA - RAÇA (ou PELAGEM) - PESO (ou IDADE)
-  const txLote=(t,r,L)=>{const q=gv(r,'QTD');
-    return ['LOTE '+L,[q,plural(gv(r,'SEXO'),q)].filter(Boolean).join(' '),U(gv(r,'CATEGORIA')),
-      ...(t==='CORTE'?[U(gv(r,'RAÇA')),kg(gv(r,'PESO'))]:[U(gv(r,'PELAGEM')),U(gv(r,'IDADE'))])].filter(Boolean).join(' - ');};
-  const out=[];
-  LOTES.forEach((g,i)=>{const L=pad(g.lote);if(!g.rows.length)return;
-    const ex=EXTRA[i]||{},loc0=String(ex.loc!==undefined?ex.loc:(g.rows.map(r=>gv(r,'LOCALIZAÇÃO')).find(Boolean)||'')).trim(),
-      obs=String(g.rows.map(r=>gv(r,'OBSERVAÇÃO')||gv(r,'OBSERVAÇÕES')||gv(r,'OBS')).find(Boolean)||'').trim(),loc=[loc0,obs].filter(Boolean).join(' ');
-    const tps=g.rows.map(r=>tipoRow(g,r));
-    if(tps.every(t=>t==='CORTE'||t==='TROPA')){g.rows.forEach((r,i)=>out.push({lote:L,tipo:tps[i],texto:txLote(tps[i],r,L),loc}));return;}
-    const cont={};tps.forEach(t=>{cont[t]=(cont[t]||0)+1;});
-    const cab=Object.entries(cont).map(([t,n])=>{const w=NOME[t]||[t,t];return n+' '+(n===1?w[0]:w[1]);}).join(' E ');
-    const an=g.rows.map((r,i)=>dados(r,tps[i]));
-    const txt=g.rows.length===1?`LOTE ${L} - ${cab}${an[0]?' - '+an[0]:''}`:`LOTE ${L} - ${cab}`+an.map((d,k)=>` - ANIMAL ${(a=>/^\d+$/.test(a)?a.padStart(2,'0'):a.toUpperCase())(gv(g.rows[k],'ANIMAL')||String(k+1))}: ${d}`).join('');
-    out.push({lote:L,tipo:Object.keys(cont).join('/'),texto:txt,loc});});
-  return out;
-};
+// dados crus dos lotes (o Texto dos lotes lê as colunas da planilha por conta própria, sem usar o modelo do catálogo)
+window.ccLotesRaw=()=>LOTES.map((g,i)=>({lote:g.lote,rows:g.rows,loc:(EXTRA[i]||{}).loc}));
 
 // troca o catálogo entre MB e Capão de Angico (mesmas funções; muda cores, logos e os modelos disponíveis)
 window.ccTema=t=>{
