@@ -66,6 +66,8 @@ label{display:block;font-size:12px;color:var(--mut);margin:8px 0 4px}label>input
 .rail button svg{width:22px;height:22px}.rail button.on{background:var(--pn2);border-color:var(--gold);color:var(--tx)}
 .msg{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#2a1c12;color:#f5ead8;padding:8px 16px;border-radius:999px;font-size:13px;z-index:50;opacity:0;transition:opacity .25s;pointer-events:none;max-width:80%}
 .msg.on{opacity:1}
+.recup{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:60;background:var(--pn);color:var(--tx);border:2px solid var(--gold);border-radius:12px;padding:10px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.35);font-size:14px;max-width:92%}
+.recup button{border:1px solid var(--ln);background:var(--bg);color:var(--tx);border-radius:8px;padding:6px 12px;cursor:pointer}.recup button.go{background:var(--gold);border-color:var(--gold);color:#2b1d12;font-weight:700}
 @media(max-width:1000px){body{grid-template-columns:170px 1fr 240px 64px}}
 </style>
 </head>
@@ -110,7 +112,7 @@ const S={fotos:[],cur:null,aba:'ajustes',modo:'ed',zoom:0,txSel:-1,antes:false,p
   col:{lay:'2h',asp:'1:1',larg:1600,esp:2,mg:2,fundo:'#ffffff',raio:0,slots:[]}};
 let uid=0;
 const cur=()=>S.fotos.find(f=>f.id===S.cur)||null;
-const copiaSt=st=>{const o=JSON.parse(JSON.stringify(st,(k,v)=>k==='img'?undefined:v));o.wm.img=st.wm.img;return o;};
+const copiaSt=st=>{const o=JSON.parse(JSON.stringify(st,(k,v)=>k==='img'||k==='blob'?undefined:v));o.wm.img=st.wm.img;o.wm.blob=st.wm.blob;return o;};
 function hist(f){f=f||cur();if(!f)return;f.hist.push(copiaSt(f.st));if(f.hist.length>60)f.hist.shift();f.fut=[];}
 function desfazer(){const f=cur();if(!f||!f.hist.length)return;f.fut.push(copiaSt(f.st));f.st=f.hist.pop();tudo();}
 function refazer(){const f=cur();if(!f||!f.fut.length)return;f.hist.push(copiaSt(f.st));f.st=f.fut.pop();tudo();}
@@ -119,7 +121,7 @@ async function abrir(files){
   files=[...files].filter(f=>f.type.startsWith('image/')||/\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name));if(!files.length)return;
   for(const file of files){
     try{const img=await carregaImg(URL.createObjectURL(file));
-      const f={id:++uid,nome:file.name.replace(/\.[^.]+$/,''),tipo:file.type,img,st:PADRAO(),hist:[],fut:[]};
+      const f={id:++uid,nome:file.name.replace(/\.[^.]+$/,''),tipo:file.type,img,blob:file,st:PADRAO(),hist:[],fut:[]};
       f.th=miniatura(img);S.fotos.push(f);if(!S.cur)S.cur=f.id;}
     catch(e){msg('Não consegui abrir '+file.name);}}
   if(!cur())S.cur=S.fotos[0].id;tudo();}
@@ -388,7 +390,7 @@ function ligacoes(f,P){const st=f.st;
   if($('wOn')){const w=st.wm;$('wOn').onchange=e=>{hist();w.on=e.target.checked;render();};
     $('wLogo').onclick=()=>{hist();w.tipo='logo';w.on=true;tudo();};$('wTxt').onclick=()=>{hist();w.tipo='texto';w.on=true;tudo();};
     if($('wSrc'))$('wSrc').onchange=e=>{if(e.target.value==='arq'){$('wArq').click();e.target.value=w.src;return;}hist();w.src=e.target.value;w.on=true;tudo();};
-    if($('wArq'))$('wArq').onchange=async e=>{const fl=e.target.files[0];e.target.value='';if(!fl)return;hist();w.img=await carregaImg(URL.createObjectURL(fl));w.src='arq';w.on=true;tudo();};
+    if($('wArq'))$('wArq').onchange=async e=>{const fl=e.target.files[0];e.target.value='';if(!fl)return;hist();w.blob=fl;w.img=await carregaImg(URL.createObjectURL(fl));w.src='arq';w.on=true;tudo();};
     if($('wTexto')){$('wTexto').onfocus=()=>hist();$('wTexto').oninput=e=>{w.texto=e.target.value;w.on=true;render();};$('wCor').oninput=e=>{w.cor=e.target.value;render();};}
     liga('wTam',v=>{w.tam=v;w.on=true;},'%');liga('wOp',v=>{w.op=v;w.on=true;},'%');liga('wMg',v=>w.mg=v,'%');
     $('wRep').onchange=e=>{hist();w.rep=e.target.checked;w.on=true;tudo();};if($('wPos'))P.querySelectorAll('#wPos button').forEach(b=>b.onclick=()=>{hist();w.pos=+b.dataset.i;w.livre=false;w.on=true;tudo();});}
@@ -469,7 +471,38 @@ window.colarFotos=fs=>{const L=[...fs].filter(f=>f&&f.type&&f.type.startsWith('i
   if(!L.length)return false;const antes=S.fotos.length;abrir(L).then(()=>{if(S.modo==='ed'){const nv=S.fotos[antes];if(nv){S.cur=nv.id;S.txSel=-1;tudo();}}msg(L.length>1?`${L.length} imagens coladas.`:'Imagem colada.');});return true;};
 document.addEventListener('paste',e=>{if(e.target.matches&&e.target.matches('input,textarea'))return;const fs=[...(e.clipboardData&&e.clipboardData.items||[])].filter(i=>i.kind==='file').map(i=>i.getAsFile());
   if(colarFotos(fs))e.preventDefault();else if(e.clipboardData&&e.clipboardData.getData('text'))msg('O que está copiado é texto, não imagem.');});
-tudo();
+
+/* ================= guardar sozinho ================= */
+// guarda as fotos e os ajustes no próprio navegador (IndexedDB) a cada mudança;
+// se a aba fechar ou o computador desligar, na próxima vez o editor oferece recuperar
+const AUTO=(()=>{let db=null;const abre=()=>db||(db=new Promise((ok,no)=>{const r=indexedDB.open('mbEditores',1);r.onupgradeneeded=()=>r.result.createObjectStore('dados');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);}));
+  const op=(m,f)=>abre().then(d=>new Promise((ok,no)=>{const t=d.transaction('dados',m),q=f(t.objectStore('dados'));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error);}));
+  return{get:k=>op('readonly',s=>s.get(k)),put:(k,v)=>op('readwrite',s=>s.put(v,k)),del:k=>op('readwrite',s=>s.delete(k))};})();
+const semImg=st=>JSON.parse(JSON.stringify(st,(k,v)=>k==='img'||k==='blob'?undefined:v));
+let autoUlt='',autoPronto=false;
+function autoChave(){return JSON.stringify([S.cur,S.col,S.fotos.map(f=>[f.id,f.nome,semImg(f.st),!!f.st.wm.blob])]);}
+async function autoSalvar(){if(!autoPronto)return;const k=autoChave();if(k===autoUlt)return;autoUlt=k;
+  try{if(!S.fotos.length){await AUTO.del('foto');return;}
+    await AUTO.put('foto',{em:Date.now(),cur:S.cur,col:JSON.parse(JSON.stringify(S.col)),fotos:S.fotos.filter(f=>f.blob).map(f=>({id:f.id,nome:f.nome,tipo:f.tipo,blob:f.blob,st:semImg(f.st),wm:f.st.wm.blob||null}))});}
+  catch(e){console.warn('não deu para guardar as fotos:',e);}}
+async function autoRecuperar(P){
+  for(const g of P.fotos){try{const img=await carregaImg(URL.createObjectURL(g.blob));const st=Object.assign(PADRAO(),g.st);st.wm=Object.assign(PADRAO().wm,g.st.wm);
+      if(g.wm){st.wm.blob=g.wm;st.wm.img=await carregaImg(URL.createObjectURL(g.wm));}else if(st.wm.src==='arq'){st.wm.src='mb';}
+      const f={id:++uid,nome:g.nome,tipo:g.tipo,img,blob:g.blob,st,hist:[],fut:[]};f.th=miniatura(img);f.velho=g.id;S.fotos.push(f);}catch(e){}}
+  const novo=v=>{const f=S.fotos.find(f=>f.velho===v);return f?f.id:undefined;};
+  if(P.col){Object.assign(S.col,P.col);S.col.slots=(P.col.slots||[]).map(novo);}
+  S.cur=novo(P.cur)||S.cur||(S.fotos[0]&&S.fotos[0].id)||null;S.fotos.forEach(f=>delete f.velho);tudo();}
+async function autoIniciar(){
+  let P=null;try{P=await AUTO.get('foto');}catch(e){}
+  if(!P||!P.fotos||!P.fotos.length||S.fotos.length){autoPronto=true;return;}
+  const n=P.fotos.length,quando=new Date(P.em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+  const b=document.createElement('div');b.className='recup';b.innerHTML=`<span>💾 Você tinha <b>${n} foto${n>1?'s':''}</b> em edição (${quando}).</span><button class="go" id="rcSim">Recuperar</button><button id="rcNao">Descartar</button>`;document.body.appendChild(b);
+  $('rcSim').onclick=async()=>{b.remove();await autoRecuperar(P);msg('Fotos recuperadas.');autoPronto=true;autoSalvar();};
+  $('rcNao').onclick=()=>{b.remove();autoPronto=true;AUTO.del('foto').catch(()=>{});};
+  // se começar a trabalhar sem responder, junta com o novo trabalho só quando escolher; até lá não apaga o que estava guardado
+}
+setInterval(autoSalvar,2000);addEventListener('pagehide',()=>{autoSalvar();});
+tudo();autoIniciar();
 </script>
 </body>
 </html>
