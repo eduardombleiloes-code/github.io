@@ -337,7 +337,7 @@ const ICON=Object.fromEntries(Object.entries(TR).map(([k,v])=>[k,v[1]]));
 const SEM_SOBRA=['corte','preto','branco']; // essas não sobrepõem os dois trechos
 const FPS=30,FD=1/FPS,IMG_DUR=5;
 // propriedades de cada item que entram no desfazer e na cópia
-const CAMPOS=['trava','in','out','start','vol','mudo','x','y','s','o','sp','hdrfix','fi','fo','flt','br','ct','sa','hu','bl','mh','mv','afi','afo','anim','and','ans','duck','dk','kb','kz','kfx','kfy'];
+const CAMPOS=['trava','rcl','rct','rcr','rcb','in','out','start','vol','mudo','x','y','s','o','sp','hdrfix','fi','fo','flt','br','ct','sa','hu','bl','mh','mv','afi','afo','anim','and','ans','duck','dk','kb','kz','kfx','kfy'];
 let INTERNO=false;
 const SITE=(()=>{try{return parent!==window&&parent.veGCs?parent:null;}catch(e){return null;}})();
 // imagens e a tela não podem ser arrastadas como arquivo (isso criava cópias “download”)
@@ -428,6 +428,8 @@ function desenha(x,W,H,it,fs,dx,alpha,fx){
   if(ak!==1){const qx=r.x+r.w/2,qy=r.y+r.h/2;x.translate(qx,qy);x.scale(ak,ak);x.translate(-qx,-qy);}
   if(k!==1||fx.ang){x.translate(W/2+dx,H/2+(fx.dy||0));x.scale(k,k);x.rotate((fx.ang||0)*Math.PI/180);x.translate(-W/2,-H/2);}
   else x.translate(dx,fx.dy||0);
+  // recorte (alças do meio das bordas): mostra só a parte que ficou
+  if(it.rcl||it.rct||it.rcr||it.rcb){x.beginPath();x.rect(r.x+r.w*(it.rcl||0),r.y+r.h*(it.rct||0),r.w*(1-(it.rcl||0)-(it.rcr||0)),r.h*(1-(it.rct||0)-(it.rcb||0)));x.clip();}
   // zoom animado (Ken Burns): aproxima ou afasta devagar num ponto, sem sair da caixa do item
   if(it.kb&&P.T!=null){const L=len(it),q=clamp((P.T-it.start)/(L||1),0,1),Z=it.kz||1.3,z=it.kb==='out'?Z-(Z-1)*q:1+(Z-1)*q,
       px=r.x+r.w*(.5+(it.kfx||0)),py=r.y+r.h*(.5+(it.kfy||0));
@@ -800,7 +802,8 @@ function atualizaTempo(){$('tm').innerHTML=fmt(S.t)+' <span>/ '+fmt(S.total)+'</
 function rectSel(){
   const it=S.sel;if(!it||!ativos(S.t).includes(it))return null;return rectDe(it);
 }
-function rectDe(it){const fs=fontePrev(it);if(!fs.src)return null;return caixa(it,cv.width,cv.height,natural(fs.src,0));}
+function rectCheio(it){const fs=fontePrev(it);if(!fs.src)return null;return caixa(it,cv.width,cv.height,natural(fs.src,0));}
+function rectDe(it){const r=rectCheio(it);if(!r)return null;const l=it.rcl||0,t=it.rct||0;return{x:r.x+r.w*l,y:r.y+r.h*t,w:r.w*(1-l-(it.rcr||0)),h:r.h*(1-t-(it.rcb||0))};}
 // pontos onde trava: bordas e centro do quadro + bordas e centro dos outros itens visíveis
 function alvosTrava(it){const W=cv.width,H=cv.height,ax=[0,W,W/2],ay=[0,H,H/2];
   ativos(S.t).forEach(o=>{if(o===it)return;const r=rectDe(o);if(!r)return;
@@ -817,7 +820,8 @@ $('selb').onpointerdown=e=>{
   const it=S.sel;if(!it)return;e.preventDefault();e.stopPropagation();pausa();
   if(it.trava){msg('🔒 Este GC está travado no lugar. Para mover, desmarque “Travar posição” em Posição.');return;}
   guardarHist();
-  const c=e.target.dataset.c,k=cv.clientWidth/cv.width,W=cv.width,H=cv.height,x0=e.clientX,y0=e.clientY,o={x:it.x,y:it.y,s:it.s},r0=rectSel();
+  const c=e.target.dataset.c,k=cv.clientWidth/cv.width,W=cv.width,H=cv.height,x0=e.clientX,y0=e.clientY,o={x:it.x,y:it.y,s:it.s,l:it.rcl||0,t:it.rct||0,r:it.rcr||0,b:it.rcb||0},r0=rectSel(),rf0=rectCheio(it);
+  const corta=c&&c.length===1&&!it.f.txt; // alça do meio de uma borda = recortar (cantos = aumentar/diminuir)
   const mv=ev2=>{const dx=(ev2.clientX-x0)/k,dy=(ev2.clientY-y0)/k;
     const lim=9/k,gx=[],gy=[],T=alvosTrava(it);
     if(!c){it.x=o.x+dx/W;it.y=o.y+dy/H;
@@ -825,6 +829,11 @@ $('selb').onpointerdown=e=>{
       const r=rectSel();if(r){
         const bx=melhor([r.x,r.x+r.w,r.x+r.w/2],T.ax,lim),by=melhor([r.y,r.y+r.h,r.y+r.h/2],T.ay,lim);
         if(bx){it.x+=bx[0]/W;gx.push(bx[1]);}if(by){it.y+=by[0]/H;gy.push(by[1]);}}}
+    else if(corta){const M=.04;
+      if(c==='e'){it.rcr=clamp(o.r-dx/rf0.w,0,1-o.l-M);const b=melhor([rf0.x+rf0.w*(1-it.rcr)],T.ax,lim);if(b){it.rcr=clamp(it.rcr-b[0]/rf0.w,0,1-o.l-M);gx.push(b[1]);}}
+      if(c==='w'){it.rcl=clamp(o.l+dx/rf0.w,0,1-o.r-M);const b=melhor([rf0.x+rf0.w*it.rcl],T.ax,lim);if(b){it.rcl=clamp(it.rcl+b[0]/rf0.w,0,1-o.r-M);gx.push(b[1]);}}
+      if(c==='s'){it.rcb=clamp(o.b-dy/rf0.h,0,1-o.t-M);const b=melhor([rf0.y+rf0.h*(1-it.rcb)],T.ay,lim);if(b){it.rcb=clamp(it.rcb-b[0]/rf0.h,0,1-o.t-M);gy.push(b[1]);}}
+      if(c==='n'){it.rct=clamp(o.t+dy/rf0.h,0,1-o.b-M);const b=melhor([rf0.y+rf0.h*it.rct],T.ay,lim);if(b){it.rct=clamp(it.rct+b[0]/rf0.h,0,1-o.b-M);gy.push(b[1]);}}}
     else{ // redimensiona mantendo a proporção, com o lado oposto parado
       const sx=c.includes('e')?1:c.includes('w')?-1:0,sy=c.includes('s')?1:c.includes('n')?-1:0;
       let f=1;if(sx&&sy)f=Math.max((r0.w+sx*dx)/r0.w,(r0.h+sy*dy)/r0.h);else if(sx)f=(r0.w+sx*dx)/r0.w;else f=(r0.h+sy*dy)/r0.h;
@@ -838,7 +847,9 @@ $('selb').onpointerdown=e=>{
       let g=null;
       if(mx)g={f:Math.abs(mx[1]-ax)/r0.w,x:mx[1]};
       if(my&&(!mx||Math.abs(my[0])<Math.abs(mx[0])))g={f:Math.abs(my[1]-ay)/r0.h,y:my[1]};
-      if(g){f=Math.max(.03/o.s,g.f);it.s=o.s*f;const w2=r0.w*f,h2=r0.h*f;cxn=sx>0?ax+w2/2:sx<0?ax-w2/2:ax;cyn=sy>0?ay+h2/2:sy<0?ay-h2/2:ay;if(g.x!=null)gx.push(g.x);if(g.y!=null)gy.push(g.y);}
+      if(g){f=Math.max(.03/o.s,g.f);it.s=o.s*f;if(g.x!=null)gx.push(g.x);if(g.y!=null)gy.push(g.y);}
+      // centro novo do item inteiro (vale também com recorte): âncora + (centro antigo − âncora) × f
+      cxn=ax+(rf0.x+rf0.w/2-ax)*f;cyn=ay+(rf0.y+rf0.h/2-ay)*f;
       it.x=(cxn-W/2)/W;it.y=(cyn-H/2)/H;}
     render();painelPos();guias(gx,gy);};
   const up=()=>{guias([],[]);removeEventListener('pointermove',mv);removeEventListener('pointerup',up);painel();};
@@ -1179,11 +1190,12 @@ function painel(){
     else if(!mus){const ti=S.ov.indexOf(trilhaDe(c));h+=`<div class="row"><button id="cSobe">⬆ Camada acima</button><button id="cDesce">⬇ ${ti===S.ov.length-1?'Para a principal':'Camada abaixo'}</button></div>`;}
     h+='</div>';
   }else if(aba==='tela'){
-    h=`<div class="box">${h3}${topo}<p class="dica" style="margin:-4px 0 10px">Ou arraste o item na tela e puxe os cantos para aumentar ou diminuir.</p>
+    h=`<div class="box">${h3}${topo}<p class="dica" style="margin:-4px 0 10px">Ou arraste o item na tela: os <b>cantos</b> aumentam ou diminuem e as <b>alças do meio das bordas</b> recortam a imagem ou o vídeo.</p>
       <div class="row"><label>Horizontal (%)<input type="number" id="pX" step="1" value="${pct(c.x)}"></label><label>Vertical (%)<input type="number" id="pY" step="1" value="${pct(c.y)}"></label></div>
       <label>Tamanho <span id="pSv">${pct(c.s)}%</span><input type="range" id="pS" min="5" max="300" step="1" value="${pct(c.s)}"></label>
       <label>Opacidade <span id="pOv">${pct(c.o)}%</span><input type="range" id="pO" min="0" max="100" step="1" value="${pct(c.o)}"></label>
       <div class="row"><button id="pFull">⛶ Tela cheia</button><button id="pCen">◎ Centralizar</button></div>
+      ${c.rcl||c.rct||c.rcr||c.rcb?'<div class="row"><button id="pRec">✂ Tirar o recorte</button></div>':''}
       <label class="chk"><input type="checkbox" id="pTrava" ${c.trava?'checked':''}> 🔒 Travar posição (não sai do lugar ao clicar ou arrastar na tela)</label></div>`;
   }else if(aba==='audio'){
     h=`<div class="box">${h3}${topo}${sl('cVol','Volume',pct(c.vol),0,200,1,'%')}
@@ -1268,7 +1280,7 @@ function painel(){
       limpaTrilhas();layout();tudo();seek(S.t);};}
   if($('pX')){const pos=(id,k)=>{$(id).onfocus=$(id).onpointerdown=()=>guardarHist();$(id).oninput=e=>{c[k]=Math.round(+e.target.value)/100;if(k==='s')c.s=Math.max(.03,c.s);painelPos();render();};};
     pos('pX','x');pos('pY','y');pos('pS','s');pos('pO','o');
-    $('pTrava').onchange=e=>{guardarHist();c.trava=e.target.checked;};$('pFull').onclick=()=>{guardarHist();c.x=0;c.y=0;c.s=1;painelPos();render();};$('pCen').onclick=()=>{guardarHist();c.x=0;c.y=0;painelPos();render();};}
+    $('pTrava').onchange=e=>{guardarHist();c.trava=e.target.checked;};if($('pRec'))$('pRec').onclick=()=>{guardarHist();c.rcl=c.rct=c.rcr=c.rcb=0;painel();render();};$('pFull').onclick=()=>{guardarHist();c.x=0;c.y=0;c.s=1;painelPos();render();};$('pCen').onclick=()=>{guardarHist();c.x=0;c.y=0;painelPos();render();};}
   [['cVol',v=>c.vol=v/100,'%'],['cAfi',v=>c.afi=v,' s'],['cAfo',v=>c.afo=v,' s'],['cFi',v=>c.fi=v,' s'],['cFo',v=>c.fo=v,' s'],['cBl',v=>c.bl=v,' px'],
    ['cBr',v=>c.br=v,'%'],['cCt',v=>c.ct=v,'%'],['cSa',v=>c.sa=v,'%'],['cHu',v=>c.hu=v,'°']].forEach(([id,fn,suf])=>{const el=$(id);if(el){el.dataset.suf=suf;liga(id,fn);}});
   if($('cMu'))$('cMu').onchange=e=>{guardarHist();c.mudo=e.target.checked;desenhaTL();};
