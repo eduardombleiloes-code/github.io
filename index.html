@@ -1062,6 +1062,7 @@ new ResizeObserver(()=>render()).observe($('view'));
 
 // Ctrl+V: cola a imagem copiada (print, imagem copiada do navegador, do WhatsApp etc.) como uma foto nova
 let nCola=0;
+window.temTrabalho=()=>S.fotos.length>0; // usado pelo site para avisar antes de fechar a aba
 window.colarFotos=fs=>{const L=[...fs].filter(f=>f&&f.type&&f.type.startsWith('image/')).map(f=>new File([f],`IMAGEM COLADA ${++nCola}.${(f.type.split('/')[1]||'png').replace('jpeg','jpg')}`,{type:f.type}));
   if(!L.length)return false;const antes=S.fotos.length;abrir(L).then(()=>{if(S.modo==='ed'){const nv=S.fotos[antes];if(nv){S.cur=nv.id;S.txSel=-1;tudo();}}msg(L.length>1?`${L.length} imagens coladas.`:'Imagem colada.');});return true;};
 document.addEventListener('paste',e=>{if(e.target.matches&&e.target.matches('input,textarea'))return;const fs=[...(e.clipboardData&&e.clipboardData.items||[])].filter(i=>i.kind==='file').map(i=>i.getAsFile());
@@ -2773,7 +2774,8 @@ $('bPlay').onclick=()=>S.playing?pausa():toca();
 $('bIni').onclick=()=>{pausa();seek(0);};$('bFim').onclick=()=>{pausa();seek(S.total);};
 $('bSplit').onclick=dividir;$('bUndo').onclick=desfazer;$('bRedo').onclick=refazer;$('bDel').onclick=()=>remover(S.sel);
 $('bMenos').onclick=()=>{const p=S.playing;pausa();seek(S.t-5);if(p)toca();};$('bMais').onclick=()=>{const p=S.playing;pausa();seek(S.t+5);if(p)toca();};
-$('bExp').onclick=()=>{pausa();$('expo').hidden=false;exView(S.exp?'run':S.ult&&!S.ult.visto?'fim':'cfg');tudo();};window.veCancelar=()=>{if(S.exp){S.exp.stop=true;if(S.exp.stopW)S.exp.stopW();msg('Cancelando…');}};
+$('bExp').onclick=()=>{pausa();$('expo').hidden=false;exView(S.exp?'run':S.ult&&!S.ult.visto?'fim':'cfg');tudo();};window.temTrabalho=()=>S.main.length+S.ov.flat().length+S.mus.length>0; // usado pelo site para avisar antes de fechar a aba
+window.veCancelar=()=>{if(S.exp){S.exp.stop=true;if(S.exp.stopW)S.exp.stopW();msg('Cancelando…');}};
 $('bCanTop').onclick=()=>window.veCancelar();
 $('bExp2').onclick=()=>exportar();$('bCan').onclick=()=>window.veCancelar();
 $('exVolta').onclick=()=>{$('expo').hidden=true;if(S.ult&&$('exFim').hidden===false)S.ult.visto=true;const v=$('exVid');v.pause();};
@@ -6997,7 +6999,10 @@ async function rodar(){
   rodando=false;
 }
 $('edGo').onclick=salvar;
-addEventListener('beforeunload',e=>{if(FILA.some(J=>J.status==='fila'||J.status==='gravando')){e.preventDefault();e.returnValue='';}});
+addEventListener('beforeunload',e=>{
+  // avisa antes de fechar/recarregar se tem GC gravando ou trabalho aberto no editor de fotos ou de vídeo (senão perde tudo)
+  const editorComTrabalho=['feFrame','veFrame'].some(id=>{try{const w=document.getElementById(id).contentWindow;return !!(w&&w.temTrabalho&&w.temTrabalho());}catch(x){return false;}});
+  if(editorComTrabalho||FILA.some(J=>J.status==='fila'||J.status==='gravando')){e.preventDefault();e.returnValue='';}});
 window.edAbrir=()=>{const i=$('edItem').value;fillSrc(true);fillItems();if([...$('edItem').options].some(o=>o.value===i))$('edItem').value=i;drawGC();renderList();};
 fillSrc();fillItems();drawGC();
 // logo MB (a mesma dos GCs) nos cabeçalhos do Editor de Vídeo e do Catálogo Corte
