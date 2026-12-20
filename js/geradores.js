@@ -1980,29 +1980,30 @@ function separarMatrizes(boxId){ // igual à aba MB: P.O em “Lotes e animais�
   }
   function textos(){ // um texto por lote
     if(!FONTE)return [];
-    if(FONTE.cat)return window.ccTextos?window.ccTextos().map(x=>x.texto):[];
+    if(FONTE.cat)return window.ccTextos?window.ccTextos().map(x=>({t:x.texto,loc:x.loc})):[];
     const cfg=FONTE.cfg,tipo=tipoDe(cfg),out=[];
     if(tipo==='po'||tipo==='matriz'){
       const bicho=tipo==='matriz'?(/prenha|-pc/.test(cfg.id)&&/cria|-pc/.test(cfg.id)?['MATRIZ',' PRENHA E COM CRIA',' PRENHAS E COM CRIA']:/prenha/.test(cfg.id)?['MATRIZ',' PRENHA',' PRENHAS']:/cria/.test(cfg.id)?['MATRIZ',' COM CRIA',' COM CRIA']:['MATRIZ','','']):[el('txBicho').value||'TOURO','',''];
       let cur=null;
       FONTE.rows.forEach((r,i)=>{const it=FONTE.items[i];if(!it)return;
         const lote=pad(it.lote||r.lote||'')||it.loteNum;
-        if(!cur||cur.lote!==lote){cur={lote,an:[]};out.push(cur);}
+        if(!cur||cur.lote!==lote){cur={lote,an:[],loc:''};out.push(cur);}
+        if(!cur.loc)cur.loc=it.local||'';
         cur.an.push(dadosAnimal(r,tipo));});
       return out.map(o=>{const n=o.an.length,cab=`LOTE ${o.lote} - ${n} ${pl(bicho[0],n)}${n>1?bicho[2]:bicho[1]}`;
-        return n===1?cab+(o.an[0]?' - '+o.an[0]:''):cab+o.an.map((d,k)=>` - ANIMAL ${String(k+1).padStart(2,'0')}: ${d}`).join('');});
+        return {loc:o.loc,t:n===1?cab+(o.an[0]?' - '+o.an[0]:''):cab+o.an.map((d,k)=>` - ANIMAL ${String(k+1).padStart(2,'0')}: ${d}`).join('')};});
     }
     FONTE.rows.forEach((r,i)=>{const it=FONTE.items[i];if(!it)return;
-      if(tipo==='lote')out.push(it.text);
-      else if(tipo==='geral')out.push(it.texto);
-      else if(tipo==='livre')out.push([it.loteTxt&&'LOTE '+it.loteTxt,it.t1,it.t2].filter(Boolean).join(' - '));
-      else out.push([it.loteTxt&&'LOTE '+it.loteTxt,it.item,...[r.e1,r.e2,r.e3,r.e4].map(v=>String(v||'').trim().replace(/\s*:\s*/,' '))].filter(Boolean).join(' - '));
+      const t=tipo==='lote'?it.text:tipo==='geral'?it.texto:tipo==='livre'?[it.loteTxt&&'LOTE '+it.loteTxt,it.t1,it.t2].filter(Boolean).join(' - ')
+        :[it.loteTxt&&'LOTE '+it.loteTxt,it.item,...[r.e1,r.e2,r.e3,r.e4].map(v=>String(v||'').trim().replace(/\s*:\s*/,' '))].filter(Boolean).join(' - ');
+      out.push({t,loc:it.local||''});
     });
     return out;
   }
   function lista(){
     const pre=el('txLeilao').value.trim(),mai=el('txMai').checked,sep=el('txLinha').checked?':\n\n':': ';
-    return textos().filter(Boolean).map(t=>{if(pre)t=pre+sep+t;return mai?t.toLocaleUpperCase('pt-BR'):t;});
+    const comLoc=el('txLoc').checked;
+    return textos().filter(x=>x&&x.t).map(({t,loc})=>{if(mai)t=t.toLocaleUpperCase('pt-BR');if(pre)t=pre+sep+t;return comLoc&&loc?t+'\n\n📍'+String(loc).trim():t;});
   }
   function copiar(t,b){
     const ok=()=>{if(!b)return;const o=b.textContent;b.textContent='✓ Copiado';setTimeout(()=>b.textContent=o,1400);};
@@ -2020,7 +2021,7 @@ function separarMatrizes(boxId){ // igual à aba MB: P.O em “Lotes e animais�
   el('txCopyAll').onclick=e=>copiar(todos().join('\n\n'),e.currentTarget);
   el('txBaixa').onclick=()=>download(new Blob([todos().join('\r\n\r\n')],{type:'text/plain;charset=utf-8'}),'TEXTOS_DOS_LOTES.txt');
   el('txLeilao').oninput=()=>{try{localStorage.setItem(LS,el('txLeilao').value);}catch(e){}mostra();};
-  el('txMai').onchange=mostra;el('txLinha').onchange=mostra;el('txBicho').onchange=mostra;
+  el('txMai').onchange=mostra;el('txLoc').onchange=mostra;el('txLinha').onchange=mostra;el('txBicho').onchange=mostra;
   const mostraBicho=()=>{el('txBichoL').hidden=!(FONTE&&FONTE.cfg&&tipoDe(FONTE.cfg)==='po');};
   const msg=(t,err)=>{el('txMsg').innerHTML=t;el('txMsg').className='txmsg'+(err?' err':'');};
   function opcoes(){

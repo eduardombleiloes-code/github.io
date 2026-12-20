@@ -1440,14 +1440,15 @@ window.ccTextos=()=>{
     if(pr.length)p.push('PRENHEZ: '+pr.join(' - '));
     return p.join(' - ');};
   const out=[];
-  LOTES.forEach(g=>{const L=pad(g.lote);if(!g.rows.length)return;
+  LOTES.forEach((g,i)=>{const L=pad(g.lote);if(!g.rows.length)return;
+    const ex=EXTRA[i]||{},loc=String(ex.loc!==undefined?ex.loc:(g.rows.map(r=>gv(r,'LOCALIZAÇÃO')).find(Boolean)||'')).trim();
     const tps=g.rows.map(r=>tipoRow(g,r));
-    if(tps.every(t=>t==='CORTE'||t==='TROPA')){g.rows.forEach((r,i)=>out.push({lote:L,tipo:tps[i],texto:gcText(tps[i],{...r,LOTE:L})}));return;}
+    if(tps.every(t=>t==='CORTE'||t==='TROPA')){g.rows.forEach((r,i)=>out.push({lote:L,tipo:tps[i],texto:gcText(tps[i],{...r,LOTE:L}),loc}));return;}
     const cont={};tps.forEach(t=>{cont[t]=(cont[t]||0)+1;});
     const cab=Object.entries(cont).map(([t,n])=>{const w=NOME[t]||[t,t];return n+' '+(n===1?w[0]:w[1]);}).join(' E ');
     const an=g.rows.map((r,i)=>dados(r,tps[i]));
     const txt=g.rows.length===1?`LOTE ${L} - ${cab}${an[0]?' - '+an[0]:''}`:`LOTE ${L} - ${cab}`+an.map((d,k)=>` - ANIMAL ${(a=>/^\d+$/.test(a)?a.padStart(2,'0'):a.toUpperCase())(gv(g.rows[k],'ANIMAL')||String(k+1))}: ${d}`).join('');
-    out.push({lote:L,tipo:Object.keys(cont).join('/'),texto:txt});});
+    out.push({lote:L,tipo:Object.keys(cont).join('/'),texto:txt,loc});});
   return out;
 };
 
