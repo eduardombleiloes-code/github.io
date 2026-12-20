@@ -1759,10 +1759,12 @@ function contaGC(){const n=GCesc.size;$('gcN').textContent=n?`${n} GC(s) escolhi
 async function adicionaGC(){
   const L=SITE.veGCs(),g=L.find(x=>x.id===GCsel);if(!g)return;const fs=[];
   for(const it of g.itens.filter(x=>GCesc.has(x.i))){
-    const vt=gcVert(),c=document.createElement('canvas');c.width=vt?1080:1920;c.height=vt?1920:1080;SITE.veGCdraw(g.id,it.i,c.getContext('2d'),vt);
+    const vt=gcVert(),ps=vt&&it.partes&&it.partes.length?it.partes:[null]; // matriz no vertical: um GC por parte (registro, cria, prenhez)
+    for(let k=0;k<ps.length;k++){
+    const c=document.createElement('canvas');c.width=vt?1080:1920;c.height=vt?1920:1080;SITE.veGCdraw(g.id,it.i,c.getContext('2d'),vt,ps[k]?k:null);
     const b=await new Promise(r=>c.toBlob(r,'image/png'));
-    let nm=String(it.name||it.label).replace(/\.[a-z0-9]+$/i,'').replace(/_VERTICAL$/,'');if(!/^gc/i.test(nm))nm='GC '+nm;if(vt)nm+='_VERTICAL';
-    fs.push(new File([b],nm.replace(/[\\/:*?"<>|]+/g,' ').slice(0,90)+'.png',{type:'image/png'}));}
+    let nm=String(it.name||it.label).replace(/\.[a-z0-9]+$/i,'').replace(/(_\d_[A-Z]+)?_VERTICAL$/,'');if(!/^gc/i.test(nm))nm='GC '+nm;if(ps[k])nm+='_'+(k+1)+'_'+ps[k];if(vt)nm+='_VERTICAL';
+    fs.push(new File([b],nm.replace(/[\\/:*?"<>|]+/g,' ').slice(0,90)+'.png',{type:'image/png'}));}}
   $('gcm').hidden=true;GCesc.clear();await importar(fs);
 }
 if(SITE){$('bGC').hidden=false;$('bGC').onclick=abreGC;}

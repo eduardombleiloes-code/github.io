@@ -1588,12 +1588,12 @@ function temaFaixaV(brand){
   if(brand==='apae')return{bg:'#EEF3FA',ac:'#9DB400',tx:'#13398a',lb:'#4a5a85',logo:()=>imgs.apae};
   return{bg:'#F3E1C6',ac:'#E2933A',tx:'#4E362B',lb:'#80603f',logo:null};
 }
-function faixaVertical(o,cfg,row,cad,local){
+function faixaVertical(o,cfg,row,cad,local,parte){
   // tamanho das letras diminui só se as informações não couberem na tela
-  const fundo=1920-210,topoMin=320;let r;for(let f=1;f>=.5;f-=.05){r=faixaMonta(cfg,row,cad,local,f);if(r.total<=fundo-topoMin)break;}
+  const fundo=1920-210,topoMin=320,ALT=640;let r;for(let f=1;f>=.5;f-=.05){r=faixaMonta(cfg,row,cad,local,f,parte);if(r.total<=ALT)break;} // no máximo 1/3 da tela: o animal ou o lote aparece por cima
   const fim=Math.min(1880,Math.max(fundo,topoMin+r.total)),topo=Math.max(topoMin,fim-r.total);o.drawImage(r.c,0,0,1080,fim-topo,0,topo,1080,fim-topo);
 }
-function faixaMonta(cfg,row,cad,local,F){
+function faixaMonta(cfg,row,cad,local,F,parte){
   row=row||{};const T=temaFaixaV(cfg.brand),P=40,FW=1080,c=document.createElement('canvas');c.width=FW;c.height=2000;const x=c.getContext('2d');x.textBaseline='alphabetic';
   const up=v=>String(v||'').trim().toUpperCase(),lim=l=>String(l).replace(/\s*\(.*?\)\s*/g,'').trim().toUpperCase();
   const tem=k=>String(row[k]||'').trim()!=='';
@@ -1607,7 +1607,11 @@ function faixaMonta(cfg,row,cad,local,F){
   const grupos=[];const gp=n=>{let g=grupos.find(q=>q.n===n);if(!g)grupos.push(g={n,c:[]});return g;};gp('');
   cfg.columns.forEach(col=>{if(usados.has(col.key)||!tem(col.key))return;let l=lim(col.label),n='';const m=l.match(/^(CRIA|PRENHEZ)\s*·\s*(.+)$/);if(m){n=m[1]==='CRIA'?'DADOS DA CRIA':'DADOS DA PRENHEZ';l=m[2];}
     let v=up(row[col.key]);if(col.key==='peso'&&/^[\d.,]+$/.test(v))v+='KG';gp(n).c.push({l,v});});
-  if(local)gp('').c.push({l:'LOCALIZAÇÃO',v:up(local),w:3});
+  if(local)gp('').c.push({l:'LOCALIZAÇÃO',v:up(local),w:4});
+  // matriz com registro + cria + prenhez: pode virar um GC para cada parte (junção), sempre com o lote e o animal
+  const ng=grupos.filter(g=>g.c.length);
+  if(parte==='nomes')return ng.length>1?ng.map(g=>g.n==='DADOS DA CRIA'?'CRIA':g.n==='DADOS DA PRENHEZ'?'PRENHEZ':'REGISTRO'):[];
+  if(parte!=null&&ng.length>1){const fica=ng[parte]||ng[0];grupos.forEach(g=>{if(g!==fica)g.c=[];});}
   // aba do lote
   let y=0;const lote=up(row.lote),loteTx=lote?('LOTE '+(/^\d+$/.test(lote)?lote.padStart(2,'0'):lote)):'';const TH=loteTx?88:0;let tabX=P,tabW=0;
   if(loteTx){x.font='56px PopB';tabW=x.measureText(loteTx).width+80;}
@@ -1621,14 +1625,14 @@ function faixaMonta(cfg,row,cad,local,F){
     if(logo){const hb=cy-top;k.drawImage(logo,FW-P-lw,top+Math.max(0,(hb-lh)/2),lw,lh);cy=Math.max(cy,top+lh);}cy+=18;}
   else if(logo){k.drawImage(logo,(FW-lw)/2,cy,lw,lh);cy+=lh+18;}
   const linha=(yy)=>{k.fillStyle=T.ac;k.globalAlpha=.55;k.fillRect(P,yy,FW-2*P,3);k.globalAlpha=1;};
-  const CW=(FW-2*P)/3,LS=30*F,VS=50*F,RH=130*F;
+  const nCampos=grupos.reduce((a,g)=>a+g.c.length,0),NC=nCampos>6?4:3,CW=(FW-2*P)/NC,LS=30*F,VS=50*F,RH=(nCampos>6?112:130)*F;
   grupos.forEach(g=>{if(!g.c.length)return;
-    if(cy>34){linha(cy);cy+=18;}
-    if(g.n){k.fillStyle=T.ac;k.font='32px PopB';k.fillText(g.n,P,cy+30);cy+=48;}
+    if(cy>34){linha(cy);cy+=12;}
+    if(g.n){k.fillStyle=T.ac;k.font=Math.round(30*F)+'px PopB';k.fillText(g.n,P,cy+28*F);cy+=40*F;}
     // monta as linhas: cada campo ocupa 1, 2 ou 3 colunas conforme o tamanho do texto
     const rows=[];let cur=[],uso=0;
-    g.c.forEach(f=>{const need=Math.max(msr(k,f.l,'PopM',LS),msr(k,f.v,'PopB',VS))+34;let sp=f.w||Math.min(3,Math.ceil(need/CW));if(uso+sp>3){rows.push(cur);cur=[];uso=0;}cur.push({...f,sp});uso+=sp;});if(cur.length)rows.push(cur);
-    rows.forEach((r,ri)=>{const tot=r.reduce((a,f)=>a+f.sp,0);if(tot<3)r[r.length-1].sp+=3-tot;let cx=P;
+    g.c.forEach(f=>{const need=Math.max(msr(k,f.l,'PopM',LS),msr(k,f.v,'PopB',VS))+34;let sp=Math.min(NC,f.w||Math.ceil(need/CW));if(uso+sp>NC){rows.push(cur);cur=[];uso=0;}cur.push({...f,sp});uso+=sp;});if(cur.length)rows.push(cur);
+    rows.forEach((r,ri)=>{const tot=r.reduce((a,f)=>a+f.sp,0);if(tot<NC)r[r.length-1].sp+=NC-tot;let cx=P;
       r.forEach((f,i)=>{const w=f.sp*CW;if(i){k.fillStyle=T.tx;k.globalAlpha=.22;k.fillRect(cx,cy+8*F,2,RH-24*F);k.globalAlpha=1;}
         const tx=i?cx+22:cx;const mw=w-(i?34:14);
         k.fillStyle=T.lb;k.font=fitText(k,f.l,'PopM',LS,mw)+'px PopM';k.fillText(f.l,tx,cy+40*F);
@@ -1677,7 +1681,8 @@ function makeTab(cfg){
       </div>
       <div class="confere"></div>
       <div class="modelos"><span>Modelo do GC:</span><div class="seg"><button type="button" class="mb on" data-m="1">Modelo 1</button><button type="button" class="mb" data-m="2">Modelo 2 · com localização</button></div><div class="mhint">O Modelo 2 é igual ao 1, com uma etiqueta de <b>localização do lote</b> (preencha a coluna “Localização” na tabela).</div></div>
-      <div class="modelos formatos"><span>Formato:</span><div class="seg"><button type="button" class="fm on" data-f="h">Horizontal 16:9 (vídeo)</button><button type="button" class="fm" data-f="v">Vertical 9:16 (Stories/Reels)</button></div><div class="mhint">O vertical usa os mesmos dados: a tarja fica embaixo, acima dos botões do Instagram, e os logos logo acima dela.</div></div>
+      <div class="modelos formatos"><span>Formato:</span><div class="seg"><button type="button" class="fm on" data-f="h">Horizontal 16:9 (vídeo)</button><button type="button" class="fm" data-f="v">Vertical 9:16 (Stories/Reels)</button></div><div class="mhint">O vertical usa os mesmos dados: logos nos cantos do alto e a faixa com as informações embaixo.</div></div>
+      <div class="modelos vparts" hidden><span>Parte:</span><div class="seg"></div><div class="mhint">No vertical, a matriz com cria/prenhez vira um GC para cada parte (registro, cria e prenhez). O ZIP e o Puxar GC do editor de vídeo levam todas as partes, separadas.</div></div>
       <label class="cad">Faixa superior: <input class="cadin" value="${esc(DEFAULT_CAD)}" placeholder="Deixe vazio para ocultar a faixa"></label>
     </section>
   </main>`;
@@ -1686,19 +1691,25 @@ function makeTab(cfg){
   const cv=q('canvas'),ctx=cv.getContext('2d'),tbody=q('tbody');
   const empty=()=>{const o={};cfg.columns.forEach(c=>o[c.key]='');return o;};
   cfg.empty=empty;
-  const st={rows:[empty()],items:[],sel:0,modelo:1,formato:'h'};
+  const st={rows:[empty()],items:[],sel:0,modelo:1,formato:'h',parteV:0};
   const offH=document.createElement('canvas');offH.width=1920;offH.height=1080;const offHc=offH.getContext('2d');
   const calc=()=>comLocal(cfg.derive(st.rows),st.rows);
-  const fxV=i=>o=>{const it=st.items[i];if(!it)return;faixaVertical(o,cfg,st.rows[i],cad(),st.modelo===2?it.local:'');};
-  const nomeArq=it=>{let n=cfg.fname(it);if(st.modelo===2)n=n.replace(/\.png$/,'_MODELO2.png');if(st.formato==='v')n=n.replace(/\.png$/,'_VERTICAL.png');return n;};
+  const fxV=(i,pt)=>o=>{const it=st.items[i];if(!it)return;faixaVertical(o,cfg,st.rows[i],cad(),st.modelo===2?it.local:'',pt);};
+  const partesV=i=>st.items[i]?faixaMonta(cfg,st.rows[i],'','',1,'nomes'):[]; // ex.: ['REGISTRO','CRIA','PRENHEZ']
+  const nomeArq=(it,pt)=>{let n=cfg.fname(it);if(st.modelo===2)n=n.replace(/\.png$/,'_MODELO2.png');if(st.formato==='v'){const ps=partesV(st.items.indexOf(it));if(ps.length)n=n.replace(/\.png$/,'_'+((pt||0)+1)+'_'+ps[pt||0]+'.png');n=n.replace(/\.png$/,'_VERTICAL.png');}return n;};
   function drawGC(c2,it,cadv){cfg.draw(c2,it||null,cadv);if(st.modelo===2&&it&&it.local&&cfg.localAnchor){const an=cfg.localAnchor(cadv);drawLocal(c2,it.local,an.right,an.top,an.maxW,cfg.localCor);}}
   const cad=()=>q('.cadin').value.trim();
 
   function showMsg(t,cls){q('.msgwrap').innerHTML=t?`<div class="note ${cls}">${t}</div>`:'';}
   function render(){
-    const v=st.formato==='v';q('.checker').classList.toggle('vert',v);
+    const v=st.formato==='v';setTimeout(mostraPartes);q('.checker').classList.toggle('vert',v);
     if(!v){if(cv.width!==1920){cv.width=1920;cv.height=1080;}drawGC(ctx,st.items[st.sel]||null,cad());return;}
-    cfg.draw(offHc,st.items[st.sel]||null,cad());if(cv.width!==1080){cv.width=1080;cv.height=1920;}ctx.clearRect(0,0,1080,1920);ctx.drawImage(gcVertical(offH,fxV(st.sel)),0,0);}
+    cfg.draw(offHc,st.items[st.sel]||null,cad());if(cv.width!==1080){cv.width=1080;cv.height=1920;}ctx.clearRect(0,0,1080,1920);
+    const ps=partesV(st.sel);if(st.parteV>=ps.length)st.parteV=0;
+    ctx.drawImage(gcVertical(offH,fxV(st.sel,ps.length?st.parteV:null)),0,0);}
+  function mostraPartes(){const ps=st.formato==='v'?partesV(st.sel):[],b=q('.vparts');b.hidden=!ps.length;
+    b.querySelector('.seg').innerHTML=ps.map((n,k)=>`<button type="button" class="${k===st.parteV?'on':''}" data-p="${k}">${k+1} · ${n[0]+n.slice(1).toLowerCase()}</button>`).join('');
+    b.querySelectorAll('button').forEach(x=>x.onclick=()=>{st.parteV=+x.dataset.p;render();});}
   function updateInfo(){
     const it=st.items[st.sel];
     q('.info').innerHTML=it?cfg.info(it)+(st.modelo===2&&it.local?' · 📍 '+esc(it.local):''):'Preencha a linha para ver o GC.';
@@ -1810,17 +1821,19 @@ function makeTab(cfg){
   q('.btnImport').onclick=()=>q('.file').click();
   q('.file').onchange=e=>{if(e.target.files[0])importFile(e.target.files[0]);e.target.value='';};
   q('.btnTpl').onclick=()=>download(new Blob([b64ToBytes(cfg.tpl)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),cfg.tplName);
-  q('.dl').onclick=()=>{const it=st.items[st.sel];if(!it){showMsg('Essa linha está vazia — preencha algum campo.','warn');return;}render();cv.toBlob(b=>download(b,nomeArq(it)));const pb=conferir().filter(x=>x.i===st.sel);if(pb.length)showMsg('GC baixado. Atenção: '+pb.map(x=>x.t).join('; ')+'.','warn');};
+  q('.dl').onclick=()=>{const it=st.items[st.sel];if(!it){showMsg('Essa linha está vazia — preencha algum campo.','warn');return;}render();cv.toBlob(b=>download(b,nomeArq(it,st.formato==='v'&&partesV(st.sel).length?st.parteV:0)));const pb=conferir().filter(x=>x.i===st.sel);if(pb.length)showMsg('GC baixado. Atenção: '+pb.map(x=>x.t).join('; ')+'.','warn');};
   q('.dlAll').onclick=async()=>{
     const list=st.items.filter(Boolean);
     if(!list.length){showMsg('Não há linhas preenchidas para gerar.','warn');return;}
     const btn=q('.dlAll'),p=q('.prog');btn.disabled=true;p.hidden=false;p.max=list.length;p.value=0;
     const zip=new JSZip(),off=document.createElement('canvas');off.width=1920;off.height=1080;const oc=off.getContext('2d'),c=cad(),used={};
     for(let i=0;i<list.length;i++){
-      const vt=st.formato==='v';if(vt)cfg.draw(oc,list[i],c);else drawGC(oc,list[i],c);
-      const blob=await new Promise(r=>(vt?gcVertical(off,fxV(st.items.indexOf(list[i]))):off).toBlob(r));
-      let nm=nomeArq(list[i]);if(used[nm]){used[nm]++;nm=nm.replace(/\.png$/,'-'+used[nm]+'.png');}else used[nm]=1;
-      (cfg.folder?zip.folder(cfg.folder(list[i])):zip).file(nm,blob);
+      const vt=st.formato==='v',ix=st.items.indexOf(list[i]);if(vt)cfg.draw(oc,list[i],c);else drawGC(oc,list[i],c);
+      const np=vt?Math.max(1,partesV(ix).length):1;
+      for(let pt=0;pt<np;pt++){ // no vertical, matriz com cria/prenhez sai um GC por parte
+        const blob=await new Promise(r=>(vt?gcVertical(off,fxV(ix,np>1?pt:null)):off).toBlob(r));
+        let nm=nomeArq(list[i],pt);if(used[nm]){used[nm]++;nm=nm.replace(/\.png$/,'-'+used[nm]+'.png');}else used[nm]=1;
+        (cfg.folder?zip.folder(cfg.folder(list[i])):zip).file(nm,blob);}
       p.value=i+1;await new Promise(r=>setTimeout(r));
     }
     download(await zip.generateAsync({type:'blob'}),cfg.zip);btn.disabled=false;p.hidden=true;
@@ -1837,8 +1850,8 @@ function makeTab(cfg){
   }
   const tab={id:cfg.id,cfg,root,render,importFile,brand:cfg.brand||'',rows:()=>st.rows,items:()=>st.items};
   tab.gc={title:cfg.edTitle||cfg.title.replace(/^Gerador de GC\s*[–-]\s*/,''),
-    list:()=>st.items.map((it,i)=>{if(!it)return null;const d=document.createElement('div');d.innerHTML=cfg.info(it);return{i,label:d.textContent,lote:String(it.loteNum||it.lote||''),name:nomeArq(it)};}).filter(Boolean),
-    draw:(c2,i,vert)=>{if(!vert){drawGC(c2,st.items[i]||null,cad());return;}cfg.draw(offHc,st.items[i]||null,cad());c2.drawImage(gcVertical(offH,fxV(i)),0,0);}};
+    list:()=>st.items.map((it,i)=>{if(!it)return null;const d=document.createElement('div');d.innerHTML=cfg.info(it);return{i,label:d.textContent,lote:String(it.loteNum||it.lote||''),name:nomeArq(it),partes:partesV(i)};}).filter(Boolean),
+    draw:(c2,i,vert,pt)=>{if(!vert){drawGC(c2,st.items[i]||null,cad());return;}cfg.draw(offHc,st.items[i]||null,cad());c2.drawImage(gcVertical(offH,fxV(i,pt)),0,0);}};
   buildTable();refresh(false);
   TABS.push(tab);return tab;
 }
@@ -1856,8 +1869,8 @@ addEventListener('hashchange',()=>{const el=$('veProg');if(location.hash==='#ved
 // GCs dos geradores para o Editor de Vídeo (botão “Puxar GC”)
 window.veBaixar=(blob,nome)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),120000);};
 window.veGCs=()=>TABS.filter(t=>t.gc).map(t=>({id:t.id,titulo:t.gc.title,marca:t.brand||'mb',itens:t.gc.list()}));
-window.veGCdraw=(id,i,ctx,vert)=>{const t=TABS.find(x=>x.id===id);if(!t||!t.gc)return; // desenha aqui (onde estão as fontes do site) e copia para o editor
-  const W=vert?1080:1920,H=vert?1920:1080,c=document.createElement('canvas');c.width=W;c.height=H;t.gc.draw(c.getContext('2d'),+i,!!vert);ctx.drawImage(c,0,0,W,H);};
+window.veGCdraw=(id,i,ctx,vert,pt)=>{const t=TABS.find(x=>x.id===id);if(!t||!t.gc)return; // desenha aqui (onde estão as fontes do site) e copia para o editor
+  const W=vert?1080:1920,H=vert?1920:1080,c=document.createElement('canvas');c.width=W;c.height=H;t.gc.draw(c.getContext('2d'),+i,!!vert,pt);ctx.drawImage(c,0,0,W,H);};
 document.addEventListener('paste',e=>{const sec=document.getElementById('feditor');if(!sec||!sec.classList.contains('on'))return;if(e.target.matches&&e.target.matches('input,textarea'))return;
   const fs=[...(e.clipboardData&&e.clipboardData.items||[])].filter(i=>i.kind==='file').map(i=>i.getAsFile());try{const w=document.getElementById('feFrame').contentWindow;if(w&&w.colarFotos&&w.colarFotos(fs))e.preventDefault();}catch(x){}});
 function abrirEditorFotos(){ // editor de fotos, também isolado num iframe
