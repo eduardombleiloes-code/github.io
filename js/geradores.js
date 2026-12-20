@@ -1994,7 +1994,9 @@ function separarMatrizes(boxId){ // igual à aba MB: P.O em “Lotes e animais�
         return {loc:o.loc,t:n===1?cab+(o.an[0]?' - '+o.an[0]:''):cab+o.an.map((d,k)=>` - ANIMAL ${String(k+1).padStart(2,'0')}: ${d}`).join('')};});
     }
     FONTE.rows.forEach((r,i)=>{const it=FONTE.items[i];if(!it)return;
-      const t=tipo==='lote'?it.text:tipo==='geral'?it.texto:tipo==='livre'?[it.loteTxt&&'LOTE '+it.loteTxt,it.t1,it.t2].filter(Boolean).join(' - ')
+      const lt=()=>{const q=g(r,'qtd'),U=v=>v.toUpperCase();let peso=U(g(r,'peso'));if(/^[\d.,]+$/.test(peso))peso+='KG';
+        return [it.lote&&'LOTE '+pad(it.lote),[q,sexoPalavra(r.sexo,q)].filter(Boolean).join(' '),U(g(r,'categoria')),U(g(r,'raca')||g(r,'pelagem')),peso||U(g(r,'idade'))].filter(Boolean).join(' - ');};
+      const t=tipo==='lote'?lt():tipo==='geral'?it.texto:tipo==='livre'?[it.loteTxt&&'LOTE '+it.loteTxt,it.t1,it.t2].filter(Boolean).join(' - ')
         :[it.loteTxt&&'LOTE '+it.loteTxt,it.item,...[r.e1,r.e2,r.e3,r.e4].map(v=>String(v||'').trim().replace(/\s*:\s*/,' '))].filter(Boolean).join(' - ');
       out.push({t,loc:it.local||''});
     });
