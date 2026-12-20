@@ -100,6 +100,8 @@ body.semprop{grid-template-columns:270px 1fr 0 76px}body.semprop .prop{display:n
 .ex-tela{position:relative;flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
 .ex-tela canvas,.ex-tela video{max-width:100%;max-height:100%;border-radius:10px;background:#000;box-shadow:0 10px 30px var(--sh)}
 .ex-tela canvas{width:auto;height:auto}
+.recup{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:60;background:var(--pn);color:var(--tx);border:2px solid var(--gold);border-radius:12px;padding:10px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.35);font-size:14px;max-width:92%}
+.recup button{border:1px solid var(--ln);background:var(--bg);color:var(--tx);border-radius:8px;padding:6px 12px;cursor:pointer}.recup button.go{background:var(--gold);border-color:var(--gold);color:#2b1d12;font-weight:700}
 .ex-pct{position:absolute;font-size:64px;font-weight:800;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.7)}.ex-pct{display:flex;flex-direction:column;align-items:center;line-height:1}.ex-pct small{font-size:18px;font-weight:600;margin-top:8px}.ex-pct[hidden]{display:none}
 .ex-prev .bar{width:min(640px,100%)}.ex-prev .msg{text-align:center}
 .ex-side{background:var(--pn);border-left:1px solid var(--ln);padding:18px;overflow:auto}
@@ -1739,6 +1741,48 @@ addEventListener('resize',()=>{desenhaTL();ajustaTela();});
 if(window.ResizeObserver)new ResizeObserver(()=>ajustaTela()).observe($('view'));
 if(!window.VideoEncoder||!window.AudioEncoder){$('aviso').hidden=false;$('aviso').textContent='Este navegador não consegue gravar o vídeo final. Para exportar, abra no Chrome ou no Edge atualizado, no computador.';}
 numeros(document.querySelector('.tlh'));tudo();ajustaTela();render();
+
+/* ================= guardar sozinho ================= */
+// guarda a linha do tempo e os arquivos no próprio navegador (IndexedDB) a cada mudança;
+// se a aba fechar ou o computador desligar, na próxima vez o editor oferece recuperar
+const AUTO=(()=>{let db=null;const abre=()=>db||(db=new Promise((ok,no)=>{const r=indexedDB.open('mbEditores',1);r.onupgradeneeded=()=>r.result.createObjectStore('dados');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);}));
+  const op=(m,f)=>abre().then(d=>new Promise((ok,no)=>{const t=d.transaction('dados',m),q=f(t.objectStore('dados'));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error);t.onabort=()=>no(t.error);}));
+  return{get:k=>op('readonly',s=>s.get(k)),put:(k,v)=>op('readwrite',s=>s.put(v,k)),del:k=>op('readwrite',s=>s.delete(k))};})();
+let autoUlt='',autoPronto=false,autoRodando=false;const autoArq=new Set(); // ids dos arquivos já guardados
+function autoProjeto(){
+  const Fs=[...new Set([...S.media,...todos().map(c=>c.f)])];
+  const media=Fs.map(F=>{const m={id:F.id,nome:F.name,tipo:F.tipo,dur:isFinite(F.dur)?F.dur:null};if(F.txt)m.txt=F.txt;else if(F.file){m.arq=F.file.name;m.tam=F.file.size;}if(F.leg)m.leg=1;return m;});
+  const it=c=>{const o={m:c.f.id,tr:c.tr};CAMPOS.forEach(k=>{if(c[k]!==undefined)o[k]=c[k];});return o;};
+  return{programa:'Editor de Vídeo MB',versao:1,nome:$('oNome').value,fmt:S.fmt,fit:$('oFit').value,qual:$('oQual').value,fi:$('oFi').checked,fo:$('oFo').checked,
+    media,main:S.main.map(it),ov:S.ov.map(t=>t.map(it)),mus:S.mus.map(it),Fs};}
+async function autoSalvar(){if(!autoPronto||autoRodando)return;
+  const P=autoProjeto(),Fs=P.Fs;delete P.Fs;const k=JSON.stringify(P);if(k===autoUlt)return;autoRodando=true;
+  try{
+    if(!P.media.length){await AUTO.del('video');}
+    else{
+      for(const F of Fs)if(F.file&&!autoArq.has(F.id)){try{await AUTO.put('vmed:'+F.id,F.file);autoArq.add(F.id);}catch(e){console.warn('arquivo grande demais para guardar:',F.file.name,e);}}
+      P.guardados=P.media.filter(m=>autoArq.has(m.id)).map(m=>m.id);P.em=Date.now();await AUTO.put('video',P);}
+    const usados=new Set(Fs.map(F=>F.id));for(const id of [...autoArq])if(!usados.has(id)){autoArq.delete(id);AUTO.del('vmed:'+id).catch(()=>{});}
+    autoUlt=k;
+  }catch(e){console.warn('não deu para guardar o projeto:',e);}
+  autoRodando=false;}
+async function autoIniciar(){
+  let P=null;try{P=await AUTO.get('video');}catch(e){}
+  if(!P||!P.media||!P.media.length||todos().length||S.media.length){autoPronto=true;return;}
+  const n=P.main.length+P.ov.flat().length+P.mus.length,quando=new Date(P.em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+  const b=document.createElement('div');b.className='recup';b.innerHTML=`<span>💾 Você tinha um vídeo em edição${P.nome?` (“${esc(P.nome)}”)`:''}, com ${n} trecho${n===1?'':'s'} na linha do tempo (${quando}).</span><button class="go" id="rcSim">Recuperar</button><button id="rcNao">Descartar</button>`;document.body.appendChild(b);
+  const limpa=async()=>{for(const id of P.guardados||[])await AUTO.del('vmed:'+id).catch(()=>{});await AUTO.del('video').catch(()=>{});};
+  $('rcNao').onclick=()=>{b.remove();limpa().then(()=>{autoPronto=true;});};
+  $('rcSim').onclick=async()=>{b.remove();msg('Recuperando o vídeo…');
+    PJ={P,achados:new Map()};
+    for(const m of P.media)if((P.guardados||[]).includes(m.id)){try{const bl=await AUTO.get('vmed:'+m.id);if(bl)PJ.achados.set(m.id,bl instanceof File?bl:new File([bl],m.arq||m.nome,{type:bl.type}));}catch(e){}}
+    const fim=async()=>{await limpa();autoPronto=true;}; // o que foi recuperado é guardado de novo com os ids novos
+    const faltam=P.media.filter(m=>(m.tipo==='video'||m.tipo==='audio')&&!PJ.achados.has(m.id));
+    if(faltam.length){mostraFaltam();$('prj').hidden=false;const ok=$('prjOk').onclick;const x=$('prjX').onclick,volta=()=>{$('prjOk').onclick=ok;$('prjX').onclick=x;};$('prjOk').onclick=async e=>{volta();await ok.call($('prjOk'),e);await fim();};$('prjX').onclick=e=>{volta();x.call($('prjX'),e);fim();};}
+    else{await montaProjeto();fim();}};
+}
+setInterval(autoSalvar,2000);addEventListener('pagehide',()=>{autoSalvar();});
+autoIniciar();
 })();
 
 </script>
