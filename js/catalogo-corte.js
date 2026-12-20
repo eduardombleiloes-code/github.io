@@ -757,8 +757,8 @@ fontsOk().then(()=>redraw());
 root.querySelector('.cctabs button[data-t="modelos"]').addEventListener('click',renderModelos);
 renderModelos();
 // ---- Baixar planilha modelo ----
-const MODELO_COLS=["LOTE","ANIMAL","QTD","SEXO","CATEGORIA","RAÇA","PELAGEM","IDADE","NOME","REGISTRO","NASC","PESO","LOCALIZAÇÃO","CE","iABCZ","DECA","PAI","AVÔ MAT.","CRIA REG","CRIA SEXO","CRIA iABCZ","CRIA DECA","CRIA NASC","CRIA PAI","STATUS","COBERTURA","PREV. PARTO","PAI DA PRENHEZ","PRENHEZ iABCZ","PRENHEZ DECA"];
-const MODELO_AJUDA=[["Como preencher"],[""],["Preencha a aba Lotes (uma linha por lote ou por animal). Não altere os títulos da linha 1."],["O modelo (tipo) de cada lote é escolhido no site, ao lado de cada lote."],["LOTE pode ficar em branco nas linhas seguintes: elas herdam o lote de cima."],["NASC no formato dd/mm/aaaa. Decimais com vírgula."],[""],["CORTE: LOTE, QTD, SEXO, CATEGORIA, RAÇA, PESO, LOCALIZAÇÃO"],["TROPA: LOTE, QTD, SEXO, CATEGORIA, PELAGEM, IDADE, LOCALIZAÇÃO"],["TOURO (com CE): LOTE, ANIMAL, REGISTRO, NASC, PESO, CE, iABCZ, DECA, PAI, AVÔ MAT."],["MATRIZ (sem CE): LOTE, ANIMAL, NOME, REGISTRO, NASC, PESO, iABCZ, DECA, PAI, AVÔ MAT."],["MATRIZ + CRIA: dados da matriz + colunas CRIA"],["MATRIZ PRENHA: dados da matriz + STATUS, COBERTURA, PREV. PARTO, PAI DA PRENHEZ (PRENHEZ iABCZ e PRENHEZ DECA opcionais)"],["MATRIZ PRENHA + CRIA: matriz + colunas CRIA + colunas da prenhez"],[""],["NOME aparece em destaque nos modelos com cria/prenhez; sem NOME, usa o REGISTRO."]];
+const MODELO_COLS=["LOTE","ANIMAL","QTD","SEXO","CATEGORIA","RAÇA","PELAGEM","IDADE","NOME","REGISTRO","NASC","PESO","LOCALIZAÇÃO","OBSERVAÇÃO","CE","iABCZ","DECA","PAI","AVÔ MAT.","CRIA REG","CRIA SEXO","CRIA iABCZ","CRIA DECA","CRIA NASC","CRIA PAI","STATUS","COBERTURA","PREV. PARTO","PAI DA PRENHEZ","PRENHEZ iABCZ","PRENHEZ DECA"];
+const MODELO_AJUDA=[["Como preencher"],[""],["Preencha a aba Lotes (uma linha por lote ou por animal). Não altere os títulos da linha 1."],["O modelo (tipo) de cada lote é escolhido no site, ao lado de cada lote."],["LOTE pode ficar em branco nas linhas seguintes: elas herdam o lote de cima."],["NASC no formato dd/mm/aaaa. Decimais com vírgula."],[""],["CORTE: LOTE, QTD, SEXO, CATEGORIA, RAÇA, PESO, LOCALIZAÇÃO"],["TROPA: LOTE, QTD, SEXO, CATEGORIA, PELAGEM, IDADE, LOCALIZAÇÃO"],["TOURO (com CE): LOTE, ANIMAL, REGISTRO, NASC, PESO, CE, iABCZ, DECA, PAI, AVÔ MAT."],["MATRIZ (sem CE): LOTE, ANIMAL, NOME, REGISTRO, NASC, PESO, iABCZ, DECA, PAI, AVÔ MAT."],["MATRIZ + CRIA: dados da matriz + colunas CRIA"],["MATRIZ PRENHA: dados da matriz + STATUS, COBERTURA, PREV. PARTO, PAI DA PRENHEZ (PRENHEZ iABCZ e PRENHEZ DECA opcionais)"],["MATRIZ PRENHA + CRIA: matriz + colunas CRIA + colunas da prenhez"],[""],["NOME aparece em destaque nos modelos com cria/prenhez; sem NOME, usa o REGISTRO."],["OBSERVAÇÃO (opcional) não aparece no catálogo: vai só no Texto dos lotes, junto da localização (ex.: sentido Jaciara)."]];
 $('btModelo').onclick=async()=>{
   const blob=await makeXlsx([{name:'Lotes',rows:[MODELO_COLS],widths:MODELO_COLS.map(c=>Math.max(12,c.length+4)),boldHead:true},{name:'Instruções',rows:MODELO_AJUDA,widths:[110]}]);
   download(blob,'PLANILHA_GC_UNICA.xlsx');
@@ -1445,7 +1445,8 @@ window.ccTextos=()=>{
       ...(t==='CORTE'?[U(gv(r,'RAÇA')),kg(gv(r,'PESO'))]:[U(gv(r,'PELAGEM')),U(gv(r,'IDADE'))])].filter(Boolean).join(' - ');};
   const out=[];
   LOTES.forEach((g,i)=>{const L=pad(g.lote);if(!g.rows.length)return;
-    const ex=EXTRA[i]||{},loc=String(ex.loc!==undefined?ex.loc:(g.rows.map(r=>gv(r,'LOCALIZAÇÃO')).find(Boolean)||'')).trim();
+    const ex=EXTRA[i]||{},loc0=String(ex.loc!==undefined?ex.loc:(g.rows.map(r=>gv(r,'LOCALIZAÇÃO')).find(Boolean)||'')).trim(),
+      obs=String(g.rows.map(r=>gv(r,'OBSERVAÇÃO')||gv(r,'OBSERVAÇÕES')||gv(r,'OBS')).find(Boolean)||'').trim(),loc=[loc0,obs].filter(Boolean).join(' ');
     const tps=g.rows.map(r=>tipoRow(g,r));
     if(tps.every(t=>t==='CORTE'||t==='TROPA')){g.rows.forEach((r,i)=>out.push({lote:L,tipo:tps[i],texto:txLote(tps[i],r,L),loc}));return;}
     const cont={};tps.forEach(t=>{cont[t]=(cont[t]||0)+1;});
