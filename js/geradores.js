@@ -1565,11 +1565,30 @@ function gcVertical(src){
       for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const nx=cx+dx,ny=cy+dy;if(nx<0||ny<0||nx>=gw||ny>=gh)continue;const n=ny*gw+nx;if(g[n]&&lab[n]<0){lab[n]=id;pilha.push(n);}}}
     partes.push({x:b.x0*C,y:b.y0*C,w:Math.min(W,(b.x1+1)*C)-b.x0*C,h:Math.min(H,(b.y1+1)*C)-b.y0*C});}
   const out=document.createElement('canvas');out.width=1080;out.height=1920;if(!partes.length)return out;
-  const o=out.getContext('2d'),M=30;
-  const main=partes.reduce((m,p)=>p.w*p.h>m.w*m.h&&p.w>=m.w*.6||p.w>m.w*1.6?p:m),resto=partes.filter(p=>p!==main).sort((a,b)=>a.x-b.x).filter((p,i,L)=>!L.slice(0,i).some(q=>Math.abs(q.w-p.w)<=C&&Math.abs(q.h-p.h)<=C)); // logo repetido nos dois cantos entra uma vez só
-  const s=Math.min(1.25,(1080-2*M)/main.w),mh=main.h*s,my=1920-330-mh;
-  o.drawImage(src,main.x,main.y,main.w,main.h,(1080-main.w*s)/2,my,main.w*s,mh);
-  if(resto.length){let sr=Math.max(s,.75);const tot=()=>resto.reduce((a,p)=>a+p.w*sr,0)+40*(resto.length-1);while(tot()>1080-2*M&&sr>.2)sr*=.95;
+  const o=out.getContext('2d'),M=40,LW=1080-2*M;
+  const main=partes.reduce((m,p)=>p.w*p.h>m.w*m.h&&p.w>=m.w*.6||p.w>m.w*1.6?p:m);
+  // quadros de informação colados na faixa (ex.: "dados da cria") descem junto com ela; o resto (logos) vai para o alto
+  const perto=p=>p.y+p.h>main.y-40&&p.y<main.y+main.h+40&&(p.x>=main.x+main.w?p.x-(main.x+main.w):main.x-(p.x+p.w))<=20;
+  // dentro da faixa, blocos separados por colunas vazias (ex.: quadros da cria/prenhez) sobem para cima da faixa
+  const vaz=i=>{for(let y=main.y;y<main.y+main.h;y++)if(d[(y*W+main.x+i)*4+3]>90)return false;return true;};const segs=[];let ini=0;
+  for(let i=0;i<=main.w;i++)if(i===main.w||vaz(i)){if(i>ini)segs.push({x:main.x+ini,w:i-ini});ini=i+1;}
+  const corta=p=>{let y0=p.y+main.h,y1=p.y;for(let y=main.y;y<main.y+main.h;y++)for(let x=p.x;x<p.x+p.w;x++)if(d[(y*W+x)*4+3]>8){if(y<y0)y0=y;if(y>y1)y1=y;break;}return{x:p.x,y:y0,w:p.w,h:Math.max(1,y1-y0+1)};};
+  const segP=segs.map(g=>corta({x:g.x,y:main.y,w:g.w})),seg0=segP.length>1?segP.reduce((m,p)=>p.w>m.w?p:m):null;
+  const outros=partes.filter(p=>p!==main),info=outros.filter(perto).concat(seg0?segP.filter(p=>p!==seg0):[]).sort((a,b)=>a.x-b.x);
+  if(seg0)Object.assign(main,seg0);
+  const resto=outros.filter(p=>!info.includes(p)).sort((a,b)=>a.x-b.x).filter((p,i,L)=>!L.slice(0,i).some(q=>Math.abs(q.w-p.w)<=C&&Math.abs(q.h-p.h)<=C)); // logo repetido nos dois cantos entra uma vez só
+  // tira as colunas repetidas (sobra de fundo da faixa) para as letras ficarem maiores; nunca mexe no texto
+  const enxuga=p=>{const c=document.createElement('canvas'),x=c.getContext('2d');const dd=d,keep=[];let run=0;
+    for(let i=0;i<p.w;i++){let igual=i>0;if(igual)for(let y=p.y;y<p.y+p.h;y++){const a=(y*W+p.x+i)*4,b=a-4;if(Math.abs(dd[a]-dd[b])>6||Math.abs(dd[a+1]-dd[b+1])>6||Math.abs(dd[a+2]-dd[b+2])>6||Math.abs(dd[a+3]-dd[b+3])>6){igual=false;break;}}
+      run=igual?run+1:0;if(run<=36)keep.push(i);}
+    c.width=keep.length;c.height=p.h;let i=0;while(i<keep.length){let j=i;while(j+1<keep.length&&keep[j+1]===keep[j]+1)j++;x.drawImage(src,p.x+keep[i],p.y,j-i+1,p.h,i,0,j-i+1,p.h);i=j+1;}
+    return c;};
+  let fx=enxuga(main);
+  const s=Math.min(1.6,LW/fx.width),mh=fx.height*s,my=1920-260-mh;
+  o.drawImage(fx,(1080-fx.width*s)/2,my,fx.width*s,mh);
+  if(info.length){const ic=info.map(enxuga);let si=Math.min(1.6,s*1.15);const tot=()=>ic.reduce((a,c)=>a+c.width*si,0)+20*(ic.length-1);while(tot()>LW&&si>.2)si*=.97;
+    const ih=Math.max(...ic.map(c=>c.height*si));let x=(1080-tot())/2;ic.forEach(c=>{const h=c.height*si;o.drawImage(c,x,my-24-ih+(ih-h),c.width*si,h);x+=c.width*si+20;});}
+  if(resto.length){let sr=Math.max(Math.min(s,1.25),.75);const tot=()=>resto.reduce((a,p)=>a+p.w*sr,0)+40*(resto.length-1);while(tot()>LW&&sr>.2)sr*=.95;
     const rh=Math.max(...resto.map(p=>p.h*sr));let x=(1080-tot())/2;const topo=40; // logos no alto da tela
     resto.forEach(p=>{const ph=p.h*sr;o.drawImage(src,p.x,p.y,p.w,p.h,x,topo+(rh-ph)/2,p.w*sr,ph);x+=p.w*sr+40;});}
   return out;
