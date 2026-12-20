@@ -1576,6 +1576,7 @@ function makeTab(cfg){
         <button class="dlAll">⬇ Baixar todos (ZIP)</button>
         <progress class="prog" value="0" max="1" hidden></progress>
       </div>
+      <div class="confere"></div>
       <div class="modelos"><span>Modelo do GC:</span><div class="seg"><button type="button" class="mb on" data-m="1">Modelo 1</button><button type="button" class="mb" data-m="2">Modelo 2 · com localização</button></div><div class="mhint">O Modelo 2 é igual ao 1, com uma etiqueta de <b>localização do lote</b> (preencha a coluna “Localização” na tabela).</div></div>
       <label class="cad">Faixa superior: <input class="cadin" value="${esc(DEFAULT_CAD)}" placeholder="Deixe vazio para ocultar a faixa"></label>
     </section>
@@ -1612,6 +1613,30 @@ function makeTab(cfg){
       tr.classList.toggle('nl',i>0&&!!a&&!!b&&cfg.groupKey(a)!==cfg.groupKey(b));
     });
   }
+  /* --- Conferência: avisa o que falta em cada GC (não impede o download) --- */
+  const PULA=['lote','animal','local','e2','e3','e4'];
+  const confCols=cfg.confere?cfg.columns.filter(c=>cfg.confere.includes(c.key)):cfg.columns.filter(c=>!PULA.includes(c.key)&&!/opcional/i.test(c.label));
+  function conferir(){
+    const prob=[],dup={},chaveDup=cfg.columns.some(c=>c.key==='reg')?'reg':cfg.columns.some(c=>c.key==='animal')?null:'lote';
+    st.rows.forEach((r,i)=>{
+      if(!st.items[i])return;
+      const falta=confCols.filter(c=>!String(r[c.key]||'').trim());
+      const it=st.items[i],nome=it.loteNum?`Lote ${it.loteNum}${it.qty>1?' · animal '+it.animal:''}`:(it.lote||r.lote)?'Lote '+String(it.lote||r.lote).trim():'Linha '+(i+1);
+      if(falta.length)prob.push({i,k:falta[0].key,t:`<b>${esc(nome)}</b>: falta ${falta.map(c=>c.label.replace(/\s*\(.*\)/,'')).join(', ')}`});
+      if(chaveDup){const v=norm(r[chaveDup]);if(v){if(dup[v]!=null)prob.push({i,k:chaveDup,t:`<b>${esc(nome)}</b>: ${chaveDup==='reg'?'registro':'lote'} repetido (igual à linha ${dup[v]+1})`});else dup[v]=i;}}
+    });
+    return prob;
+  }
+  function mostraConf(){
+    const el=q('.confere'),n=st.items.filter(Boolean).length;
+    if(!n||!confCols.length){el.innerHTML='';el.className='confere';return [];}
+    const prob=conferir();
+    el.className='confere '+(prob.length?'warn':'ok');
+    el.innerHTML=prob.length?`<details><summary>⚠ Conferência: ${prob.length} aviso${prob.length===1?'':'s'} em ${new Set(prob.map(x=>x.i)).size} de ${n} GC${n===1?'':'s'} <small>(o download continua liberado)</small></summary><ul>${prob.map(x=>`<li data-i="${x.i}" data-k="${x.k}">${x.t}</li>`).join('')}</ul></details>`:`✓ Conferência: ${n} GC${n===1?'':'s'} com todos os dados preenchidos`;
+    return prob;
+  }
+  q('.confere').addEventListener('click',e=>{const li=e.target.closest('li[data-i]');if(!li)return;setSel(+li.dataset.i);focusCell(+li.dataset.i,li.dataset.k);tbody.rows[+li.dataset.i]?.scrollIntoView({block:'nearest'});});
+  let confT=0;const confLogo=()=>{clearTimeout(confT);confT=setTimeout(mostraConf,250);};
   function setSel(i,noRender){
     st.sel=Math.max(0,Math.min(st.rows.length-1,i));
     [...tbody.rows].forEach((tr,k)=>tr.classList.toggle('on',k===st.sel));
@@ -1621,7 +1646,7 @@ function makeTab(cfg){
     st.items=calc();
     if(!st.rows.length){st.rows.push(empty());st.items=calc();}
     if(rebuild)buildTable();else markLotes();
-    setSel(st.sel);
+    setSel(st.sel);mostraConf();
   }
   function focusCell(r,f){const tr=tbody.rows[r];if(!tr)return;const el=tr.querySelector(`[data-f="${f}"]`);if(el){el.focus();if(el.select)el.select();}}
 
@@ -1639,7 +1664,7 @@ function makeTab(cfg){
       }
     }
     st.rows[r][f]=e.target.value;
-    st.items=calc();markLotes();
+    st.items=calc();markLotes();confLogo();
     if(r===st.sel){updateInfo();render();}
   });
   tbody.addEventListener('focusin',e=>{const tr=e.target.closest('tr');if(tr&&+tr.dataset.r!==st.sel)setSel(+tr.dataset.r);});
@@ -1679,7 +1704,7 @@ function makeTab(cfg){
   q('.btnImport').onclick=()=>q('.file').click();
   q('.file').onchange=e=>{if(e.target.files[0])importFile(e.target.files[0]);e.target.value='';};
   q('.btnTpl').onclick=()=>download(new Blob([b64ToBytes(cfg.tpl)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),cfg.tplName);
-  q('.dl').onclick=()=>{const it=st.items[st.sel];if(!it){showMsg('Essa linha está vazia — preencha algum campo.','warn');return;}render();cv.toBlob(b=>download(b,nomeArq(it)));};
+  q('.dl').onclick=()=>{const it=st.items[st.sel];if(!it){showMsg('Essa linha está vazia — preencha algum campo.','warn');return;}render();cv.toBlob(b=>download(b,nomeArq(it)));const pb=conferir().filter(x=>x.i===st.sel);if(pb.length)showMsg('GC baixado. Atenção: '+pb.map(x=>x.t).join('; ')+'.','warn');};
   q('.dlAll').onclick=async()=>{
     const list=st.items.filter(Boolean);
     if(!list.length){showMsg('Não há linhas preenchidas para gerar.','warn');return;}
@@ -1693,7 +1718,8 @@ function makeTab(cfg){
       p.value=i+1;await new Promise(r=>setTimeout(r));
     }
     download(await zip.generateAsync({type:'blob'}),cfg.zip);btn.disabled=false;p.hidden=true;
-    showMsg(`ZIP gerado com ${list.length} GCs.`,'ok');
+    const pb=mostraConf();
+    showMsg(`ZIP gerado com ${list.length} GCs.`+(pb.length?` Atenção: a Conferência tem ${pb.length} aviso${pb.length===1?'':'s'} (veja abaixo da prévia).`:''),pb.length?'warn':'ok');
   };
   async function importFile(f){
     try{
@@ -1703,7 +1729,7 @@ function makeTab(cfg){
       showMsg(`“${esc(f.name)}”: ${n} GC${n===1?'':'s'} carregado${n===1?'':'s'}. Você pode editar na tabela.`,'ok');
     }catch(e){showMsg('⚠ '+esc(e.message),'err');}
   }
-  const tab={id:cfg.id,root,render,importFile,brand:cfg.brand||''};
+  const tab={id:cfg.id,cfg,root,render,importFile,brand:cfg.brand||'',rows:()=>st.rows,items:()=>st.items};
   tab.gc={title:cfg.edTitle||cfg.title.replace(/^Gerador de GC\s*[–-]\s*/,''),
     list:()=>st.items.map((it,i)=>{if(!it)return null;const d=document.createElement('div');d.innerHTML=cfg.info(it);return{i,label:d.textContent,lote:String(it.loteNum||it.lote||''),name:nomeArq(it)};}).filter(Boolean),
     draw:(c2,i)=>drawGC(c2,st.items[i]||null,cad())};
@@ -1741,20 +1767,20 @@ function abrirEditorVideo(){ // editor de vídeo isolado num iframe (carrega uma
 function abrirAba(id){
   const capCat=/^catalogo-(capao|sesmarias|aurora)$/.test(id)?id.slice(9):'';if(capCat)id='catalogo';if(id==='catalogo'&&window.ccTema)window.ccTema(capCat||'mb');
   const home=id==='home';
-  const tg=TABS.find(t=>t.id===id),navId=id==='catalogo'?'catalogos':(id==='editor'||id==='frames'||id==='veditor'||id==='feditor'||id==='companheiros'||id==='tutorial')?'outros':tg?(tg.brand||'home'):id; // catálogo e geradores ficam dentro da área de cada marca
+  const tg=TABS.find(t=>t.id===id),navId=id==='catalogo'?'catalogos':(id==='editor'||id==='frames'||id==='textos'||id==='veditor'||id==='feditor'||id==='companheiros'||id==='tutorial')?'outros':tg?(tg.brand||'home'):id; // catálogo e geradores ficam dentro da área de cada marca
   document.querySelectorAll('nav.tabs .tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===navId));
   $('home').classList.toggle('on',home);
   $('capao').classList.toggle('on',id==='capao');
   $('sesmarias').classList.toggle('on',id==='sesmarias');
   $('aurora').classList.toggle('on',id==='aurora');
   $('apae').classList.toggle('on',id==='apae');
-  $('catalogos').classList.toggle('on',id==='catalogos');$('outros').classList.toggle('on',id==='outros');$('veditor').classList.toggle('on',id==='veditor');if(id==='veditor')abrirEditorVideo();$('feditor').classList.toggle('on',id==='feditor');if(id==='feditor')abrirEditorFotos();$('frames').classList.toggle('on',id==='frames');$('companheiros').classList.toggle('on',id==='companheiros');$('tutorial').classList.toggle('on',id==='tutorial');if(id!=='frames'&&window.fxFechar)window.fxFechar();
+  $('catalogos').classList.toggle('on',id==='catalogos');$('outros').classList.toggle('on',id==='outros');$('veditor').classList.toggle('on',id==='veditor');if(id==='veditor')abrirEditorVideo();$('feditor').classList.toggle('on',id==='feditor');if(id==='feditor')abrirEditorFotos();$('frames').classList.toggle('on',id==='frames');$('textos').classList.toggle('on',id==='textos');if(id==='textos'&&window.txAbrir)window.txAbrir();$('companheiros').classList.toggle('on',id==='companheiros');$('tutorial').classList.toggle('on',id==='tutorial');if(id!=='frames'&&window.fxFechar)window.fxFechar();
   $('catalogo').classList.toggle('on',id==='catalogo');$('editor').classList.toggle('on',id==='editor');if(id==='editor'&&window.edAbrir)window.edAbrir();if(id==='catalogo'&&window.ccAbrir)window.ccAbrir();
   // catálogo de fazenda usa as cores da fazenda (Capão, Sesmarias, Aurora)
   const marca=id==='catalogo'?capCat:navId;
   if(marca==='capao'||marca==='sesmarias'||marca==='aurora'||marca==='apae')document.documentElement.dataset.brand=marca;else delete document.documentElement.dataset.brand;
   TABS.forEach(t=>t.root.classList.toggle('on',t.id===id));
-  ACTIVE=(home||id==='companheiros'||id==='tutorial'||id==='veditor'||id==='feditor'||id==='catalogos'||id==='catalogo'||id==='editor'||id==='frames'||id==='outros'||id==='capao'||id==='sesmarias'||id==='aurora'||id==='apae')?null:TABS.find(t=>t.id===id);if(ACTIVE)ACTIVE.render();
+  ACTIVE=(home||id==='companheiros'||id==='tutorial'||id==='veditor'||id==='feditor'||id==='catalogos'||id==='catalogo'||id==='editor'||id==='frames'||id==='textos'||id==='outros'||id==='capao'||id==='sesmarias'||id==='aurora'||id==='apae')?null:TABS.find(t=>t.id===id);if(ACTIVE)ACTIVE.render();
   window.scrollTo(0,0);
 }
 document.querySelectorAll('nav.tabs .tab').forEach(b=>b.onclick=()=>{abrirAba(b.dataset.tab);history.replaceState(null,'','#'+b.dataset.tab);});
@@ -1920,6 +1946,121 @@ function separarMatrizes(boxId){ // igual à aba MB: P.O em “Lotes e animais�
     });
   }
   try{history.scrollRestoration='manual'}catch(e){}
-  const ir=()=>{const h=location.hash.slice(1);abrirAba(h==='gc-capao-po'?'gc-capao-ind':(h==='catalogo'||h==='catalogo-capao'||h==='catalogo-sesmarias'||h==='catalogo-aurora'||h==='catalogos'||h==='veditor'||h==='feditor'||h==='editor'||h==='frames'||h==='companheiros'||h==='tutorial'||h==='outros'||h==='capao'||h==='sesmarias'||h==='aurora'||h==='apae'||TABS.some(t=>t.id===h))?h:'home');};
+  const ir=()=>{const h=location.hash.slice(1);abrirAba(h==='gc-capao-po'?'gc-capao-ind':(h==='catalogo'||h==='catalogo-capao'||h==='catalogo-sesmarias'||h==='catalogo-aurora'||h==='catalogos'||h==='veditor'||h==='feditor'||h==='editor'||h==='frames'||h==='textos'||h==='companheiros'||h==='tutorial'||h==='outros'||h==='capao'||h==='sesmarias'||h==='aurora'||h==='apae'||TABS.some(t=>t.id===h))?h:'home');};
   addEventListener('hashchange',ir);ir();
+})();
+
+/* ================= TEXTO DOS LOTES (Outros): texto de cada lote para YouTube e WhatsApp ================= */
+(()=>{
+  const el=id=>document.getElementById(id);if(!el('textos'))return;
+  let FONTE=null; // {nome, cfg, rows, items}
+  const LS='mb-txt-leilao';try{el('txLeilao').value=localStorage.getItem(LS)||'';}catch(e){}
+  const pad=l=>/^\d+$/.test(String(l).trim())?String(l).trim().padStart(2,'0'):String(l).trim().toUpperCase();
+  // modelos de texto (iguais aos que eram feitos à mão): cada tipo de lote tem o seu
+  const kg=v=>/^[\d.,]+$/.test(v)?v+'KG':v;
+  const pl=(w,n)=>n>1?(/[aeiouAEIOU]$/.test(w)?w+'S':w+'ES'):w;
+  const tipoDe=cfg=>{const k=cfg.columns.map(c=>c.key);
+    if(k.includes('qtd'))return 'lote';            // Corte e Tropa
+    if(k.includes('texto'))return 'geral';
+    if(k.includes('t1'))return 'livre';
+    if(k.includes('item'))return 'objeto';
+    if(k.includes('nome'))return 'matriz';
+    return 'po';};
+  const g=(r,k)=>String(r[k]||'').trim();
+  function dadosAnimal(r,tipo){ // REG - NASC - CE - IABCZ - DECA - PESO - PAI - AVÔ/MÃE (+ cria e prenhez nas matrizes)
+    const p=[];const add=(k,rot)=>{let v=g(r,k);if(!v)return;if(k==='peso')v=kg(v);p.push(rot?rot+': '+v:v);};
+    add('nome');add('reg');add('nasc','NASC');add('ce','CE');add('iabcz','IABCZ');add('deca','DECA');add('peso');add('pai','PAI');add('avo','AVÔ MATERNO');add('mae','MÃE');
+    if(tipo==='matriz'){
+      const c=[g(r,'cReg'),g(r,'cSexo'),g(r,'cNasc')&&'NASC: '+g(r,'cNasc'),g(r,'cIabcz')&&'IABCZ: '+g(r,'cIabcz'),g(r,'cDeca')&&'DECA: '+g(r,'cDeca'),g(r,'cPai')&&'PAI: '+g(r,'cPai')].filter(Boolean);
+      if(c.length)p.push('CRIA: '+c.join(' - '));
+      const pr=[g(r,'status'),g(r,'parto')&&'PREV. PARTO: '+g(r,'parto'),(g(r,'pPai')||g(r,'paiCria'))&&'PAI DA PRENHEZ: '+(g(r,'pPai')||g(r,'paiCria'))].filter(Boolean);
+      if(pr.length)p.push('PRENHEZ: '+pr.join(' - '));
+    }
+    return p.join(' - ');
+  }
+  function textos(){ // um texto por lote
+    if(!FONTE)return [];
+    if(FONTE.cat)return window.ccTextos?window.ccTextos().map(x=>({t:x.texto,loc:x.loc})):[];
+    const cfg=FONTE.cfg,tipo=tipoDe(cfg),out=[];
+    if(tipo==='po'||tipo==='matriz'){
+      const bicho=tipo==='matriz'?(/prenha|-pc/.test(cfg.id)&&/cria|-pc/.test(cfg.id)?['MATRIZ',' PRENHA E COM CRIA',' PRENHAS E COM CRIA']:/prenha/.test(cfg.id)?['MATRIZ',' PRENHA',' PRENHAS']:/cria/.test(cfg.id)?['MATRIZ',' COM CRIA',' COM CRIA']:['MATRIZ','','']):[el('txBicho').value||'TOURO','',''];
+      let cur=null;
+      FONTE.rows.forEach((r,i)=>{const it=FONTE.items[i];if(!it)return;
+        const lote=pad(it.lote||r.lote||'')||it.loteNum;
+        if(!cur||cur.lote!==lote){cur={lote,an:[],loc:''};out.push(cur);}
+        if(!cur.loc)cur.loc=it.local||'';
+        cur.an.push(dadosAnimal(r,tipo));});
+      return out.map(o=>{const n=o.an.length,cab=`LOTE ${o.lote} - ${n} ${pl(bicho[0],n)}${n>1?bicho[2]:bicho[1]}`;
+        return {loc:o.loc,t:n===1?cab+(o.an[0]?' - '+o.an[0]:''):cab+o.an.map((d,k)=>` - ANIMAL ${String(k+1).padStart(2,'0')}: ${d}`).join('')};});
+    }
+    FONTE.rows.forEach((r,i)=>{const it=FONTE.items[i];if(!it)return;
+      const t=tipo==='lote'?it.text:tipo==='geral'?it.texto:tipo==='livre'?[it.loteTxt&&'LOTE '+it.loteTxt,it.t1,it.t2].filter(Boolean).join(' - ')
+        :[it.loteTxt&&'LOTE '+it.loteTxt,it.item,...[r.e1,r.e2,r.e3,r.e4].map(v=>String(v||'').trim().replace(/\s*:\s*/,' '))].filter(Boolean).join(' - ');
+      out.push({t,loc:it.local||''});
+    });
+    return out;
+  }
+  function lista(){
+    const pre=el('txLeilao').value.trim(),mai=el('txMai').checked,sep=el('txLinha').checked?':\n\n':': ';
+    const comLoc=el('txLoc').checked;
+    return textos().filter(x=>x&&x.t).map(({t,loc})=>{if(mai)t=t.toLocaleUpperCase('pt-BR');if(pre)t=pre+sep+t;return comLoc&&loc?t+'\n\n📍'+String(loc).trim():t;});
+  }
+  function copiar(t,b){
+    const ok=()=>{if(!b)return;const o=b.textContent;b.textContent='✓ Copiado';setTimeout(()=>b.textContent=o,1400);};
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,()=>velho(t,ok));else velho(t,ok);
+  }
+  function velho(t,ok){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');ok();}catch(e){}a.remove();}
+  function mostra(){
+    const L=lista(),box=el('txList');
+    el('txBar').hidden=!L.length;el('txCount').textContent=`${L.length} texto${L.length===1?'':'s'}`;
+    box.innerHTML=L.map((t,i)=>`<div class="txit"><textarea rows="3" data-i="${i}">${esc(t)}</textarea><button type="button" class="sec" data-c="${i}">📋 Copiar</button></div>`).join('');
+    box.querySelectorAll('textarea').forEach(a=>{a.style.height='auto';a.style.height=a.scrollHeight+2+'px';});
+  }
+  el('txList').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;copiar(el('txList').querySelector(`textarea[data-i="${b.dataset.c}"]`).value,b);});
+  const todos=()=>[...el('txList').querySelectorAll('textarea')].map(a=>a.value.trim()).filter(Boolean);
+  el('txCopyAll').onclick=e=>copiar(todos().join('\n\n'),e.currentTarget);
+  el('txBaixa').onclick=()=>download(new Blob([todos().join('\r\n\r\n')],{type:'text/plain;charset=utf-8'}),'TEXTOS_DOS_LOTES.txt');
+  el('txLeilao').oninput=()=>{try{localStorage.setItem(LS,el('txLeilao').value);}catch(e){}mostra();};
+  el('txMai').onchange=mostra;el('txLoc').onchange=mostra;el('txLinha').onchange=mostra;el('txBicho').onchange=mostra;
+  const mostraBicho=()=>{el('txBichoL').hidden=!(FONTE&&FONTE.cfg&&tipoDe(FONTE.cfg)==='po');};
+  const msg=(t,err)=>{el('txMsg').innerHTML=t;el('txMsg').className='txmsg'+(err?' err':'');};
+  function opcoes(){
+    const sel=el('txFonte'),atual=sel.value;
+    const tabs=TABS.filter(t=>t.items&&t.items().some(Boolean));
+    const nCat=window.ccLotesN?window.ccLotesN():0;
+    sel.innerHTML='<option value="">— escolha —</option>'+(nCat?`<option value="cat">Catálogo interativo: ${esc(window.ccNome())} (${nCat} lote${nCat===1?'':'s'})</option>`:'')+(FONTE&&FONTE.arquivo?`<option value="arq">Planilha: ${esc(FONTE.nome)}</option>`:'')+
+      tabs.map(t=>{const n=t.items().filter(Boolean).length;return `<option value="${t.id}">Gerador ${esc(t.gc.title)} (${n} GC${n===1?'':'s'})</option>`;}).join('');
+    if([...sel.options].some(o=>o.value===atual))sel.value=atual;
+    if(!sel.value&&nCat){sel.value='cat';FONTE={cat:true,nome:window.ccNome()};msg('');}
+    if(FONTE&&FONTE.cat&&!nCat){FONTE=null;sel.value='';}
+    if(!tabs.length&&!nCat&&!(FONTE&&FONTE.arquivo))msg('Nada carregado ainda. Abra o catálogo interativo (aba Catálogos), importe a planilha do leilão ou preencha um gerador de GC.');
+  }
+  el('txFonte').onchange=()=>{
+    const v=el('txFonte').value;if(v==='arq'||!v){if(!v){FONTE=null;}mostra();return;}
+    if(v==='cat'){FONTE={cat:true,nome:window.ccNome()};msg('');mostraBicho();mostra();return;}
+    const t=TABS.find(x=>x.id===v);if(!t)return;
+    FONTE={nome:t.gc.title,cfg:t.cfg,rows:t.rows(),items:t.items()};msg('');mostraBicho();mostra();
+  };
+  el('txCat').onclick=()=>el('txCatF').click();
+  el('txCatF').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!window.ccImportar)return;
+    await window.ccImportar(f);if(!window.ccLotesN())return;
+    FONTE={cat:true,nome:window.ccNome()};opcoes();el('txFonte').value='cat';mostraBicho();msg(`Catálogo “${esc(window.ccNome())}” aberto: os textos saem dos lotes dele.`);mostra();};
+  el('txImp').onclick=()=>el('txFile').click();
+  el('txFile').onchange=async e=>{
+    const f=e.target.files[0];e.target.value='';if(!f)return;
+    try{
+      const wb=await lerPlanilha(await f.arrayBuffer(),f.name);
+      // descobre o tipo da planilha: o gerador cuja planilha modelo encaixa melhor
+      let best=null;const vistos=new Set();
+      TABS.forEach(t=>{const c=t.cfg;const k=c.columns.map(x=>x.key).join();if(vistos.has(k))return;vistos.add(k);
+        try{const rows=parseWB(wb,c),items=comLocal(c.derive(rows),rows),n=items.filter(Boolean).length;
+          const nota=rows.reduce((a,r)=>a+Object.values(r).filter(v=>String(v).trim()).length,0)*1000+c.columns.length;
+          if(n&&(!best||nota>best.nota||(nota===best.nota&&c.columns.length<best.cfg.columns.length)))best={nota,cfg:c,rows,items,tipo:t.gc.title};}catch(x){}});
+      if(!best)throw new Error('Não reconheci as colunas. Use a planilha modelo de um dos geradores de GC.');
+      FONTE={nome:f.name,arquivo:true,cfg:best.cfg,rows:best.rows,items:best.items};
+      opcoes();el('txFonte').value='arq';mostraBicho();
+      msg(`“${esc(f.name)}” lida como planilha de <b>${esc(best.tipo.replace(/\s*·.*$/,''))}</b>.`);mostra();
+    }catch(x){msg('⚠ '+esc(x.message||'Não consegui ler a planilha.'),true);}
+  };
+  window.txAbrir=()=>{opcoes();mostraBicho();if(FONTE&&!FONTE.arquivo){const t=TABS.find(x=>x.cfg===FONTE.cfg);if(t){FONTE.rows=t.rows();FONTE.items=t.items();}}mostra();};
 })();

@@ -106,6 +106,7 @@ body.semprop{grid-template-columns:270px 1fr 0 76px}body.semprop .prop{display:n
 .ex-prev .bar{width:min(640px,100%)}.ex-prev .msg{text-align:center}
 .ex-side{background:var(--pn);border-left:1px solid var(--ln);padding:18px;overflow:auto}
 .ex-side section{display:flex;flex-direction:column;gap:10px}.ex-side section[hidden]{display:none}
+.wmopts{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px}.wmopts[hidden]{display:none}.wmopts label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut)}.wmopts input,.wmopts select{width:100%}
 .ex-side h3{margin:0;font-size:12px;letter-spacing:1.5px;color:var(--gtx)}.ex-lb{font-size:12px;color:var(--mut);margin-top:4px}
 .ex-txt{margin:0;font-size:13px;line-height:1.5}
 .dest{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -249,6 +250,14 @@ button.big{padding:12px;font-size:15px;font-weight:800}
         <label id="lQual">Qualidade<select id="oQual"><option value="720">HD 720p</option><option value="1080" selected>Full HD 1080p</option><option value="2160">4K 2160p</option></select></label>
         <label class="chk"><input type="checkbox" id="oFi"> Fade do preto no começo</label>
         <label class="chk"><input type="checkbox" id="oFo"> Fade para o preto no final</label>
+        <div class="ex-lb">Marca d'água</div>
+        <select id="oWm"><option value="">Sem marca d'água</option><option value="mb">Logo MB Leilões</option><option value="capao">Logo Capão de Angico</option><option value="sesmarias">Logo Nelore Sesmarias</option><option value="aurora">Logo Nelore Aurora</option><option value="apae">Logo APAE Cuiabá</option><option value="arq">Outra imagem do computador…</option></select>
+        <input type="file" id="oWmF" accept="image/*" hidden>
+        <div class="wmopts" id="wmOpts" hidden>
+          <label>Canto<select id="oWmPos"><option value="id">Inferior direito</option><option value="ie">Inferior esquerdo</option><option value="sd">Superior direito</option><option value="se">Superior esquerdo</option></select></label>
+          <label>Tamanho (%)<input type="number" id="oWmTam" min="4" max="40" step="1" value="12"></label>
+          <label>Opacidade (%)<input type="number" id="oWmOp" min="10" max="100" step="5" value="80"></label>
+        </div>
         <div class="sub" id="oInfo" style="margin-top:6px"></div>
         <button id="bExp2" class="go big">⤓ Exportar MP4</button>
         <div class="ex-ult" id="exUlt" hidden></div>
@@ -376,7 +385,7 @@ S.fit=()=>$('oFit').value;S.fi=()=>$('oFi').checked;S.fo=()=>$('oFo').checked;P=
 function congela(){
   const cp=it=>{const n=Object.assign({},it);n.tr={...it.tr};return n;};
   const E={main:S.main.map(cp),ov:S.ov.map(t=>t.map(cp)),mus:S.mus.map(cp)},fit=$('oFit').value,fi=$('oFi').checked,fo=$('oFo').checked;
-  E.fit=()=>fit;E.fi=()=>fi;E.fo=()=>fo;layoutP(E);return E;
+  E.fit=()=>fit;E.fi=()=>fi;E.fo=()=>fo;E.wm=S.wm?{...S.wm}:null;layoutP(E);return E;
 }
 
 /* ================= desenho ================= */
@@ -470,7 +479,15 @@ function quadro(x,W,H,T,fonte){
   else if(a.length>1){const[p,c]=a,k=clamp((T-c.start)/p.ovl,0,1);transicao(x,W,H,p.tr.type,p,c,fonte(p),fonte(c),k);}
   for(let i=P.ov.length-1;i>=0;i--)P.ov[i].forEach(it=>{if(ativoOv(it,T))desenha(x,W,H,it,fonte(it),0,1);});
   x.restore();
+  if(P.wm&&P.wm.img)marca(x,W,H,P.wm);
   preto(x,W,H,1-global(T));P.T=null;
+}
+// marca d'água: logo num canto de todo o vídeo (também no worker de exportação)
+function marca(x,W,H,m){
+  const iw=m.img.width||m.img.naturalWidth,ih=m.img.height||m.img.naturalHeight;if(!iw||!ih)return;
+  let w=W*m.tam/100,h=w*ih/iw;const lim=H*.4;if(h>lim){h=lim;w=h*iw/ih;}
+  const mg=Math.min(W,H)*.03,px=m.pos[1]==='d'?W-mg-w:mg,py=m.pos[0]==='i'?H-mg-h:mg;
+  x.save();x.globalAlpha=m.op;x.imageSmoothingQuality='high';x.drawImage(m.img,px,py,w,h);x.restore();
 }
 const fontePrev=it=>it.f.tipo==='img'?{src:it.f.img}:{src:it.el};
 function render(){quadro(cx,cv.width,cv.height,S.t,fontePrev);caixaSel();}
@@ -1439,7 +1456,7 @@ function workerMain(){
   self.onmessage=async ev=>{const d=ev.data;if(d.stop){STOP=true;return;}if(!d.start)return;
     try{
       const W=d.W,H=d.H,FPS=d.FPS,media=d.media,fix=it=>{it.f=media[it.fid];return it;};
-      P={main:d.main.map(fix),ov:d.ov.map(t=>t.map(fix)),total:d.total,mainTotal:d.mainTotal,fit:()=>d.fit,fi:()=>d.fi,fo:()=>d.fo,T:null};
+      P={main:d.main.map(fix),ov:d.ov.map(t=>t.map(fix)),total:d.total,mainTotal:d.mainTotal,fit:()=>d.fit,fi:()=>d.fi,fo:()=>d.fo,wm:d.wm||null,T:null};
       const cv=new OffscreenCanvas(W,H),x=cv.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';
       const vs=[];let vdesc=null,verr=null;
       const ve=new VideoEncoder({output:(k,meta)=>{const b=new ArrayBuffer(k.byteLength);k.copyTo(b);vs.push({data:new Uint8Array(b),ts:k.timestamp,key:k.type==='key'});
@@ -1468,13 +1485,13 @@ function workerMain(){
   };
 }
 function workerSrc(){
-  const fns={quadroYUV,clamp,vel,len,fonteT,prevOf,ehMain,ativosMain,ativoOv,ativos,brilho,global,natural,caixa,desenha,revela,suave,transicao,preto,corFade,fadeItem,filtroDe,quadro,lerMoov,mp4DemuxMoov,demuxar,leitorWC,sleep};
+  const fns={quadroYUV,clamp,vel,len,fonteT,prevOf,ehMain,ativosMain,ativoOv,ativos,brilho,global,natural,caixa,desenha,revela,suave,transicao,preto,corFade,fadeItem,filtroDe,quadro,marca,lerMoov,mp4DemuxMoov,demuxar,leitorWC,sleep};
   return 'let P=null;const DEMUX=new Map();const HDR_FIX='+JSON.stringify(HDR_FIX)+';const FILTROS='+JSON.stringify(FILTROS)+';\n'+Object.entries(fns).map(([n,f])=>`const ${n}=(${f.toString()});`).join('\n')+`\n(${workerMain.toString()})();`;
 }
 async function gravarNoWorker(E,W,H,cfg,J,ui){
   const media={},ids=new Map();let nid=0;
   const ser=it=>{let id=ids.get(it.f);if(id==null){id=++nid;ids.set(it.f,id);}const o={fid:id,start:it.start,ovl:it.ovl||0,tr:{...it.tr}};CAMPOS.forEach(k=>{if(k!=='tr')o[k]=it[k];});o.start=it.start;return o;};
-  const d={start:1,W,H,FPS,cfg,fit:E.fit(),fi:E.fi(),fo:E.fo(),total:E.total,mainTotal:E.mainTotal,main:E.main.map(ser),ov:E.ov.map(t=>t.map(ser)),media};
+  const d={start:1,W,H,FPS,cfg,fit:E.fit(),fi:E.fi(),fo:E.fo(),total:E.total,mainTotal:E.mainTotal,main:E.main.map(ser),ov:E.ov.map(t=>t.map(ser)),media,wm:E.wm||null};
   for(const[F,id]of ids)media[id]=F.tipo==='img'?{tipo:'img',txt:!!F.txt,bmp:await createImageBitmap(F.img)}:{tipo:'video',file:F.file,hdr:F.hdr||null};
   const url=URL.createObjectURL(new Blob([workerSrc()],{type:'text/javascript'})),w=new Worker(url);
   try{
@@ -1721,6 +1738,23 @@ $('view').addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preven
   h.ondblclick=()=>{tl.style.height='';alt=null;try{localStorage.removeItem('ve_tlh');}catch(x){}ajustaTela();};})();
 $('oNome').oninput=e=>{e.target.dataset.mexeu=1;};
 ['oFi','oFo','oFit'].forEach(id=>$(id).onchange=()=>seek(S.t));$('oQual').onchange=()=>tudo();
+// marca d'água: logo da MB ou da fazenda (arquivos do próprio site) ou uma imagem do computador; a escolha fica salva
+(()=>{
+  const LOGOS={mb:'logo-mb-leiloes.png',capao:'logo-capao-de-angico.png',sesmarias:'logo-nelore-sesmarias.png',aurora:'logo-nelore-aurora.png',apae:'logo-leilao-da-apae-cuiaba.webp'};
+  const cfg=()=>({k:$('oWm').value,pos:$('oWmPos').value,tam:clamp(+$('oWmTam').value||12,4,40),op:clamp((+$('oWmOp').value||80)/100,.1,1)});
+  let img=null,imgK='';
+  const salva=()=>{try{const c=cfg();localStorage.setItem('ve_wm',JSON.stringify({k:c.k==='arq'?'':c.k,pos:c.pos,tam:c.tam,op:Math.round(c.op*100)}));}catch(e){}};
+  const aplica=()=>{const c=cfg();$('wmOpts').hidden=!c.k;S.wm=c.k&&img?{img,pos:c.pos,tam:c.tam,op:c.op}:null;salva();seek(S.t);};
+  async function carrega(src){try{const im=new Image();im.src=src;await im.decode();img=await createImageBitmap(im);}catch(e){img=null;msg('Não consegui abrir a imagem da marca d’água.',true);}aplica();}
+  $('oWm').onchange=()=>{const k=$('oWm').value;
+    if(k==='arq'){$('oWmF').click();return;}
+    if(!k){aplica();return;}
+    if(k!==imgK){imgK=k;carrega('../assets/img/'+LOGOS[k]);}else aplica();};
+  $('oWmF').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f){if(imgK==='arq'||!imgK){$('oWm').value=imgK;}else $('oWm').value=imgK;aplica();return;}
+    imgK='arq';const u=URL.createObjectURL(f);carrega(u).finally(()=>URL.revokeObjectURL(u));};
+  ['oWmPos','oWmTam','oWmOp'].forEach(id=>$(id).oninput=aplica);
+  try{const v=JSON.parse(localStorage.getItem('ve_wm')||'null');if(v){$('oWmPos').value=v.pos||'id';$('oWmTam').value=v.tam||12;$('oWmOp').value=v.op||80;if(v.k&&LOGOS[v.k]){$('oWm').value=v.k;imgK=v.k;carrega('../assets/img/'+LOGOS[v.k]);}}}catch(e){}
+})();
 document.addEventListener('keydown',e=>{
   if(e.target.matches('input,select,textarea')||!$('expo').hidden||!$('ctx').hidden||!$('gcm').hidden||!$('prj').hidden)return;
   if(e.code==='Space'){e.preventDefault();S.playing?pausa():toca();}
