@@ -116,16 +116,43 @@ function parse(file,rows){
   const groups=[];
   data.forEach(o=>{const g=groups[groups.length-1];
     if(g&&g.lote===o.LOTE)g.rows.push(o);else groups.push({lote:o.LOTE,rows:[o]});});
-  if(LOTES.length&&groups.length){ // já existe um catálogo: pergunta se junta ou substitui
+  if(LOTES.length&&groups.length){ // já existe um catálogo: compara com a planilha nova e pergunta se junta ou substitui
     const tem=new Set(LOTES.map(g=>loteKey(g.lote))),novos=groups.filter(g=>!tem.has(loteKey(g.lote)));
-    PEND={file,groups,novos};
-    $('mergeT').textContent=novos.length?`${file}: ${novos.length} lote(s) novo(s)`:`${file}: nenhum lote novo`;
-    $('mergeS').textContent=(novos.length?'Novos: '+novos.slice(0,12).map(g=>'Lote '+g.lote).join(', ')+(novos.length>12?'…':'')+'. ':'')+`${groups.length-novos.length} lote(s) desta planilha já estão no catálogo e continuam como estão (fotos, links e ajustes).`;
-    $('merge').querySelector('[data-m="novos"]').disabled=!novos.length;
+    const naPlan=new Set(groups.map(g=>loteKey(g.lote))),retirados=LOTES.filter(g=>!naPlan.has(loteKey(g.lote)));
+    const pos=new Map(LOTES.map((g,i)=>[loteKey(g.lote),i])),alterados=[];
+    groups.forEach(g=>{const i=pos.get(loteKey(g.lote));if(i==null)return;const d=difLote(LOTES[i],g);if(d.length)alterados.push({i,g,d});});
+    PEND={file,groups,novos,retirados,alterados};
+    const partes=[novos.length&&`${novos.length} lote(s) novo(s)`,alterados.length&&`${alterados.length} alterado(s)`,retirados.length&&`${retirados.length} fora da planilha`].filter(Boolean);
+    $('mergeT').textContent=`${file}: `+(partes.length?partes.join(' · '):'nada mudou em relação ao catálogo');
+    $('mergeS').textContent=`${groups.length-novos.length} lote(s) desta planilha já estão no catálogo. Fotos, links e ajustes deles continuam como estão.`;
+    mostraComparacao(PEND);
+    $('merge').querySelector('[data-m="novos"]').disabled=!(novos.length||alterados.length||retirados.length);
     $('merge').classList.remove('hidden');$('merge').scrollIntoView({block:'nearest'});
     return;
   }
   LOTES=groups;EXTRA={};PLAN_NOME=file;renderLotes();autoLiberar();
+}
+/* --- comparar planilhas: o que mudou entre o catálogo aberto e a planilha nova --- */
+function difLote(a,b){ // a = lote do catálogo, b = mesmo lote na planilha nova
+  const d=[],ra=a.rows||[],rb=b.rows||[],vz=v=>v===''?'vazio':v;
+  if(ra.length!==rb.length)d.push(`animais: ${ra.length} → ${rb.length}`);
+  for(let k=0;k<Math.min(ra.length,rb.length);k++){
+    const x=ra[k],y=rb[k],keys=[...new Set([...Object.keys(x),...Object.keys(y)])].filter(c=>norm(c)!=='LOTE');
+    keys.forEach(c=>{const v1=String(x[c]??'').trim(),v2=String(y[c]??'').trim();if(v1!==v2)d.push(`${ra.length>1?'animal '+(k+1)+' · ':''}${c}: ${vz(v1)} → ${vz(v2)}`);});
+  }
+  return d;
+}
+function mostraComparacao(P){
+  let box=document.getElementById('ccmergeD');
+  if(!box){box=document.createElement('div');box.id='ccmergeD';box.className='mergedif';$('mergeS').after(box);}
+  const lis=(arr,f)=>arr.slice(0,40).map(x=>`<li>${f(x)}</li>`).join('')+(arr.length>40?`<li>… e mais ${arr.length-40}</li>`:'');
+  let h='';
+  if(P.novos.length)h+=`<details open><summary>🆕 Lotes novos (${P.novos.length})</summary><ul>${lis(P.novos,g=>'Lote '+esc(g.lote))}</ul></details>`;
+  if(P.alterados.length)h+=`<details open><summary>✏️ Lotes com dados alterados (${P.alterados.length})</summary><ul>${lis(P.alterados,a=>`<b>Lote ${esc(a.g.lote)}</b>: ${a.d.slice(0,6).map(esc).join(' · ')}${a.d.length>6?' …':''}`)}</ul>
+    <label class="mck"><input type="checkbox" id="ccmergeUp" checked> Atualizar os dados desses lotes (fotos e links continuam)</label></details>`;
+  if(P.retirados.length)h+=`<details open><summary>➖ Lotes do catálogo que não estão na planilha nova (${P.retirados.length})</summary><ul>${lis(P.retirados,g=>'Lote '+esc(g.lote))}</ul>
+    <label class="mck"><input type="checkbox" id="ccmergeRm"> Tirar esses lotes do catálogo</label></details>`;
+  box.innerHTML=h;box.hidden=!h;
 }
 const cmpLote=(a,b)=>{const na=parseInt(a,10),nb=parseInt(b,10);if(isNaN(na)!==isNaN(nb))return isNaN(na)?1:-1;if(na!==nb&&!isNaN(na))return na-nb;return String(a).localeCompare(String(b),'pt',{numeric:true});};
 function renderLotes(){
@@ -142,11 +169,15 @@ function renderLotes(){
 $('merge').querySelectorAll('button').forEach(b=>b.onclick=()=>{
   const m=b.dataset.m,P=PEND;PEND=null;$('merge').classList.add('hidden');if(!P||m==='nao')return;
   if(m==='tudo'){LOTES=P.groups;EXTRA={};PLAN_NOME=P.file;renderLotes();vToast(`Catálogo substituído: ${LOTES.length} lote(s).`);return;}
-  // junta: os lotes que já existem ficam como estão; os novos entram na ordem dos números
-  const all=[...LOTES.map((g,i)=>({g,ex:EXTRA[i]})),...P.novos.map(g=>({g}))];
+  // junta: os lotes que já existem ficam como estão (ou recebem os dados novos); os novos entram na ordem dos números
+  const up=!!(document.getElementById('ccmergeUp')||{}).checked,rm=!!(document.getElementById('ccmergeRm')||{}).checked;
+  let base=LOTES.map((g,i)=>({g,ex:EXTRA[i]}));
+  if(up)P.alterados.forEach(a=>{base[a.i].g=Object.assign({},base[a.i].g,{rows:a.g.rows});});
+  if(rm){const fora=new Set(P.retirados.map(g=>loteKey(g.lote)));base=base.filter(x=>!fora.has(loteKey(x.g.lote)));}
+  const all=[...base,...P.novos.map(g=>({g}))];
   all.sort((a,b)=>cmpLote(a.g.lote,b.g.lote));
   LOTES=all.map(x=>x.g);EXTRA={};all.forEach((x,i)=>{if(x.ex)EXTRA[i]=x.ex;});
-  renderLotes();vToast(`${P.novos.length} lote(s) novo(s) adicionado(s). Total: ${LOTES.length}.`);
+  renderLotes();vToast([`${P.novos.length} lote(s) novo(s)`,up&&P.alterados.length&&`${P.alterados.length} atualizado(s)`,rm&&P.retirados.length&&`${P.retirados.length} retirado(s)`].filter(Boolean).join(' · ')+`. Total: ${LOTES.length}.`);
 });
 
 function plural(sx,q){
@@ -1387,6 +1418,39 @@ window.ccPreview=async cv=>{
   imgs.forEach((c,i)=>{x.save();x.shadowColor='rgba(0,0,0,.5)';x.shadowBlur=18;x.shadowOffsetY=6;x.drawImage(c,xx,20,lar[i],ph);x.restore();xx+=lar[i]+gap;});
 };
 window.ccAbrir=()=>{renderModelos();renderGerar();};
+/* textos dos lotes (aba Outros > Texto dos lotes): um texto por lote, a partir do catálogo aberto */
+window.ccLotesN=()=>LOTES.length;
+window.ccImportar=f=>importarProjeto(f);
+window.ccNome=()=>PLAN_NOME||'Catálogo';
+window.ccTextos=()=>{
+  const pad=l=>/^\d+$/.test(String(l).trim())?String(l).trim().padStart(2,'0'):String(l).trim().toUpperCase();
+  const kg=v=>/^[\d.,]+$/.test(v)?v+'KG':v;
+  const U=v=>String(v||'').trim().toUpperCase();
+  const tipoRow=(g,r)=>{let t=g.type;
+    if(t==='MISTO'||!t){if(gv(r,'QTD')&&!gv(r,'REGISTRO'))return gv(r,'PELAGEM')||gv(r,'IDADE')?'TROPA':'CORTE';return isMatriz(r)?matrizVar(r):'TOURO';}
+    if(MATS.includes(t)&&t==='MATRIZ')return matrizVar(r);return t;};
+  const NOME={TOURO:['TOURO','TOUROS'],MATRIZ:['MATRIZ','MATRIZES'],'MATRIZ + CRIA':['MATRIZ COM CRIA','MATRIZES COM CRIA'],
+    'MATRIZ PRENHA':['MATRIZ PRENHA','MATRIZES PRENHAS'],'MATRIZ PRENHA + CRIA':['MATRIZ PRENHA E COM CRIA','MATRIZES PRENHAS E COM CRIA']};
+  const dados=(r,t)=>{const p=[],add=(k,rot,f)=>{let v=gv(r,k);if(!v)return;if(f)v=f(v);p.push(rot?rot+': '+v:v);};
+    if(t!=='TOURO')add('NOME',0,U);add('REGISTRO',0,U);add('NASC','NASC');add('CE','CE');add('iABCZ','IABCZ');add('DECA','DECA');add('PESO',0,kg);add('PAI','PAI',U);
+    const avo=gv(r,'AVÔ MAT.')||gv(r,'AVÔ MATERNO');if(avo)p.push('AVÔ MATERNO: '+U(avo));
+    const c=[U(gv(r,'CRIA REG')),U(gv(r,'CRIA SEXO')),gv(r,'CRIA NASC')&&'NASC: '+gv(r,'CRIA NASC'),gv(r,'CRIA iABCZ')&&'IABCZ: '+gv(r,'CRIA iABCZ'),gv(r,'CRIA DECA')&&'DECA: '+gv(r,'CRIA DECA'),gv(r,'CRIA PAI')&&'PAI: '+U(gv(r,'CRIA PAI'))].filter(Boolean);
+    if(c.length)p.push('CRIA: '+c.join(' - '));
+    const pr=[U(gv(r,'STATUS')),gv(r,'COBERTURA')&&'COBERTURA: '+U(gv(r,'COBERTURA')),gv(r,'PREV. PARTO')&&'PREV. PARTO: '+U(gv(r,'PREV. PARTO')),gv(r,'PAI DA PRENHEZ')&&'PAI DA PRENHEZ: '+U(gv(r,'PAI DA PRENHEZ')),gv(r,'PRENHEZ iABCZ')&&'IABCZ: '+gv(r,'PRENHEZ iABCZ'),gv(r,'PRENHEZ DECA')&&'DECA: '+gv(r,'PRENHEZ DECA')].filter(Boolean);
+    if(pr.length)p.push('PRENHEZ: '+pr.join(' - '));
+    return p.join(' - ');};
+  const out=[];
+  LOTES.forEach(g=>{const L=pad(g.lote);if(!g.rows.length)return;
+    const tps=g.rows.map(r=>tipoRow(g,r));
+    if(tps.every(t=>t==='CORTE'||t==='TROPA')){g.rows.forEach((r,i)=>out.push({lote:L,tipo:tps[i],texto:gcText(tps[i],{...r,LOTE:L})}));return;}
+    const cont={};tps.forEach(t=>{cont[t]=(cont[t]||0)+1;});
+    const cab=Object.entries(cont).map(([t,n])=>{const w=NOME[t]||[t,t];return n+' '+(n===1?w[0]:w[1]);}).join(' E ');
+    const an=g.rows.map((r,i)=>dados(r,tps[i]));
+    const txt=g.rows.length===1?`LOTE ${L} - ${cab}${an[0]?' - '+an[0]:''}`:`LOTE ${L} - ${cab}`+an.map((d,k)=>` - ANIMAL ${(a=>/^\d+$/.test(a)?a.padStart(2,'0'):a.toUpperCase())(gv(g.rows[k],'ANIMAL')||String(k+1))}: ${d}`).join('');
+    out.push({lote:L,tipo:Object.keys(cont).join('/'),texto:txt});});
+  return out;
+};
+
 // troca o catálogo entre MB e Capão de Angico (mesmas funções; muda cores, logos e os modelos disponíveis)
 window.ccTema=t=>{
   t=DS_TEMAS[t]?t:'mb';const fz=TEMA_INFO[t];
