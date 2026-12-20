@@ -1552,7 +1552,7 @@ function maskData(v,apagando){
 }
 
 /* GC vertical 9:16 (Stories/Reels): pega o GC 16:9 já desenhado, separa as partes (logos e tarja)
-   pelas colunas vazias e monta 1080x1920: a tarja embaixo (acima da área dos botões do Instagram) e os logos acima dela */
+   pelas colunas vazias e monta 1080x1920: a tarja embaixo (acima da área dos botões do Instagram) e os logos no alto da tela */
 function gcVertical(src){
   const W=src.width,H=src.height,d=src.getContext('2d').getImageData(0,0,W,H).data,C=10,gw=Math.ceil(W/C),gh=Math.ceil(H/C);
   // grade de 10px: célula ocupada se tem algum pixel visível
@@ -1570,8 +1570,8 @@ function gcVertical(src){
   const s=Math.min(1.25,(1080-2*M)/main.w),mh=main.h*s,my=1920-330-mh;
   o.drawImage(src,main.x,main.y,main.w,main.h,(1080-main.w*s)/2,my,main.w*s,mh);
   if(resto.length){let sr=Math.max(s,.75);const tot=()=>resto.reduce((a,p)=>a+p.w*sr,0)+40*(resto.length-1);while(tot()>1080-2*M&&sr>.2)sr*=.95;
-    const rh=Math.max(...resto.map(p=>p.h*sr));let x=(1080-tot())/2;const base=my-30;
-    resto.forEach(p=>{const ph=p.h*sr;o.drawImage(src,p.x,p.y,p.w,p.h,x,base-ph-(rh-ph)/2,p.w*sr,ph);x+=p.w*sr+40;});}
+    const rh=Math.max(...resto.map(p=>p.h*sr));let x=(1080-tot())/2;const topo=40; // logos no alto da tela
+    resto.forEach(p=>{const ph=p.h*sr;o.drawImage(src,p.x,p.y,p.w,p.h,x,topo+(rh-ph)/2,p.w*sr,ph);x+=p.w*sr+40;});}
   return out;
 }
 function makeTab(cfg){
