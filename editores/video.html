@@ -101,6 +101,14 @@ body.semprop{grid-template-columns:270px 1fr 0 76px}body.semprop .prop{display:n
 .ex-tela canvas,.ex-tela video{max-width:100%;max-height:100%;border-radius:10px;background:#000;box-shadow:0 10px 30px var(--sh)}
 .ex-tela canvas{width:auto;height:auto}
 .recup{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:60;background:var(--pn);color:var(--tx);border:2px solid var(--gold);border-radius:12px;padding:10px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.35);font-size:14px;max-width:92%}
+.cart{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center}
+.cart .box{background:var(--pn);color:var(--tx);border:1px solid var(--ln);border-radius:14px;width:min(560px,94vw);max-height:90vh;overflow:auto;padding:16px;box-shadow:0 12px 40px rgba(0,0,0,.45)}
+.cart h3{margin:0 0 4px;font-size:17px}.cart .hint{font-size:12.5px;opacity:.75;margin:0 0 10px}
+.cart .gr{display:grid;grid-template-columns:1fr 1fr;gap:10px}.cart label{display:flex;flex-direction:column;gap:3px;font-size:12px}
+.cart label.ck{flex-direction:row;align-items:center;gap:8px;font-size:14px}
+.cart select,.cart input[type=text],.cart input[type=number]{background:var(--bg);border:1px solid var(--ln);border-radius:7px;padding:6px 8px}
+.cart canvas{width:100%;border-radius:8px;border:1px solid var(--ln);margin:10px 0;background:#000}
+.cart .bt{display:flex;gap:8px;justify-content:flex-end}.cart .bt button{border:1px solid var(--ln);background:var(--bg);border-radius:8px;padding:8px 14px;cursor:pointer}.cart .bt button.go{background:var(--gold);color:#2b1d12;font-weight:700;border-color:var(--gold)}
 .recup button{border:1px solid var(--ln);background:var(--bg);color:var(--tx);border-radius:8px;padding:6px 12px;cursor:pointer}.recup button.go{background:var(--gold);border-color:var(--gold);color:#2b1d12;font-weight:700}
 .ex-pct{position:absolute;font-size:64px;font-weight:800;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.7)}.ex-pct{display:flex;flex-direction:column;align-items:center;line-height:1}.ex-pct small{font-size:18px;font-weight:600;margin-top:8px}.ex-pct[hidden]{display:none}
 .ex-prev .bar{width:min(640px,100%)}.ex-prev .msg{text-align:center}
@@ -205,7 +213,7 @@ button.big{padding:12px;font-size:15px;font-weight:800}
 <div class="aviso" id="aviso" hidden></div>
 <aside class="lib">
   <h2>Minha mídia</h2>
-  <div class="libb"><button id="bAdd" class="go">+ Importar mídia</button><button id="bGC" style="margin-top:6px" hidden>🏷 Puxar GC</button><div class="lib2"><button id="bTxt" title="Escrever um título ou chamada no vídeo"><b style="font-family:Georgia,serif">T</b> Texto</button><button id="bMus" title="Colocar uma música de fundo">♪ Música</button><button id="bSalva" title="Salvar a edição para continuar outro dia">💾 Salvar projeto</button><button id="bAbre" title="Abrir uma edição salva">📂 Abrir projeto</button></div><input type="file" id="fPrj" accept=".mbvideo,application/json" hidden><input type="file" id="fPrjM" accept="video/*,audio/*,.mp4,.mov,.m4v,.webm,.mkv,.mp3,.wav,.m4a,.aac,.ogg" multiple hidden><input type="file" id="fMus" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.opus,.flac" multiple hidden><input type="file" id="fIn" accept="video/*,image/*,audio/*,.mp3,.wav,.m4a,.aac,.ogg,.mp4,.mov,.m4v,.webm,.png,.jpg,.jpeg,.webp,.gif" multiple hidden></div>
+  <div class="libb"><button id="bAdd" class="go">+ Importar mídia</button><button id="bGC" style="margin-top:6px" hidden>🏷 Puxar GC</button><div class="lib2"><button id="bTxt" title="Escrever um título ou chamada no vídeo"><b style="font-family:Georgia,serif">T</b> Texto</button><button id="bMus" title="Colocar uma música de fundo">♪ Música</button><button id="bSalva" title="Salvar a edição para continuar outro dia">💾 Salvar projeto</button><button id="bAbre" title="Abrir uma edição salva">📂 Abrir projeto</button><button id="bCart" title="Abertura e encerramento com o logo da MB ou da fazenda" style="grid-column:1/-1">🎬 Abertura e encerramento</button></div><input type="file" id="fPrj" accept=".mbvideo,application/json" hidden><input type="file" id="fPrjM" accept="video/*,audio/*,.mp4,.mov,.m4v,.webm,.mkv,.mp3,.wav,.m4a,.aac,.ogg" multiple hidden><input type="file" id="fMus" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.opus,.flac" multiple hidden><input type="file" id="fIn" accept="video/*,image/*,audio/*,.mp3,.wav,.m4a,.aac,.ogg,.mp4,.mov,.m4v,.webm,.png,.jpg,.jpeg,.webp,.gif" multiple hidden></div>
   <div class="mlist" id="mlist"><div class="mdrop" id="mdrop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="15" height="14" rx="2"/><path d="M17 10l5-3v10l-5-3z"/></svg><b>Arraste e solte vídeos e imagens aqui</b><span>ou clique para escolher. Vídeos, PNG com fundo transparente (GC), JPG…</span></div></div>
 </aside>
 <section class="mid">
@@ -514,7 +522,7 @@ async function salvarProjeto(){
     const id=media.length;ids.set(F,id);const m={id,nome:F.name,tipo:F.tipo,dur:isFinite(F.dur)?F.dur:null};
     if(F.txt)m.txt=F.txt;else if(F.tipo==='img'){m.arq=F.file?F.file.name:F.name+'.png';m.data=F.file?await lerDataURL(F.file):F.img.toDataURL?F.img.toDataURL('image/png'):null;}
     else{m.arq=F.file.name;m.tam=F.file.size;}
-    if(F.leg)m.leg=1;media.push(m);}
+    if(F.leg)m.leg=1;if(F.cart)m.cart=F.cart;media.push(m);}
   const it=c=>{const o={m:ids.get(c.f),tr:c.tr};CAMPOS.forEach(k=>{if(c[k]!==undefined)o[k]=c[k];});return o;};
   const P={programa:'Editor de Vídeo MB',versao:1,salvo:new Date().toISOString(),nome:$('oNome').value,fmt:S.fmt,fit:$('oFit').value,qual:$('oQual').value,fi:$('oFi').checked,fo:$('oFo').checked,
     media,main:S.main.map(it),ov:S.ov.map(t=>t.map(it)),mus:S.mus.map(it)};
@@ -542,7 +550,7 @@ async function montaProjeto(){
   for(const m of P.media){
     if(m.txt){const F=novoTextoF(m.txt);if(m.leg)F.leg=true;Fs.set(m.id,F);continue;}
     const f=PJ.achados.get(m.id);if(!f)continue;
-    try{const F=await carregaF(f);if(m.tipo!=='audio'||true)S.media.push(F);Fs.set(m.id,F);}catch(e){msg(`Não consegui abrir “${m.arq}”.`,true);}}
+    try{const F=await carregaF(f);if(m.cart)F.cart=m.cart;if(m.tipo!=='audio'||true)S.media.push(F);Fs.set(m.id,F);}catch(e){msg(`Não consegui abrir “${m.arq}”.`,true);}}
   const faz=o=>{const F=Fs.get(o.m);if(!F)return null;const c=novoItem(F);CAMPOS.forEach(k=>{if(o[k]!==undefined)c[k]=o[k];});c.tr=Object.assign({type:'corte',d:.8},o.tr||{});return c;};
   todos().forEach(c=>c.el&&c.el.pause());
   S.main=P.main.map(faz).filter(Boolean);S.ov=P.ov.map(t=>t.map(faz).filter(Boolean)).filter(t=>t.length);S.mus=(P.mus||[]).map(faz).filter(Boolean);
@@ -702,6 +710,59 @@ const limpaTrilhas=()=>{S.ov=S.ov.filter(t=>t.length);};
 function foto(){const p=it=>{const o={it,tr:{...it.tr}};CAMPOS.forEach(k=>o[k]=it[k]);return o;};return{main:S.main.map(p),ov:S.ov.map(t=>t.map(p)),mus:S.mus.map(p)};}
 function aplica(h){pausa();S.multi=[];const r=o=>{CAMPOS.forEach(k=>o.it[k]=o[k]);o.it.tr={...o.tr};return o.it;};S.main=h.main.map(r);S.ov=h.ov.map(t=>t.map(r));S.mus=(h.mus||[]).map(r);
   if(!todos().includes(S.sel))S.sel=S.main[0]||null;layout();tudo();seek(S.t);}
+/* ---- abertura e encerramento com logo (vêm desligados: a pessoa marca o que quer e aplica) ---- */
+const CART_LOGOS={mb:['MB Leilões','logo-mb-leiloes.png'],capao:['Capão de Angico','logo-capao-de-angico.png'],sesmarias:['Nelore Sesmarias','logo-nelore-sesmarias.png'],aurora:['Nelore Aurora','logo-nelore-aurora.png'],apae:['APAE','logo-leilao-da-apae-cuiaba.webp']};
+const CART_FUNDOS={escuro:['Marrom MB','#2a1a10','#4a2f1c'],preto:['Preto','#000000','#000000'],branco:['Branco','#ffffff','#ffffff'],azul:['Azul','#0a1a40','#14306e']};
+const cartImg={};
+function cartLogo(k){return cartImg[k]||(cartImg[k]=new Promise(r=>{const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src='../assets/img/'+CART_LOGOS[k][1];}));}
+async function cartDesenha(c0,o,qual){ // desenha no documento do site (onde estão as fontes Poppins) e copia
+  const[W,H]=dims();const c=DOC.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),f=CART_FUNDOS[o.fundo]||CART_FUNDOS.escuro;
+  const g=x.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H)*.7);g.addColorStop(0,f[2]);g.addColorStop(1,f[1]);x.fillStyle=g;x.fillRect(0,0,W,H);
+  const im=await cartLogo(o.logo),t=String((qual==='a'?o.tA:o.tE)||'').trim(),M=Math.min(W,H);
+  const lh=Math.min(H*(t?.42:.5),W*.6*(im?im.naturalHeight/im.naturalWidth:1));
+  let y=H/2-(t?M*.06:0);
+  if(im){const lw=lh*im.naturalWidth/im.naturalHeight;x.drawImage(im,(W-lw)/2,y-lh/2,lw,lh);}
+  if(t){if(DOC.fonts)await DOC.fonts.load(`${Math.round(M*.06)}px PopB`).catch(()=>{});let fs=Math.round(M*.06);x.font=`${fs}px PopB`;while(x.measureText(t).width>W*.88&&fs>10){fs--;x.font=`${fs}px PopB`;}
+    x.fillStyle=o.fundo==='branco'?'#2a1a10':'#ffffff';x.textAlign='center';x.textBaseline='middle';x.fillText(t,W/2,y+lh/2+M*.09);}
+  c0.width=W;c0.height=H;c0.getContext('2d').drawImage(c,0,0);
+}
+async function cartAplica(o){
+  guardarHist();
+  S.main=S.main.filter(it=>!(it.f&&it.f.cart));S.media=S.media.filter(F=>!F.cart);
+  const faz=async qual=>{const c=document.createElement('canvas');await cartDesenha(c,o,qual);
+    const b=await new Promise(r=>c.toBlob(r,'image/png'));const nome=qual==='a'?'ABERTURA':'ENCERRAMENTO';
+    const file=new File([b],nome+'.png',{type:'image/png'}),F={id:++uid,file,url:URL.createObjectURL(file),name:nome,thumbs:[],tipo:'img',cart:qual};
+    const im=new Image();im.src=F.url;await ev(im,'load');F.img=im;F.w=im.naturalWidth;F.h=im.naturalHeight;F.dur=Infinity;
+    const tc=document.createElement('canvas'),th=84,tw=Math.max(20,Math.round(th*F.w/F.h));tc.width=tw;tc.height=th;tc.getContext('2d').drawImage(im,0,0,tw,th);F.thumbs=[{t:0,u:tc.toDataURL('image/png'),w:tw}];
+    S.media.push(F);const it=novoItem(F);it.out=o.dur;if(qual==='a'){it.fi=Math.min(.6,o.dur/3);it.tr={type:'dissolver',d:Math.min(.8,o.dur/3)};}else it.fo=Math.min(1,o.dur/3);return it;};
+  if(o.a)S.main.unshift(await faz('a'));
+  if(o.e){const L=S.main[S.main.length-1];if(L&&!(L.f&&L.f.cart))L.tr={type:'dissolver',d:Math.min(.8,o.dur/3)};S.main.push(await faz('e'));}
+  layout();S.sel=null;tudo();seek(0);
+  msg(o.a||o.e?`${[o.a&&'Abertura',o.e&&'Encerramento'].filter(Boolean).join(' e ')} com o logo ${CART_LOGOS[o.logo][0]} no vídeo. Ctrl+Z desfaz.`:'Abertura e encerramento tirados do vídeo.');
+}
+function cartAbre(){
+  let o={a:false,e:false,logo:'mb',fundo:'escuro',dur:3,tA:'',tE:''};try{const v=JSON.parse(localStorage.getItem('ve_cart')||'null');if(v)o=Object.assign(o,v,{a:false,e:false});}catch(e){}
+  const tem=S.main.some(it=>it.f&&it.f.cart);
+  const d=document.createElement('div');d.className='cart';
+  d.innerHTML=`<div class="box"><h3>🎬 Abertura e encerramento</h3><p class="hint">Uma tela com o logo no começo e/ou no fim do vídeo, com fade. Vem desligado: marque o que quer e clique em Aplicar. Depois dá para mudar a duração como qualquer imagem.</p>
+  <label class="ck"><input type="checkbox" id="caA"> Abertura (no começo do vídeo)</label><label class="ck"><input type="checkbox" id="caE"> Encerramento (no fim do vídeo)</label>
+  <div class="gr" style="margin-top:8px"><label>Logo<select id="caLogo">${Object.entries(CART_LOGOS).map(([k,v])=>`<option value="${k}"${k===o.logo?' selected':''}>${v[0]}</option>`).join('')}</select></label>
+  <label>Fundo<select id="caFundo">${Object.entries(CART_FUNDOS).map(([k,v])=>`<option value="${k}"${k===o.fundo?' selected':''}>${v[0]}</option>`).join('')}</select></label>
+  <label>Texto da abertura (opcional)<input type="text" id="caTA" value="${esc(o.tA)}" placeholder="ex.: 577° Leilão Virtual"></label>
+  <label>Texto do encerramento (opcional)<input type="text" id="caTE" value="${esc(o.tE)}" placeholder="ex.: Cadastros e lances: 65 3056-9050"></label>
+  <label>Duração de cada uma (segundos)<input type="number" id="caDur" min="1" max="15" step="0.5" value="${o.dur}"></label></div>
+  <canvas id="caPrev"></canvas>
+  <div class="bt">${tem?'<button id="caTira">Tirar do vídeo</button>':''}<button id="caNao">Cancelar</button><button class="go" id="caOk">Aplicar</button></div></div>`;
+  document.body.appendChild(d);const q=id=>d.querySelector('#'+id);
+  const le=()=>({a:q('caA').checked,e:q('caE').checked,logo:q('caLogo').value,fundo:q('caFundo').value,dur:Math.max(1,Math.min(15,parseFloat(q('caDur').value)||3)),tA:q('caTA').value,tE:q('caTE').value});
+  const prev=()=>cartDesenha(q('caPrev'),le(),q('caE').checked&&!q('caA').checked?'e':'a');prev();
+  d.addEventListener('input',prev);d.addEventListener('change',prev);
+  const fecha=()=>d.remove();q('caNao').onclick=fecha;d.onclick=e=>{if(e.target===d)fecha();};
+  if(tem)q('caTira').onclick=()=>{fecha();cartAplica({a:false,e:false,logo:'mb'});};
+  q('caOk').onclick=async()=>{const v=le();if(!v.a&&!v.e){msg('Marque Abertura e/ou Encerramento.',true);return;}
+    try{localStorage.setItem('ve_cart',JSON.stringify(v));}catch(e){}fecha();await cartAplica(v);};
+}
+$('bCart').onclick=cartAbre;
 function guardarHist(){S.hist.push(foto());S.fut=[];if(S.hist.length>80)S.hist.shift();}
 function desfazer(){const h=S.hist.pop();if(!h)return;S.fut.push(foto());aplica(h);}
 function refazer(){const h=S.fut.pop();if(!h)return;S.hist.push(foto());aplica(h);}
