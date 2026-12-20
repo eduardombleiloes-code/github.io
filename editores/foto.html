@@ -67,6 +67,14 @@ label{display:block;font-size:12px;color:var(--mut);margin:8px 0 4px}label>input
 .msg{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#2a1c12;color:#f5ead8;padding:8px 16px;border-radius:999px;font-size:13px;z-index:50;opacity:0;transition:opacity .25s;pointer-events:none;max-width:80%}
 .msg.on{opacity:1}
 .recup{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:60;background:var(--pn);color:var(--tx);border:2px solid var(--gold);border-radius:12px;padding:10px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.35);font-size:14px;max-width:92%}
+.ren{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center}
+.ren .box{background:var(--pn);color:var(--tx);border:1px solid var(--ln);border-radius:14px;width:min(640px,94vw);max-height:88vh;display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(0,0,0,.45)}
+.ren h3{margin:0;padding:14px 16px 4px;font-size:17px}.ren .hint{padding:0 16px;font-size:12.5px;opacity:.75}
+.ren .cfg{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;padding:10px 16px;border-bottom:1px solid var(--ln)}
+.ren .cfg label{display:flex;flex-direction:column;gap:3px;font-size:12px}.ren .cfg input[type=text]{width:180px}.ren .cfg input[type=number]{width:70px}
+.ren .lst{overflow:auto;padding:8px 16px;display:flex;flex-direction:column;gap:6px}
+.ren .it{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:center}.ren .it img{width:44px;height:44px;object-fit:cover;border-radius:6px}
+.ren .it input{width:100%;box-sizing:border-box}.ren .bt{display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid var(--ln)}
 .recup button{border:1px solid var(--ln);background:var(--bg);color:var(--tx);border-radius:8px;padding:6px 12px;cursor:pointer}.recup button.go{background:var(--gold);border-color:var(--gold);color:#2b1d12;font-weight:700}
 @media(max-width:1000px){body{grid-template-columns:170px 1fr 240px 64px}}
 </style>
@@ -79,7 +87,8 @@ label{display:block;font-size:12px;color:var(--mut);margin:8px 0 4px}label>input
   <div class="plist" id="plist"></div>
   <div class="libb" style="border-top:1px solid var(--ln);border-bottom:0;padding-top:10px">
     <button id="bCopia" title="Passa os ajustes, filtros, marca d'água e moldura desta foto para todas">⧉ Usar estes ajustes em todas</button>
-    <button id="bZip">⤓ Baixar todas (.zip)</button>
+    <button id="bRen" title="Dá nome às fotos de uma vez antes de baixar (ex.: LOTE 01, LOTE 02…)">✎ Renomear fotos</button>
+    <button id="bZip" title="Baixar todas (Ctrl+Shift+S)">⤓ Baixar todas (.zip)</button>
   </div>
 </div>
 <div class="mid">
@@ -90,7 +99,7 @@ label{display:block;font-size:12px;color:var(--mut);margin:8px 0 4px}label>input
     <button class="ic" id="bZera" title="Tirar todas as edições desta foto">↺ Original</button>
     <span class="sp"></span>
     <select id="oFmt" style="width:auto"><option value="image/jpeg">JPG</option><option value="image/png">PNG (com transparência)</option><option value="image/webp">WEBP</option></select>
-    <button class="go" id="bBaixa">⤓ Baixar</button>
+    <button class="go" id="bBaixa" title="Baixar esta foto (Ctrl+S)">⤓ Baixar</button>
   </div>
   <div class="view" id="view"><div class="cw" id="cw"><canvas id="cv" width="10" height="10"></canvas></div><div class="vazio" id="vazio"><b>Abra ou arraste fotos para começar</b><br>JPG, PNG, WEBP… ou cole uma imagem copiada com <b>Ctrl+V</b></div></div>
   <div class="bot"><span id="info"></span><span class="sp"></span><button class="ic" id="zM">−</button><button class="ic" id="zV" style="font-size:12px;min-width:52px">Caber</button><button class="ic" id="zP">+</button></div>
@@ -436,11 +445,37 @@ async function canvasBlob(c,tipo){let cc=c;if(tipo==='image/jpeg'){cc=document.c
   return new Promise(r=>cc.toBlob(r,tipo,(S.q||92)/100));}
 async function baixarAtual(){const tipo=$('oFmt').value;
   if(S.modo==='col'){if(!S.fotos.length)return;msg('Preparando a colagem…');CACHE.clear();const c=colagem(0),b=await canvasBlob(c,tipo);baixar(b,'COLAGEM.'+EXT[tipo]);msg('Colagem baixada.');return;}
-  const f=cur();if(!f)return;msg('Preparando a foto…');await new Promise(r=>setTimeout(r,30));const c=processa(f,0),b=await canvasBlob(c,tipo);baixar(b,f.nome+' - EDITADA.'+EXT[tipo]);msg(`Foto baixada (${c.width}×${c.height}).`);}
+  const f=cur();if(!f)return;msg('Preparando a foto…');await new Promise(r=>setTimeout(r,30));const c=processa(f,0),b=await canvasBlob(c,tipo);baixar(b,arqNome(f)+'.'+EXT[tipo]);msg(`Foto baixada (${c.width}×${c.height}).`);}
 async function baixarTodas(){if(!S.fotos.length)return;const Z=(()=>{try{return SITE&&SITE.JSZip||window.JSZip;}catch(e){return null;}})();const tipo=$('oFmt').value;
-  if(!Z){for(const f of S.fotos){const b=await canvasBlob(processa(f,0),tipo);baixar(b,f.nome+' - EDITADA.'+EXT[tipo]);await new Promise(r=>setTimeout(r,400));}return;}
-  const z=new Z();let i=0;for(const f of S.fotos){i++;msg(`Preparando ${i} de ${S.fotos.length}…`);await new Promise(r=>setTimeout(r,20));z.file(f.nome+' - EDITADA.'+EXT[tipo],await canvasBlob(processa(f,0),tipo));}
+  if(!Z){for(const f of S.fotos){const b=await canvasBlob(processa(f,0),tipo);baixar(b,arqNome(f)+'.'+EXT[tipo]);await new Promise(r=>setTimeout(r,400));}return;}
+  const z=new Z(),usados={};let i=0;for(const f of S.fotos){i++;msg(`Preparando ${i} de ${S.fotos.length}…`);await new Promise(r=>setTimeout(r,20));let nm=arqNome(f)+'.'+EXT[tipo];if(usados[nm.toLowerCase()]){let k=2;while(usados[(arqNome(f)+' ('+k+').'+EXT[tipo]).toLowerCase()])k++;nm=arqNome(f)+' ('+k+').'+EXT[tipo];}usados[nm.toLowerCase()]=1;
+    z.file(nm,await canvasBlob(processa(f,0),tipo));}
   baixar(await z.generateAsync({type:'blob',compression:'STORE'}),'FOTOS EDITADAS.zip');msg(`${S.fotos.length} fotos baixadas num .zip.`);}
+/* ================= renomear várias fotos ================= */
+let SUFIXO=true;try{SUFIXO=localStorage.getItem('fe_sufixo')!=='0';}catch(e){}
+const limpaNome=n=>String(n).replace(/[\\/:*?"<>|]+/g,'-').replace(/\s+/g,' ').trim()||'FOTO';
+const arqNome=f=>limpaNome(f.nome)+(SUFIXO?' - EDITADA':'');
+function renomear(){if(!S.fotos.length){msg('Abra fotos primeiro.');return;}
+  let mod='LOTE {n}',ini=1,dig=2;try{const g=JSON.parse(localStorage.getItem('fe_ren')||'{}');if(g.mod)mod=g.mod;if(g.ini!=null)ini=g.ini;if(g.dig)dig=g.dig;}catch(e){}
+  const d=document.createElement('div');d.className='ren';
+  d.innerHTML=`<div class="box"><h3>✎ Renomear fotos</h3><div class="hint">Use <b>{n}</b> para o número e <b>{nome}</b> para o nome atual. Ex.: “LOTE {n}” vira LOTE 01, LOTE 02… Dá para corrigir cada nome na lista.</div>
+  <div class="cfg"><label>Modelo do nome<input type="text" id="rnMod" value="${esc(mod)}"></label><label>Começar em<input type="number" id="rnIni" value="${ini}" min="0"></label>
+  <label>Dígitos<input type="number" id="rnDig" value="${dig}" min="1" max="5"></label><button id="rnApl">Aplicar a todas</button>
+  <label class="chk" style="flex-direction:row"><input type="checkbox" id="rnSuf"${SUFIXO?' checked':''}> Pôr “ - EDITADA” no fim</label></div>
+  <div class="lst" id="rnLst">${S.fotos.map(f=>`<div class="it"><img src="${f.th}"><input type="text" data-id="${f.id}" value="${esc(f.nome)}"></div>`).join('')}</div>
+  <div class="bt"><button id="rnNao">Cancelar</button><button class="go" id="rnOk">Salvar nomes</button></div></div>`;
+  document.body.appendChild(d);
+  const q=id=>d.querySelector('#'+id);
+  q('rnApl').onclick=()=>{const m=q('rnMod').value||'{nome}',i0=parseInt(q('rnIni').value,10)||0,dg=parseInt(q('rnDig').value,10)||1;
+    d.querySelectorAll('#rnLst input').forEach((inp,k)=>{const f=S.fotos.find(x=>x.id===+inp.dataset.id);inp.value=m.replace(/\{n\}/gi,String(i0+k).padStart(dg,'0')).replace(/\{nome\}/gi,f?f.nome:'');});
+    try{localStorage.setItem('fe_ren',JSON.stringify({mod:m,ini:i0,dig:dg}));}catch(e){}};
+  const fecha=()=>{d.remove();document.removeEventListener('keydown',tecla,true);};
+  const tecla=e=>{if(e.key==='Escape'){e.stopPropagation();fecha();}};document.addEventListener('keydown',tecla,true);
+  q('rnNao').onclick=fecha;d.onclick=e=>{if(e.target===d)fecha();};
+  q('rnOk').onclick=()=>{d.querySelectorAll('#rnLst input').forEach(inp=>{const f=S.fotos.find(x=>x.id===+inp.dataset.id);if(f&&inp.value.trim())f.nome=limpaNome(inp.value);});
+    SUFIXO=q('rnSuf').checked;try{localStorage.setItem('fe_sufixo',SUFIXO?'1':'0');}catch(e){}fecha();tudo();msg('Nomes salvos. Agora é só baixar.');};
+  setTimeout(()=>q('rnMod').focus(),30);}
+$('bRen').onclick=renomear;
 /* ================= geral ================= */
 function tudo(){lista();painel();render();$('bUndo').disabled=!(cur()&&cur().hist.length)||S.modo==='col';$('bRedo').disabled=!(cur()&&cur().fut.length)||S.modo==='col';}
 $('bAbrir').onclick=()=>$('fIn').click();$('fIn').onchange=e=>{abrir(e.target.files);e.target.value='';};
@@ -459,9 +494,11 @@ $('view').addEventListener('wheel',e=>{const f=cur();
   if(S.modo==='ed'&&S.aba==='cortar'&&f&&!e.ctrlKey&&!e.metaKey){e.preventDefault();if(!wheelH){hist();wheelH=1;}clearTimeout(wheelT);wheelT=setTimeout(()=>{wheelH=0;},600);
     zoomCorte(f,zoomCorteAtual(f)*(e.deltaY<0?1.08:1/1.08));atualizaNum('cZoom',Math.round(zoomCorteAtual(f)*100));return;}
   if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();S.zoom=clamp((S.zoom||1)*(e.deltaY<0?1.1:1/1.1),.25,4);render();},{passive:false});
-document.addEventListener('keydown',e=>{if(e.target.matches('input,textarea,select'))return;const k=e.key.toLowerCase();
+document.addEventListener('keydown',e=>{if(e.target.matches('input,textarea,select')||document.querySelector('.ren'))return;const k=e.key.toLowerCase();
   if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();e.shiftKey?refazer():desfazer();}else if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();refazer();}
-  else if((e.ctrlKey||e.metaKey)&&k==='s'){e.preventDefault();baixarAtual();}else if((e.key==='Delete'||e.key==='Backspace')&&S.aba==='texto'&&cur()&&S.txSel>=0){hist();cur().st.textos.splice(S.txSel,1);S.txSel=-1;tudo();}});
+  else if((e.ctrlKey||e.metaKey)&&k==='s'){e.preventDefault();e.shiftKey?baixarTodas():baixarAtual();}
+  else if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&S.modo==='ed'&&S.fotos.length>1&&(e.key==='ArrowRight'||e.key==='ArrowLeft'||e.key==='PageDown'||e.key==='PageUp')){
+    e.preventDefault();const d=e.key==='ArrowRight'||e.key==='PageDown'?1:-1,i=S.fotos.findIndex(f=>f.id===S.cur);S.cur=S.fotos[(i+d+S.fotos.length)%S.fotos.length].id;S.txSel=-1;tudo();}else if((e.key==='Delete'||e.key==='Backspace')&&S.aba==='texto'&&cur()&&S.txSel>=0){hist();cur().st.textos.splice(S.txSel,1);S.txSel=-1;tudo();}});
 new ResizeObserver(()=>render()).observe($('view'));
 
 // Ctrl+V: cola a imagem copiada (print, imagem copiada do navegador, do WhatsApp etc.) como uma foto nova
