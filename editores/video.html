@@ -70,6 +70,8 @@ kbd{background:var(--bg);border:1px solid var(--ln);border-radius:4px;padding:0 
 #gcL button.on{border-color:var(--gold);background:var(--pn2)}#gcL button small{color:var(--mut)}#gcL button.vz{opacity:.55}
 #gcG{overflow:auto;padding:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));grid-auto-rows:min-content;gap:10px}
 .gci{border:2px solid var(--ln);border-radius:9px;overflow:hidden;cursor:pointer;background:var(--pn2)}
+.gcfm{display:inline-flex;gap:4px;align-items:center;margin-left:10px;font-size:12px;flex:none!important}.gcfm button{border:1px solid var(--ln);background:var(--bg);border-radius:7px;padding:3px 9px;cursor:pointer;font-size:12px}.gcfm button.on{background:var(--gold);color:#2b1d12;border-color:var(--gold);font-weight:700}
+.gci.vt canvas{aspect-ratio:9/16;width:60%;margin:0 auto}
 .gci canvas{display:block;width:100%;aspect-ratio:16/9;background:repeating-conic-gradient(#3a3a3a 0 25%,#2b2b2b 0 50%) 0 0/16px 16px}
 .gci div{padding:6px 8px;font-size:11px;line-height:1.3;max-height:44px;overflow:hidden}.gci.on{border-color:var(--gold);box-shadow:0 0 0 2px rgba(217,178,95,.4)}
 .gcv{grid-column:1/-1;color:var(--mut);text-align:center;padding:40px 10px}
@@ -241,7 +243,7 @@ button.big{padding:12px;font-size:15px;font-weight:800}
   <div class="lgc"><p>O projeto guarda os cortes, textos, GCs e imagens. Os <b>vídeos e músicas</b> ficam no seu computador: escolha os arquivos abaixo (ou arraste para cá). O editor reconhece pelo nome.</p>
   <div id="prjL" class="prjL"></div><div id="prjSt" class="prjSt"></div></div>
   <div class="gcf"><span></span><button id="prjEsc">Escolher arquivos…</button><button id="prjOk" class="go">Abrir projeto</button></div></div></div>
-<div class="gcm" id="gcm" hidden><div class="gcb"><div class="gch"><b>Puxar GC</b><span>Os GCs feitos nas outras abas do site. Clique para escolher e depois em “Adicionar”.</span><button id="gcX" class="ic">✕</button></div>
+<div class="gcm" id="gcm" hidden><div class="gcb"><div class="gch"><b>Puxar GC</b><span>Os GCs feitos nas outras abas do site. Clique para escolher e depois em “Adicionar”.</span><span class="gcfm">Formato: <button type="button" data-v="0">Horizontal 16:9</button><button type="button" data-v="1">Vertical 9:16</button></span><button id="gcX" class="ic">✕</button></div>
   <div class="gcc"><aside id="gcL"></aside><div id="gcG"></div></div>
   <div class="gcf"><span id="gcN"></span><button id="gcTodos">Selecionar todos</button><button id="gcOk" class="go" disabled>Adicionar</button></div></div></div>
 <div class="expo" id="expo" hidden>
@@ -1734,8 +1736,11 @@ document.addEventListener('click',()=>{$('mTam').hidden=true;});
 /* ================= puxar GC das outras abas do site ================= */
 const MARCAS={mb:'MB Leilões',capao:'Capão de Angico',sesmarias:'Nelore Sesmarias',aurora:'Nelore Aurora',apae:'APAE'};
 let GCsel=null,GCesc=new Set();
+let GCvert=null; // null = automático: vertical quando o vídeo está em pé (ex.: 9:16)
+const gcVert=()=>{if(GCvert!=null)return GCvert;const[a,b]=S.fmt.split(':').map(Number);return b>a;};
 function abreGC(){
   if(!SITE)return;const L=SITE.veGCs();$('gcm').hidden=false;
+  document.querySelectorAll('#gcm .gcfm button').forEach(b=>{b.classList.toggle('on',(b.dataset.v==='1')===gcVert());b.onclick=()=>{GCvert=b.dataset.v==='1';abreGC();};});
   if(!GCsel||!L.find(g=>g.id===GCsel))GCsel=(L.find(g=>g.itens.length)||L[0]||{}).id;
   let h='',ult='';
   L.forEach(g=>{const m=MARCAS[g.marca]||g.marca;if(m!==ult){h+=`<div class="gg">${esc(m.toUpperCase())}</div>`;ult=m;}
@@ -1744,8 +1749,8 @@ function abreGC(){
   const g=L.find(x=>x.id===GCsel),G=$('gcG');G.innerHTML='';
   if(!g||!g.itens.length){G.innerHTML=`<div class="gcv">Nenhum GC preenchido em “${esc(g?g.titulo:'')}”.<br>Abra esse gerador no site, importe a planilha ou digite os dados, e volte aqui.<br><br>${g?`<button id="gcAbre">Abrir o gerador</button>`:''}</div>`;
     if(g)$('gcAbre').onclick=()=>{try{SITE.location.hash='#'+g.id;}catch(e){}$('gcm').hidden=true;};}
-  else g.itens.forEach(it=>{const d=document.createElement('div');d.className='gci'+(GCesc.has(it.i)?' on':'');d.innerHTML=`<canvas width="480" height="270"></canvas><div>${esc(it.label)}</div>`;
-    const c=d.querySelector('canvas'),x=c.getContext('2d');x.scale(480/1920,270/1080);try{SITE.veGCdraw(g.id,it.i,x);}catch(e){}
+  else g.itens.forEach(it=>{const d=document.createElement('div');const vt=gcVert();d.className='gci'+(GCesc.has(it.i)?' on':'')+(vt?' vt':'');d.innerHTML=vt?`<canvas width="270" height="480"></canvas><div>${esc(it.label)}</div>`:`<canvas width="480" height="270"></canvas><div>${esc(it.label)}</div>`;
+    const c=d.querySelector('canvas'),x=c.getContext('2d');if(vt)x.scale(270/1080,480/1920);else x.scale(480/1920,270/1080);try{SITE.veGCdraw(g.id,it.i,x,vt);}catch(e){}
     d.onclick=()=>{GCesc.has(it.i)?GCesc.delete(it.i):GCesc.add(it.i);d.classList.toggle('on');contaGC();};
     d.ondblclick=()=>{GCesc.clear();GCesc.add(it.i);adicionaGC();};G.appendChild(d);});
   contaGC();
@@ -1754,9 +1759,9 @@ function contaGC(){const n=GCesc.size;$('gcN').textContent=n?`${n} GC(s) escolhi
 async function adicionaGC(){
   const L=SITE.veGCs(),g=L.find(x=>x.id===GCsel);if(!g)return;const fs=[];
   for(const it of g.itens.filter(x=>GCesc.has(x.i))){
-    const c=document.createElement('canvas');c.width=1920;c.height=1080;SITE.veGCdraw(g.id,it.i,c.getContext('2d'));
+    const vt=gcVert(),c=document.createElement('canvas');c.width=vt?1080:1920;c.height=vt?1920:1080;SITE.veGCdraw(g.id,it.i,c.getContext('2d'),vt);
     const b=await new Promise(r=>c.toBlob(r,'image/png'));
-    let nm=String(it.name||it.label).replace(/\.[a-z0-9]+$/i,'');if(!/^gc/i.test(nm))nm='GC '+nm;
+    let nm=String(it.name||it.label).replace(/\.[a-z0-9]+$/i,'').replace(/_VERTICAL$/,'');if(!/^gc/i.test(nm))nm='GC '+nm;if(vt)nm+='_VERTICAL';
     fs.push(new File([b],nm.replace(/[\\/:*?"<>|]+/g,' ').slice(0,90)+'.png',{type:'image/png'}));}
   $('gcm').hidden=true;GCesc.clear();await importar(fs);
 }
