@@ -348,7 +348,8 @@ function painel(){rail();const P=$('prop'),f=cur();
     <div class="row"><label>Largura (px)<input type="number" id="rW" min="16" max="12000" value="${st.rs.on?st.rs.w:w}"></label><label>Altura (px)<input type="number" id="rH" min="16" max="12000" value="${st.rs.on?st.rs.h:h0}"></label></div>
     <label class="chk"><input type="checkbox" id="rTrava" checked> Manter a proporção</label>
     <div class="grade" style="margin-top:8px">${[[3840,'4K'],[1920,'Full HD'],[1280,'HD'],[1080,'Instagram'],[800,'Leve'],[50,'50%']].map(([v,n])=>`<button data-v="${v}" class="rP">${n}<br><small>${v===50?'metade':v+' px'}</small></button>`).join('')}</div>
-    <label>Qualidade ao baixar (JPG/WEBP)</label>${sl('rQ','Qualidade',S.q||92,50,100,1,'%')}<p class="dica">Quanto menor, mais leve o arquivo.</p></div>`;}
+    <label>Qualidade ao baixar (JPG/WEBP)</label>${sl('rQ','Qualidade',S.q||92,50,100,1,'%')}<p class="dica">Quanto menor, mais leve o arquivo.</p>
+    <label>Tamanho máximo do arquivo<select id="rMax">${[[0,'Sem limite'],[300,'Até 300 KB'],[500,'Até 500 KB'],[1000,'Até 1 MB (WhatsApp, e-mail)'],[2000,'Até 2 MB'],[5000,'Até 5 MB']].map(([v,n])=>`<option value="${v}" ${(S.maxKB||0)===v?'selected':''}>${n}</option>`).join('')}</select></label><p class="dica">Ao baixar, o editor baixa a qualidade (e, se precisar, o tamanho) só o necessário para o arquivo caber. Vale para JPG e WEBP; PNG não tem limite.</p></div>`;}
   else if(a==='texto'){const t=st.textos[S.txSel];h=`<div class="box"><h3>TEXTOS</h3><div class="tl">${st.textos.map((t,i)=>`<button data-i="${i}" class="${i===S.txSel?'on':''}">T · ${esc(String(t.t).split('\n')[0].slice(0,30))}</button>`).join('')}</div><div class="row"><button id="tNovo" class="go">+ Adicionar texto</button></div></div>`+
     (t?`<div class="box"><h3>TEXTO SELECIONADO</h3><textarea id="tT" rows="3">${esc(t.t)}</textarea>
     <label>Fonte<select id="tFo">${FONTES.map(([v,n])=>`<option value="${v}" ${t.fo===v?'selected':''}>${n}</option>`).join('')}</select></label>
@@ -385,7 +386,7 @@ function ligacoes(f,P){const st=f.st;
     $('rH').oninput=e=>{st.rs.on=true;$('rOn').checked=true;st.rs.h=clamp(+e.target.value||1,1,12000);if($('rTrava').checked){st.rs.w=Math.round(st.rs.h/r);$('rW').value=st.rs.w;}info();clearTimeout(liga.t);liga.t=setTimeout(render,250);};
     $('rW').onfocus=$('rH').onfocus=()=>hist();
     P.querySelectorAll('.rP').forEach(b=>b.onclick=()=>{hist();const v=+b.dataset.v;st.rs.on=true;if(v===50){st.rs.w=Math.round(w0/2);st.rs.h=Math.round(h0/2);}else if(w0>=h0){st.rs.w=v;st.rs.h=Math.round(v*r);}else{st.rs.h=v;st.rs.w=Math.round(v/r);}tudo();});
-    $('rQ').oninput=e=>{S.q=+e.target.value;};ligaNum('rQ',v=>{S.q=v;});}
+    $('rQ').oninput=e=>{S.q=+e.target.value;};ligaNum('rQ',v=>{S.q=v;});$('rMax').onchange=e=>{S.maxKB=+e.target.value;try{localStorage.setItem('fe_maxkb',S.maxKB);}catch(x){}};}
   if($('tNovo')){P.querySelectorAll('.tl button').forEach(b=>b.onclick=()=>{S.txSel=+b.dataset.i;tudo();});
     $('tNovo').onclick=()=>{hist();st.textos.push({t:'SEU TEXTO',x:.5,y:.85,tam:8,fo:'PopB',cor:'#ffffff',neg:true,ita:false,al:'center',sm:true,ct:false,cc:'#000000',fu:false,cf:'#000000',fo2:70,op:100});S.txSel=st.textos.length-1;tudo();setTimeout(()=>{const t=$('tT');if(t){t.focus();t.select();}},30);};
     const t=st.textos[S.txSel];if(t){
@@ -441,11 +442,22 @@ function lista(){const L=$('plist');
   $('pdrop').onclick=()=>$('fIn').click();}
 /* ================= baixar ================= */
 const EXT={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
+try{S.maxKB=+localStorage.getItem('fe_maxkb')||0;}catch(e){}
+const toBlob=(c,tipo,q)=>new Promise(r=>c.toBlob(r,tipo,q));
 async function canvasBlob(c,tipo){let cc=c;if(tipo==='image/jpeg'){cc=document.createElement('canvas');cc.width=c.width;cc.height=c.height;const x=cc.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(c,0,0);}
-  return new Promise(r=>cc.toBlob(r,tipo,(S.q||92)/100));}
+  const q0=(S.q||92)/100;let b=await toBlob(cc,tipo,q0);const max=(S.maxKB||0)*1000;
+  if(!max||tipo==='image/png'||b.size<=max)return b;
+  // tamanho máximo: primeiro baixa a qualidade (até 50%); se ainda não couber, diminui a foto aos poucos
+  for(let k=0;k<8;k++){
+    const bl=await toBlob(cc,tipo,.5);b=bl;
+    if(bl.size<=max){let lo=.5,hi=q0,melhor=bl;for(let i=0;i<6;i++){const m=(lo+hi)/2,bm=await toBlob(cc,tipo,m);if(bm.size<=max){melhor=bm;lo=m;}else hi=m;}return melhor;}
+    const f=Math.max(.5,Math.sqrt(max/b.size)*.95),n=document.createElement('canvas');n.width=Math.max(16,Math.round(cc.width*f));n.height=Math.max(16,Math.round(cc.height*f));
+    const x=n.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(cc,0,0,n.width,n.height);cc=n;}
+  return b;}
+const kb=b=>b.size>=1e6?(b.size/1e6).toFixed(1).replace('.',',')+' MB':Math.round(b.size/1000)+' KB';
 async function baixarAtual(){const tipo=$('oFmt').value;
   if(S.modo==='col'){if(!S.fotos.length)return;msg('Preparando a colagem…');CACHE.clear();const c=colagem(0),b=await canvasBlob(c,tipo);baixar(b,'COLAGEM.'+EXT[tipo]);msg('Colagem baixada.');return;}
-  const f=cur();if(!f)return;msg('Preparando a foto…');await new Promise(r=>setTimeout(r,30));const c=processa(f,0),b=await canvasBlob(c,tipo);baixar(b,arqNome(f)+'.'+EXT[tipo]);msg(`Foto baixada (${c.width}×${c.height}).`);}
+  const f=cur();if(!f)return;msg('Preparando a foto…');await new Promise(r=>setTimeout(r,30));const c=processa(f,0),b=await canvasBlob(c,tipo);baixar(b,arqNome(f)+'.'+EXT[tipo]);let w=c.width,h=c.height;if(S.maxKB){try{const im=await createImageBitmap(b);w=im.width;h=im.height;im.close();}catch(e){}}msg(`Foto baixada (${w}×${h}, ${kb(b)}).`);}
 async function baixarTodas(){if(!S.fotos.length)return;const Z=(()=>{try{return SITE&&SITE.JSZip||window.JSZip;}catch(e){return null;}})();const tipo=$('oFmt').value;
   if(!Z){for(const f of S.fotos){const b=await canvasBlob(processa(f,0),tipo);baixar(b,arqNome(f)+'.'+EXT[tipo]);await new Promise(r=>setTimeout(r,400));}return;}
   const z=new Z(),usados={};let i=0;for(const f of S.fotos){i++;msg(`Preparando ${i} de ${S.fotos.length}…`);await new Promise(r=>setTimeout(r,20));let nm=arqNome(f)+'.'+EXT[tipo];if(usados[nm.toLowerCase()]){let k=2;while(usados[(arqNome(f)+' ('+k+').'+EXT[tipo]).toLowerCase()])k++;nm=arqNome(f)+' ('+k+').'+EXT[tipo];}usados[nm.toLowerCase()]=1;
