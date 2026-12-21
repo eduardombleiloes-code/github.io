@@ -235,7 +235,7 @@ button.big{padding:12px;font-size:15px;font-weight:800}
 <aside class="prop" id="pBody"></aside>
 <nav class="rail" id="rail"></nav>
 <div class="tl"><div class="tlres" id="tlres" title="Arraste para aumentar ou diminuir a linha do tempo (dois cliques volta ao normal)"></div>
-  <div class="tlh"><button class="ic" id="bSplit" title="Dividir no cursor (S)">✂</button><button class="ic" id="bDel" title="Remover trecho (Delete)">🗑</button><span id="tinfo"></span><span class="sp"></span>🔍<input type="range" id="zoom" min="8" max="240" value="60"></div>
+  <div class="tlh"><button class="ic" id="bSplit" title="Dividir no cursor (S)">✂</button><button class="ic" id="bDel" title="Remover trecho (Delete)">🗑</button><button class="ic" id="bFoto" title="Baixar a foto deste quadro, do jeito que aparece na prévia, no tamanho do vídeo (F)">📷</button><span id="tinfo"></span><span class="sp"></span>🔍<input type="range" id="zoom" min="8" max="240" value="60"></div>
   <div class="scroll" id="scroll"><div class="track" id="track"><div class="ruler" id="ruler"></div><div class="rows" id="rows"></div><div class="ph" id="ph"></div></div></div>
 </div>
 <div class="ctx" id="ctx" hidden></div>
@@ -1660,6 +1660,15 @@ function progresso(p,t){
 }
 
 // baixa o arquivo pela página do site (mais confiável do que de dentro do editor)
+// foto do quadro: desenha o ponto onde está o cursor, com tudo (GC, texto, filtros), no tamanho do projeto
+async function fotoQuadro(){
+  if(!todos().length){msg('Coloque um vídeo ou imagem na linha do tempo primeiro.',true);return;}
+  pausa();await new Promise(r=>setTimeout(r,250)); // espera o vídeo chegar no ponto
+  const[W,H]=dims(),c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.imageSmoothingQuality='high';
+  try{quadro(x,W,H,S.t,fontePrev);}catch(e){msg('Não consegui pegar este quadro. Tente de novo.',true);return;}
+  const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.95));if(!b){msg('Não consegui pegar este quadro.',true);return;}
+  const seg=Math.floor(S.t),nome=(($('oNome').value||'VIDEO').replace(/[\\/:*?"<>|]+/g,' ').trim()||'VIDEO')+` - QUADRO ${Math.floor(seg/60)}m${String(seg%60).padStart(2,'0')}s.jpg`;
+  baixar(b,nome);msg(`Foto do quadro baixada: “${nome}” (${W}×${H}).`);}
 function baixar(blob,nome){
   try{if(SITE&&SITE.veBaixar){SITE.veBaixar(blob,nome);return;}}catch(e){}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),120000);
@@ -1803,7 +1812,7 @@ document.addEventListener('drop',e=>{e.preventDefault();if(ehArq(e)&&e.dataTrans
 document.addEventListener('dragover',e=>e.preventDefault());
 $('bPlay').onclick=()=>S.playing?pausa():toca();
 $('bIni').onclick=()=>{pausa();seek(0);};$('bFim').onclick=()=>{pausa();seek(S.total);};
-$('bSplit').onclick=dividir;$('bUndo').onclick=desfazer;$('bRedo').onclick=refazer;$('bDel').onclick=()=>remover(S.sel);
+$('bSplit').onclick=dividir;$('bFoto').onclick=fotoQuadro;$('bUndo').onclick=desfazer;$('bRedo').onclick=refazer;$('bDel').onclick=()=>remover(S.sel);
 $('bMenos').onclick=()=>{const p=S.playing;pausa();seek(S.t-5);if(p)toca();};$('bMais').onclick=()=>{const p=S.playing;pausa();seek(S.t+5);if(p)toca();};
 $('bExp').onclick=()=>{pausa();$('expo').hidden=false;exView(S.exp?'run':S.ult&&!S.ult.visto?'fim':'cfg');tudo();};window.temTrabalho=()=>S.main.length+S.ov.flat().length+S.mus.length>0; // usado pelo site para avisar antes de fechar a aba
 window.veCancelar=()=>{if(S.exp){S.exp.stop=true;if(S.exp.stopW)S.exp.stopW();msg('Cancelando…');}};
@@ -1852,6 +1861,7 @@ document.addEventListener('keydown',e=>{
   else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='c'){if(S.multi.length>1){e.preventDefault();msg('Para copiar vários itens, use “Duplicar todos” no painel.');}else if(S.sel){e.preventDefault();copiar(S.sel);msg('Copiado. Ctrl+V cola depois do item selecionado.');}}
   else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='v'){if(S.copia){e.preventDefault();colar();}}
   else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();pausa();seek(S.t+(e.key==='ArrowLeft'?-1:1)*(e.shiftKey?1:FD));}
+  else if((e.key==='f'||e.key==='F')&&!e.ctrlKey&&!e.metaKey){e.preventDefault();fotoQuadro();}
   else if(e.key==='Home'){pausa();seek(0);}else if(e.key==='End'){pausa();seek(S.total);}
   else if(e.key==='i'||e.key==='I')marcar('in');else if(e.key==='o'||e.key==='O')marcar('out');
 });
