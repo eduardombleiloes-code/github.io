@@ -215,7 +215,7 @@ button.big{padding:12px;font-size:15px;font-weight:800}
 <div class="aviso" id="aviso" hidden></div>
 <aside class="lib">
   <h2>Minha mídia</h2>
-  <div class="libb"><button id="bAdd" class="go">+ Importar mídia</button><button id="bGC" style="margin-top:6px" hidden>🏷 Puxar GC</button><div class="lib2"><button id="bTxt" title="Escrever um título ou chamada no vídeo"><b style="font-family:Georgia,serif">T</b> Texto</button><button id="bMus" title="Colocar uma música de fundo">♪ Música</button><button id="bSalva" title="Salvar a edição para continuar outro dia">💾 Salvar projeto</button><button id="bAbre" title="Abrir uma edição salva">📂 Abrir projeto</button><button id="bCart" title="Abertura e encerramento com o logo da MB ou da fazenda" style="grid-column:1/-1">🎬 Abertura e encerramento</button></div><input type="file" id="fPrj" accept=".mbvideo,application/json" hidden><input type="file" id="fPrjM" accept="video/*,audio/*,.mp4,.mov,.m4v,.webm,.mkv,.mp3,.wav,.m4a,.aac,.ogg" multiple hidden><input type="file" id="fMus" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.opus,.flac" multiple hidden><input type="file" id="fIn" accept="video/*,image/*,audio/*,.mp3,.wav,.m4a,.aac,.ogg,.mp4,.mov,.m4v,.webm,.png,.jpg,.jpeg,.webp,.gif" multiple hidden></div>
+  <div class="libb"><button id="bAdd" class="go">+ Importar mídia</button><button id="bGC" style="margin-top:6px" hidden>🏷 Puxar GC</button><button id="bLote" style="margin-top:6px" hidden title="Vários vídeos de lote: coloca o GC certo em cada um e exporta todos">🎬 GC por lote</button><div class="lib2"><button id="bTxt" title="Escrever um título ou chamada no vídeo"><b style="font-family:Georgia,serif">T</b> Texto</button><button id="bMus" title="Colocar uma música de fundo">♪ Música</button><button id="bSalva" title="Salvar a edição para continuar outro dia">💾 Salvar projeto</button><button id="bAbre" title="Abrir uma edição salva">📂 Abrir projeto</button><button id="bCart" title="Abertura e encerramento com o logo da MB ou da fazenda" style="grid-column:1/-1">🎬 Abertura e encerramento</button></div><input type="file" id="fPrj" accept=".mbvideo,application/json" hidden><input type="file" id="fPrjM" accept="video/*,audio/*,.mp4,.mov,.m4v,.webm,.mkv,.mp3,.wav,.m4a,.aac,.ogg" multiple hidden><input type="file" id="fMus" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.opus,.flac" multiple hidden><input type="file" id="fIn" accept="video/*,image/*,audio/*,.mp3,.wav,.m4a,.aac,.ogg,.mp4,.mov,.m4v,.webm,.png,.jpg,.jpeg,.webp,.gif" multiple hidden></div>
   <div class="mlist" id="mlist"><div class="mdrop" id="mdrop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="15" height="14" rx="2"/><path d="M17 10l5-3v10l-5-3z"/></svg><b>Arraste e solte vídeos e imagens aqui</b><span>ou clique para escolher. Vídeos, PNG com fundo transparente (GC), JPG…</span></div></div>
 </aside>
 <section class="mid">
@@ -246,6 +246,13 @@ button.big{padding:12px;font-size:15px;font-weight:800}
 <div class="gcm" id="gcm" hidden><div class="gcb"><div class="gch"><b>Puxar GC</b><span>Os GCs feitos nas outras abas do site. Clique para escolher e depois em “Adicionar”.</span><span class="gcfm">Formato: <button type="button" data-v="0">Horizontal 16:9</button><button type="button" data-v="1">Vertical 9:16</button></span><button id="gcX" class="ic">✕</button></div>
   <div class="gcc"><aside id="gcL"></aside><div id="gcG"></div></div>
   <div class="gcf"><span id="gcN"></span><button id="gcTodos">Selecionar todos</button><button id="gcOk" class="go" disabled>Adicionar</button></div></div></div>
+<div class="gcm" id="ltm" hidden><div class="lgb" style="width:min(820px,100%);max-height:100%"><div class="gch"><b>🎬 GC por lote</b><span>Escolha os vídeos dos lotes: cada um ganha o GC do mesmo número e sai um vídeo por lote.</span><button id="ltX" class="ic">✕</button></div>
+  <div style="padding:12px 16px;display:flex;flex-direction:column;gap:10px;overflow:auto;min-height:0">
+    <div class="row" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label style="flex:1;min-width:220px">Gerador de GC<select id="ltG" style="width:100%"></select></label><button id="ltEsc" class="go">+ Escolher vídeos dos lotes</button><input type="file" id="ltIn" accept="video/*" multiple hidden></div>
+    <div id="ltL" style="display:flex;flex-direction:column;gap:6px"></div>
+    <p class="dica" style="margin:0;color:var(--mut);font-size:12px">O número do lote vem do nome do arquivo (ex.: “LOTE 05.mp4”, “lote_5 garrotes.mp4”). Confira e troque o GC na lista se precisar. A exportação usa o formato, a qualidade, o destino, a abertura/encerramento e a marca d’água escolhidos em <b>Exportar</b>. Cada vídeo é baixado ao terminar. O que está na linha do tempo agora não é mexido.</p>
+  </div>
+  <div class="gcf"><span id="ltN"></span><button id="ltOk" class="go" disabled>⤓ Exportar</button></div></div></div>
 <div class="expo" id="expo" hidden>
   <div class="ex-top"><button class="ic" id="exVolta" title="Voltar ao editor (a exportação continua em segundo plano)">←</button><b id="exTit">Exportar vídeo</b><span class="sp"></span><span class="ex-dica" id="exDica"></span></div>
   <div class="ex-body">
@@ -1796,6 +1803,61 @@ if(SITE){$('bGC').hidden=false;$('bGC').onclick=abreGC;}
 $('gcX').onclick=()=>{$('gcm').hidden=true;};$('gcm').onclick=e=>{if(e.target===$('gcm'))$('gcm').hidden=true;};
 $('gcOk').onclick=adicionaGC;
 $('gcTodos').onclick=()=>{const g=SITE&&SITE.veGCs().find(x=>x.id===GCsel);if(!g)return;const tudo=g.itens.every(x=>GCesc.has(x.i));GCesc.clear();if(!tudo)g.itens.forEach(x=>GCesc.add(x.i));abreGC();};
+
+/* ================= GC por lote: vários vídeos, cada um com o GC do seu lote, exportados em fila ================= */
+const LT={vids:[],gen:null,rodando:false,parar:false};
+const numLote=s=>{s=String(s||'').replace(/\.[a-z0-9]{2,4}$/i,'');const m=s.match(/lote\s*[-_.º°nº#]*\s*0*(\d+)/i)||s.match(/(?:^|\D)0*(\d{1,4})(?:\D|$)/);return m?String(+m[1]):'';};
+function ltGeradores(){return SITE?SITE.veGCs().filter(g=>g.itens.length):[];}
+function abreLote(){if(!SITE)return;const L=ltGeradores();$('ltm').hidden=false;
+  if(!L.length){$('ltG').innerHTML='';$('ltL').innerHTML='<div class="gcv">Nenhum gerador de GC preenchido. Abra um gerador no site, importe a planilha dos lotes e volte aqui.</div>';$('ltOk').disabled=true;$('ltN').textContent='';return;}
+  if(!LT.gen||!L.find(g=>g.id===LT.gen))LT.gen=(L.find(g=>g.id===GCsel)||L[0]).id;
+  $('ltG').innerHTML=L.map(g=>`<option value="${g.id}" ${g.id===LT.gen?'selected':''}>${esc((MARCAS[g.marca]||g.marca).toUpperCase())} · ${esc(g.titulo)} (${g.itens.length})</option>`).join('');
+  LT.vids.forEach(v=>{v.gc=ltAcha(v.lote);});ltLista();}
+function ltAcha(n){const g=ltGeradores().find(x=>x.id===LT.gen);if(!g||!n)return null;const it=g.itens.find(it=>numLote(it.lote)===n||String(+it.lote)===n)||g.itens.find(it=>numLote(it.name)===n);return it?it.i:null;}
+function ltLista(){const g=ltGeradores().find(x=>x.id===LT.gen);
+  $('ltL').innerHTML=LT.vids.length?LT.vids.map((v,k)=>`<div class="prjI ${v.gc!=null?'ok':''}"><b>${v.st==='ok'?'✓':v.st==='erro'?'✗':v.st==='run'?'⏳':v.gc!=null?'✓':'?'}</b><span>${esc(v.f.name)}<br><small>${v.st==='run'?esc(v.msg||'exportando…'):v.st==='ok'?'baixado':v.st==='erro'?esc(v.msg||'não deu'):'lote '+(v.lote||'?')}</small></span>
+      <select data-k="${k}" ${LT.rodando?'disabled':''} style="max-width:46%"><option value="">— sem GC (pular) —</option>${g?g.itens.map(it=>`<option value="${it.i}" ${it.i===v.gc?'selected':''}>${esc(it.label).slice(0,80)}</option>`).join(''):''}</select>
+      <button class="ic" data-x="${k}" ${LT.rodando?'disabled':''} title="Tirar da lista">✕</button></div>`).join(''):'<div class="gcv" style="padding:18px;text-align:center;color:var(--mut)">Nenhum vídeo escolhido ainda.</div>';
+  $('ltL').querySelectorAll('select').forEach(x=>x.onchange=()=>{const v=LT.vids[+x.dataset.k];v.gc=x.value===''?null:+x.value;ltLista();});
+  $('ltL').querySelectorAll('[data-x]').forEach(x=>x.onclick=()=>{LT.vids.splice(+x.dataset.x,1);ltLista();});
+  const n=LT.vids.filter(v=>v.gc!=null).length,sem=LT.vids.length-n;
+  $('ltN').textContent=LT.rodando?'Exportando em fila… pode deixar a aba aberta e fazer outra coisa no computador.':LT.vids.length?`${n} vídeo(s) com GC${sem?` · ${sem} sem GC (ficam de fora)`:''}`:'';
+  $('ltOk').disabled=!LT.rodando&&!n;$('ltOk').textContent=LT.rodando?'■ Parar':`⤓ Exportar ${n||''} vídeo${n===1?'':'s'}`;}
+async function ltExportar(){
+  if(LT.rodando){LT.parar=true;if(S.exp)S.exp.stop=true;return;}
+  if(!window.VideoEncoder){msg('Este navegador não grava vídeo. Use o Chrome ou o Edge atualizado no computador.',true);return;}
+  const g=ltGeradores().find(x=>x.id===LT.gen);if(!g)return;const fila=LT.vids.filter(v=>v.gc!=null);if(!fila.length)return;
+  pausa();LT.rodando=true;LT.parar=false;const autoAntes=autoPronto;autoPronto=false; // não guarda os vídeos da fila no navegador
+  const guarda={hist:S.hist,fut:S.fut,main:S.main,ov:S.ov,mus:S.mus,media:S.media,sel:S.sel,multi:S.multi,t:S.t,nome:$('oNome').value,mexeu:$('oNome').dataset.mexeu};
+  fila.forEach(v=>{v.st='';v.msg='';});
+  let feitos=0;
+  for(let k=0;k<fila.length&&!LT.parar;k++){const v=fila[k];v.st='run';v.msg=`${k+1} de ${fila.length}: preparando…`;ltLista();
+    try{
+      S.main=[];S.ov=[];S.mus=[];S.media=[];S.sel=null;S.multi=[];S.t=0;S.hist=[];S.fut=[];
+      const it=g.itens.find(x=>x.i===v.gc),vt=gcVert(),ps=vt&&it.partes&&it.partes.length?it.partes:[null],fs=[v.f];
+      for(let p=0;p<ps.length;p++){const c=document.createElement('canvas');c.width=vt?1080:1920;c.height=vt?1920:1080;SITE.veGCdraw(g.id,it.i,c.getContext('2d'),vt,ps[p]?p:null);
+        const b=await new Promise(r=>c.toBlob(r,'image/png'));const fl=new File([b],'GC '+(p+1)+'.png',{type:'image/png'});GC_TRAVA.add(fl);fs.push(fl);}
+      await importar(fs);
+      if(!S.main.length)throw new Error('Não consegui abrir este vídeo.');
+      $('oNome').value=v.f.name.replace(/\.[^.]+$/,'')+' - GC';
+      const vigia=setInterval(()=>{if(S.exp){v.msg=`${k+1} de ${fila.length}: ${Math.round((S.exp.p||0)*100)}%${S.exp.rest!=null?' · falta '+fmtResta(S.exp.rest):''}`;ltLista();}},1000);
+      $('expo').hidden=true;await exportar();clearInterval(vigia);
+      if(S.ult&&!LT.parar){v.st='ok';feitos++;}else{v.st='erro';v.msg=LT.parar?'parado':($('msg').textContent||'não deu');}
+    }catch(e){v.st='erro';v.msg=e.message||'não deu';console.error(e);}
+    todos().forEach(c=>{try{c.el&&c.el.pause();}catch(x){}});S.media.forEach(F=>{try{F.url&&URL.revokeObjectURL(F.url);}catch(x){}});
+    ltLista();}
+  Object.assign(S,{hist:guarda.hist,fut:guarda.fut,main:guarda.main,ov:guarda.ov,mus:guarda.mus,media:guarda.media,sel:guarda.sel,multi:guarda.multi||[]});$('oNome').value=guarda.nome;if(guarda.mexeu)$('oNome').dataset.mexeu=guarda.mexeu;else delete $('oNome').dataset.mexeu;
+  layout();tudo();seek(Math.min(guarda.t,S.total||0));
+  LT.rodando=false;autoPronto=autoAntes;ltLista();
+  msg(LT.parar?`Fila parada. ${feitos} vídeo(s) exportado(s).`:`Pronto: ${feitos} de ${fila.length} vídeo(s) exportado(s) com GC.`,feitos<fila.length);}
+if(SITE){$('bLote').hidden=false;$('bLote').onclick=abreLote;}
+$('ltX').onclick=()=>{if(LT.rodando){msg('A fila continua exportando. Para parar, use “■ Parar”.');}$('ltm').hidden=true;};
+$('ltm').onclick=e=>{if(e.target===$('ltm'))$('ltX').onclick();};
+$('ltG').onchange=e=>{LT.gen=e.target.value;LT.vids.forEach(v=>{v.gc=ltAcha(v.lote);});ltLista();};
+$('ltEsc').onclick=()=>$('ltIn').click();
+$('ltIn').onchange=e=>{[...e.target.files].filter(ehVid).forEach(f=>{if(LT.vids.some(v=>v.f.name===f.name&&v.f.size===f.size))return;const lote=numLote(f.name);LT.vids.push({f,lote,gc:ltAcha(lote),st:''});});
+  LT.vids.sort((a,b)=>(+a.lote||1e9)-(+b.lote||1e9)||a.f.name.localeCompare(b.f.name));e.target.value='';ltLista();};
+$('ltOk').onclick=ltExportar;
 
 /* ================= eventos ================= */
 $('bAdd').onclick=$('mdrop').onclick=()=>$('fIn').click();

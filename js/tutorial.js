@@ -82,7 +82,7 @@ const TUT=[
      ['ve_play','Assista e dê zoom','▶ toca a prévia. Os botões − 100% + (ou Ctrl+roda do mouse) dão zoom na tela. Arraste o divisor para aumentar a linha do tempo.'],
      ['ve_cart','Abertura e encerramento (opcional)','<b>🎬 Abertura e encerramento</b> põe uma tela com o logo (MB, Capão, Sesmarias, Aurora ou APAE) no começo e/ou no fim do vídeo, com fade. Vem tudo desmarcado: marque o que quer, escolha o fundo, um texto se quiser (ex.: nome do leilão) e a duração, e clique em <b>Aplicar</b>. Ctrl+Z desfaz; <b>Tirar do vídeo</b> remove.'],
      ['ve_exp','Exporte','Clique em <b>Exportar</b>, escolha o destino (Formato do projeto, Reels/Stories, Feed, WhatsApp, Status, YouTube) e a qualidade. Pode voltar com a seta que a exportação continua em segundo plano; no fim aparecem os botões para baixar e compartilhar. Enquanto exporta, mostra o <b>tempo restante</b>. Em <b>Marca d’água</b> escolha o logo (MB, Capão, Sesmarias, Aurora, APAE ou uma imagem sua), o canto, o tamanho e a opacidade: ele aparece na prévia e no vídeo exportado.']],
-  d:['<b>📷</b> (tecla <b>F</b>), ao lado da tesoura, baixa a foto do quadro onde está o cursor, com GC, texto e filtros, no tamanho do vídeo.','<b>Salvar projeto</b> guarda tudo num arquivo .mbvideo para continuar depois.','O editor salva sozinho enquanto você edita. Se a aba fechar ou o computador desligar, ao abrir de novo aparece <b>Recuperar</b> com o vídeo que estava em edição.','Se tentar fechar a aba com trabalho não exportado, o navegador pergunta antes.','Atalhos: espaço toca/pausa, Ctrl+Z desfaz, Delete apaga, Ctrl+D duplica, Ctrl+A seleciona tudo.']},
+  d:['<b>🎬 GC por lote</b>: preencha um gerador de GC no site, escolha os vídeos dos lotes (com o número no nome, ex.: LOTE 05.mp4) e clique em <b>Exportar</b>. Cada vídeo ganha o GC do seu lote e é baixado ao terminar, um depois do outro. Dá para trocar o GC de cada vídeo na lista.','<b>📷</b> (tecla <b>F</b>), ao lado da tesoura, baixa a foto do quadro onde está o cursor, com GC, texto e filtros, no tamanho do vídeo.','<b>Salvar projeto</b> guarda tudo num arquivo .mbvideo para continuar depois.','O editor salva sozinho enquanto você edita. Se a aba fechar ou o computador desligar, ao abrir de novo aparece <b>Recuperar</b> com o vídeo que estava em edição.','Se tentar fechar a aba com trabalho não exportado, o navegador pergunta antes.','Atalhos: espaço toca/pausa, Ctrl+Z desfaz, Delete apaga, Ctrl+D duplica, Ctrl+A seleciona tudo.']},
  {id:'feditor',ic:'🖼️',t:'Editor de fotos',ab:'#feditor',
   o:'Ajusta cores, aplica filtros, corta e endireita, muda o tamanho, coloca texto, marca d’água e moldura, e faz colagens com várias fotos.',
   s:['Fotos JPG, PNG e WEBP'],
@@ -216,6 +216,8 @@ new MutationObserver(()=>{if(!$('tutorial').classList.contains('on'))para();}).o
    a entrada no topo da lista abaixo, com o mesmo v. */
 (()=>{
 const NOVIDADES=[
+ {v:'20261221c',d:'21/12',it:[
+   'Editor de vídeo: 🎬 GC por lote. Escolha os vídeos dos lotes e o editor coloca o GC certo em cada um e exporta todos em fila, um vídeo por lote.']},
  {v:'20261221b',d:'21/12',it:[
    'Editor de vídeo: botão 📷 (ou tecla F) baixa a foto do quadro onde está o cursor, com GC e texto, no tamanho do vídeo.',
    'Editor de fotos: em Tamanho, escolha o tamanho máximo do arquivo (ex.: até 1 MB para WhatsApp).',
