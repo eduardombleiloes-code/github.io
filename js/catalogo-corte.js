@@ -247,7 +247,7 @@ root.querySelectorAll('.cctabs button').forEach(b=>b.onclick=()=>{
 // ---- Layout: fundo, capa e contracapa ----
 const layout={bg:null,capa:null,contra:null,logo:null,art:null};
 root.querySelectorAll('.up').forEach(box=>{
-  const k=box.dataset.k,fi=box.querySelector('input');
+  const k=box.dataset.k,fi=box.querySelector('input');if(k.startsWith('sm'))return; // logos da Sesmarias: tratadas junto do modelo
   const set=f=>{
     if(!f||!f.type.startsWith('image/'))return;
     if(layout[k])URL.revokeObjectURL(layout[k].url);
@@ -310,7 +310,7 @@ const tiposTema=()=>Object.keys(TYPES).filter(k=>CC_TEMA==='mb'||!USA_FUNDO(k));
 const MATS=['MATRIZ','MATRIZ + CRIA','MATRIZ PRENHA','MATRIZ PRENHA + CRIA'];
 const READY={CORTE:1,TROPA:1,TOURO:1,MISTO:1},DIV={TOURO:1,MISTO:1},LAYS={};MATS.forEach(t=>{READY[t]=1;DIV[t]=1;});
 const matrizVar=r=>{const c=CRIA.some(k=>gv(r,k)),p=PREN.some(k=>gv(r,k));return c&&p?'MATRIZ PRENHA + CRIA':c?'MATRIZ + CRIA':p?'MATRIZ PRENHA':'MATRIZ';};
-const layFor=t=>LAYS[t]||(LAYS[t]=Object.assign(t==='TROPA'?defTropa():(t==='TOURO'||MATS.includes(t))?designLayout(t):defLay(),{tipo:t}));
+const layFor=t=>{const sm=CC_TEMA==='sesmarias'&&(t==='TOURO'||MATS.includes(t)),k=(sm?'S:':'')+t;return LAYS[k]||(LAYS[k]=Object.assign(t==='TROPA'?defTropa():sm?smLayout(t):(t==='TOURO'||MATS.includes(t))?designLayout(t):defLay(),{tipo:t}));};
 const pageH=()=>LAY.h||LHT;
 let LAY=layFor('CORTE'),selA=0;
 // páginas de um lote: Corte/Tropa = 1 página; Touro/Matriz/Misto = 1 por animal
@@ -479,7 +479,7 @@ function dTable(ctx,x,y,w,cols,o){
   roundRect(ctx,x,y,w,H,r);ctx.strokeStyle=DS.gold;ctx.lineWidth=3;ctx.stroke();
   if(th)dText(ctx,o.title,x+w/2,y+th/2+1,{size:28,w:800,color:DS.dk3,ls:3,max:w-40});
 }
-function drawDesign(ctx,L,row,ex){
+function drawDesign(ctx,L,row,ex){if(L.sesm){drawSesm(ctx,L,row,ex);return;}
   const W=LW,r=row._r||{},cx=W/2;
   // fundo bege + topo escuro com curva
   let g=ctx.createLinearGradient(0,0,0,L.h);g.addColorStop(0,DS.bg0);g.addColorStop(1,DS.bg1);ctx.fillStyle=g;ctx.fillRect(0,0,W,L.h);
@@ -580,6 +580,125 @@ function drawDesign(ctx,L,row,ex){
   if(L1&&L2){dText(ctx,L1,cx,f+40,{size:25,w:800,color:DS.goldT,ls:2.5,max:W-80});dText(ctx,L2,cx,f+76,{size:16,w:600,color:DS.cream,ls:4,max:W-80});}
   else if(L1||L2)dText(ctx,L1||L2,cx,f+53,{size:26,w:800,color:DS.goldT,ls:3,max:W-80});
 }
+// ---- Sesmarias: modelo azul (círculo do lote, textos dourados, rodapé com logos) ----
+// desenhado numa base de 1080 de largura e ampliado para a página (1131); logos da fazenda e da assessoria são opcionais
+const SM={W:1080,H:1530,k:LW/1080,GOLD:'#d9a75f',NAVY:'#03213c'};
+const SM_H=Math.round(SM.H*SM.k);
+const SMLG={faz:null,ass:null,par:null};
+(()=>{try{const o=JSON.parse(localStorage.getItem('ccSesmLogos')||'{}');['faz','ass'].forEach(k=>{if(o[k]){const im=new Image();im.onload=()=>{SMLG[k]=im;redraw();smCaixa(k);};im.src=o[k];}});}catch(e){}
+  const p=new Image();p.onload=()=>{SMLG.par=p;redraw();};p.src='assets/img/parceiros-sesmarias.png';})();
+function smSalvaLogo(k,url){try{const o=JSON.parse(localStorage.getItem('ccSesmLogos')||'{}');if(url)o[k]=url;else delete o[k];localStorage.setItem('ccSesmLogos',JSON.stringify(o));}catch(e){alert('Não deu para guardar a logo neste navegador (imagem grande demais). Use uma imagem menor.');}}
+// caixas de envio das logos (aba Layout, só no catálogo Sesmarias)
+function smCaixa(k){
+  const box=root.querySelector('.up[data-k="sm'+k+'"]');if(!box)return;
+  const tit=k==='faz'?'Logo da fazenda':'Logo da assessoria',dica=k==='faz'?'canto de cima, à esquerda · PNG sem fundo fica melhor':'rodapé, com o título “ASSESSORIA” · PNG sem fundo fica melhor';
+  const im=SMLG[k];
+  box.classList.toggle('has',!!im);
+  box.innerHTML=im?`<img src="${im.src}" alt=""><div class="info">${tit} no catálogo</div><button type="button">Remover</button><input type="file" accept="image/*" hidden>`:`<b>${tit}</b><span>${dica}</span><input type="file" accept="image/*" hidden>`;
+  const fi=box.querySelector('input'),bt=box.querySelector('button');
+  if(bt)bt.onclick=e=>{e.preventDefault();e.stopPropagation();SMLG[k]=null;smSalvaLogo(k,null);smCaixa(k);redraw();if(typeof renderGerar==='function')renderGerar();};
+  fi.onchange=()=>{const f=fi.files[0];if(!f||!f.type.startsWith('image/'))return;
+    const u=URL.createObjectURL(f),i0=new Image();
+    i0.onload=()=>{ // reduz para no máx. 800 px (cabe no armazenamento do navegador e não perde qualidade no PDF)
+      const s=Math.min(1,800/Math.max(i0.naturalWidth,i0.naturalHeight)),c=document.createElement('canvas');
+      c.width=Math.round(i0.naturalWidth*s);c.height=Math.round(i0.naturalHeight*s);c.getContext('2d').drawImage(i0,0,0,c.width,c.height);URL.revokeObjectURL(u);
+      const url=c.toDataURL('image/png'),im2=new Image();im2.onload=()=>{SMLG[k]=im2;smSalvaLogo(k,url);smCaixa(k);redraw();if(typeof renderGerar==='function')renderGerar();};im2.src=url;};
+    i0.src=u;};
+  box.ondragover=e=>{e.preventDefault();box.classList.add('over');};box.ondragleave=()=>box.classList.remove('over');
+  box.ondrop=e=>{e.preventDefault();box.classList.remove('over');const f=e.dataTransfer.files[0];if(f){const dt=new DataTransfer();dt.items.add(f);fi.files=dt.files;fi.onchange();}};
+}
+function smPainel(t=CC_TEMA){const sm=t==='sesmarias';const a=$('SmLogos'),b=$('DsPanel');if(a)a.classList.toggle('hidden',!sm);if(b)b.classList.toggle('hidden',sm);smCaixa('faz');smCaixa('ass');}
+let SMTX=null;
+function smTextura(){ // fundo azul com textura suave (gerado uma vez)
+  if(SMTX)return SMTX;const{W,H}=SM,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#05294a');g.addColorStop(.45,'#0b3556');g.addColorStop(.78,'#032644');g.addColorStop(.9,'rgb(1,28,54)');g.addColorStop(1,'rgb(1,28,54)');x.fillStyle=g;x.fillRect(0,0,W,H);
+  [[150,520,380,.10],[900,420,420,.08],[300,1100,380,.06],[860,1150,320,.05],[540,180,300,.05]].forEach(([cx,cy,r,a])=>{const rg=x.createRadialGradient(cx,cy,0,cx,cy,r);rg.addColorStop(0,`rgba(120,160,190,${a})`);rg.addColorStop(1,'rgba(120,160,190,0)');x.fillStyle=rg;x.fillRect(0,0,W,H);});
+  let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+  const camada=(cw,ch,al)=>{const t=document.createElement('canvas');t.width=cw;t.height=ch;const tx=t.getContext('2d'),d=tx.createImageData(cw,ch);
+    for(let i=0;i<d.data.length;i+=4){const v=rnd()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255;}tx.putImageData(d,0,0);
+    x.save();x.globalAlpha=al;x.globalCompositeOperation='soft-light';x.imageSmoothingQuality='high';x.filter='blur(2px)';x.drawImage(t,0,0,W,H);x.restore();};
+  camada(9,13,.25);camada(18,26,.2);camada(40,57,.12);camada(90,128,.06);
+  x.save();x.globalAlpha=.03;x.strokeStyle='#bcd3e6';x.lineWidth=1.2;for(let k=-H;k<W;k+=14){x.beginPath();x.moveTo(k,0);x.lineTo(k+H,H);x.stroke();}x.restore();
+  const gr=document.createElement('canvas');gr.width=W;gr.height=H;const gx=gr.getContext('2d'),gd=gx.createImageData(W,H);
+  for(let i=0;i<gd.data.length;i+=4){const v=rnd()*255;gd.data[i]=gd.data[i+1]=gd.data[i+2]=v;gd.data[i+3]=255;}gx.putImageData(gd,0,0);
+  x.save();x.globalAlpha=.04;x.globalCompositeOperation='overlay';x.drawImage(gr,0,0);x.restore();
+  return SMTX=c;}
+function smLayout(t){const L={design:t,sesm:true,B:t!=='TOURO'&&t!=='MATRIZ',fields:[],h:SM_H,photo:{x:105*SM.k,y:560*SM.k,w:870*SM.k,h:450*SM.k,r:30}};return L;}
+function drawSesm(ctx,L,row,ex){
+  const{W,GOLD,NAVY}=SM,r=row._r||{},U=v=>String(v||'').toUpperCase().trim(),D=v=>U(v)||'-';
+  ctx.save();ctx.scale(SM.k,SM.k);
+  const txt=(t,X,Y,o={})=>{t=String(t==null?'':t);if(!t)return;const s0=o.s||30,f=o.f||'PopB';let s=s0;ctx.font=`${s}px ${f}`;
+    if(o.max)while(s>12&&ctx.measureText(t).width>o.max){s-=1;ctx.font=`${s}px ${f}`;}
+    ctx.fillStyle=o.c||'#fff';ctx.textAlign=o.a||'center';ctx.textBaseline='alphabetic';ctx.fillText(t,X,Y);};
+  const rr=(X,Y,w,h,q)=>{ctx.beginPath();ctx.roundRect(X,Y,w,h,q);};
+  ctx.drawImage(smTextura(),0,0);
+  // topo: círculo branco com o lote e selo do tipo
+  ctx.beginPath();ctx.arc(540,10,238,0,7);ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=2;ctx.stroke();
+  ctx.beginPath();ctx.arc(540,10,200,0,7);ctx.fillStyle='#fff';ctx.fill();
+  const lote=/^\d+$/.test(row.LOTEINFO||'')?String(+row.LOTEINFO):(row.LOTEINFO||'');
+  txt('LOTE',540,52,{s:34,c:NAVY,f:'PopM'});txt(lote,540,160,{s:120,c:GOLD,max:330});
+  const n=row._n||1,tp=n<=1?'INDIVIDUAL':(SEAL[n]||n+' ANIMAIS'),st=`${tp}   ANIMAL ${row.ANIMALINFO||'01'}`;
+  ctx.font='24px PopB';const sw=ctx.measureText(st).width+30;rr(1012-sw,102,sw,36,12);ctx.fillStyle=GOLD;ctx.fill();txt(st,1012-sw/2,129,{s:24,c:NAVY});
+  if(SMLG.faz){const im=SMLG.faz,s=Math.min(230/im.naturalWidth,120/im.naturalHeight),w=im.naturalWidth*s,h=im.naturalHeight*s;ctx.drawImage(im,30+(230-w)/2,150-h/2,w,h);}
+  // blocos
+  const nomeReg=(nome,reg,nasc,y,ns,rs)=>{txt(U(nome),540,y,{s:ns,max:960});txt(D(reg),320,y+rs*2,{s:rs,c:GOLD,max:400});txt('REGISTRO',320,y+rs*2+40*rs/52,{s:Math.round(24*Math.min(1,rs/46))});
+    txt(D(nasc),740,y+rs*2,{s:rs,c:GOLD,max:400});txt('NASCIMENTO',740,y+rs*2+40*rs/52,{s:Math.round(24*Math.min(1,rs/46))});return y+rs*2+40*rs/52;};
+  const foto=(y,h)=>{const X=105,w=870;L.photo={x:X*SM.k,y:y*SM.k,w:w*SM.k,h:h*SM.k,r:30};
+    ctx.save();rr(X,y,w,h,30);ctx.clip();
+    if(ex&&ex.img){const im=ex.img,z=ex.zoom||1,s=Math.max(w/im.naturalWidth,h/im.naturalHeight)*z,dw=im.naturalWidth*s,dh=im.naturalHeight*s;ctx.drawImage(im,X+(w-dw)/2,y+(h-dh)/2,dw,dh);}
+    else{ctx.fillStyle='rgba(255,255,255,.08)';ctx.fillRect(X,y,w,h);txt('FOTO DO ANIMAL',540,y+h/2,{s:30,c:'rgba(255,255,255,.7)'});txt('Selecione e troque pela imagem do lote',540,y+h/2+40,{s:18,f:'PopM',c:'rgba(255,255,255,.6)'});}
+    ctx.restore();rr(X,y,w,h,30);ctx.strokeStyle='rgba(0,0,0,.6)';ctx.lineWidth=3;ctx.stroke();return y+h;};
+  const stats=(Lst,y,s=56,lab=24)=>{Lst=Lst.filter(v=>v[0]&&v[0]!=='-');const m=Lst.length;if(!m)return y-s;
+    const xs=m>=4?[152,405,670,938]:m===3?[300,540,780]:m===2?[380,700]:[540];
+    Lst.slice(0,4).forEach(([v,l],i)=>{txt(v,xs[i],y,{s,c:GOLD,max:m>=4?240:300});txt(l,xs[i],y+lab+14,{s:lab});});return y+lab+14;};
+  const gene=(pai,avo,y,h=50,s=22)=>{rr(87,y,413,h,h/2);ctx.fillStyle='#fff';ctx.fill();txt(D(pai),488,y+h/2+s*.36,{s,c:NAVY,a:'right',max:385});
+    txt('X',540,y+h/2+10,{s:26,f:'PopM'});rr(578,y,415,h,h/2);ctx.fillStyle=GOLD;ctx.fill();txt(D(avo),598,y+h/2+s*.36,{s,c:NAVY,a:'left',max:385});
+    const g=Math.round(s*1.35)+4;txt('PAI',482,y+h+g,{s:s+2,a:'right'});txt('AVÔ MATERNO',598,y+h+g,{s:s+2,a:'left'});return y+h+g;};
+  const titulo=(t,y)=>txt(t,540,y,{s:28,c:GOLD});
+  const kg=v=>v&&/^[\d.,]+$/.test(v)?v+' KG':U(v);
+  const A={nome:gv(r,'NOME')||gv(r,'REGISTRO'),reg:gv(r,'REGISTRO'),nasc:gv(r,'NASC'),peso:kg(gv(r,'PESO')),ce:gv(r,'CE'),iabcz:gv(r,'iABCZ'),deca:gv(r,'DECA'),pai:gv(r,'PAI'),avo:gv(r,'AVÔ MAT.')||gv(r,'AVÔ MATERNO')};
+  const C={nome:gv(r,'CRIA NOME')||gv(r,'CRIA REG'),reg:gv(r,'CRIA REG'),nasc:gv(r,'CRIA NASC'),peso:kg(gv(r,'CRIA PESO')),iabcz:gv(r,'CRIA iABCZ'),deca:gv(r,'CRIA DECA'),sexo:U(gv(r,'CRIA SEXO')),pai:gv(r,'CRIA PAI'),avo:gv(r,'CRIA AVÔ MAT.')||gv(r,'PAI')};
+  const st3=[[A.peso,'PESO'],[A.iabcz,'IABCZ'],[A.deca,'DECA']],stC=[[C.peso,'PESO'],[C.iabcz,'IABCZ'],[C.deca,'DECA'],[C.sexo,'SEXO']];
+  const pren=(y,h)=>{rr(22,y,1036,h,40);ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=2;ctx.stroke();
+    const a=y+h*.3,b=y+h*.74,cob=gv(r,'COBERTURA'),sts=U(gv(r,'STATUS')),ia=/IA|INSEM|FIV|TE\b|IATF/.test(sts);
+    const l1=[[U(gv(r,'PAI DA PRENHEZ')),'PAI DA PRENHEZ',350,520],[gv(r,'PRENHEZ iABCZ'),'IABCZ',780,200],[gv(r,'PRENHEZ DECA'),'DECA',960,140]].filter(v=>v[0]);
+    const l2=[[cob,ia||!sts?'DATA INSEMINAÇÃO':'COBERTURA'],[U(gv(r,'PREV. PARTO')),'PREV. PARTO'],[sts,'STATUS']].filter(v=>v[0]);
+    if(l1.length===1)l1[0][2]=540;l1.forEach(([v,l,X,m])=>{txt(v,X,a,{s:24,c:GOLD,max:m});txt(l,X,a+26,{s:22});});
+    const xs=l2.length===1?[540]:l2.length===2?[335,710]:[230,540,850];l2.forEach(([v,l],i)=>{txt(v,xs[i],b,{s:24,c:GOLD,max:l2.length===3?290:500});txt(l,xs[i],b+26,{s:22});});};
+  const crias=(y,o)=>{titulo('DADOS DA CRIA',y+o.t);txt(U(C.nome)||'-',540,y+o.n,{s:o.ns,max:960});
+    txt(D(C.reg),320,y+o.r,{s:o.rs,c:GOLD,max:400});txt('REGISTRO',320,y+o.r+o.rl,{s:o.ls});txt(D(C.nasc),740,y+o.r,{s:o.rs,c:GOLD,max:400});txt('NASCIMENTO',740,y+o.r+o.rl,{s:o.ls});
+    const z=stats(stC,y+o.st,o.rs,o.ls);return gene(C.pai,C.avo,z+o.gp,o.gh,o.gs);};
+  const t=L.design;let y;
+  if(t==='TOURO'||t==='MATRIZ'){
+    y=nomeReg(A.nome,A.reg,A.nasc,365,78,52);y=foto(y+42,458);
+    stats(t==='TOURO'?[[A.peso,'PESO'],[A.ce?(/^[\d.,]+$/.test(A.ce)?A.ce+' CM':U(A.ce)):'','CE'],[A.iabcz,'IABCZ'],[A.deca,'DECA']]:st3,y+105);gene(A.pai,A.avo,y+205);
+  }else if(t==='MATRIZ PRENHA'){
+    y=nomeReg(A.nome,A.reg,A.nasc,330,72,46);y=foto(y+36,440);y=stats(st3,y+76,50);y=gene(A.pai,A.avo,y+22,42,20);
+    titulo('DADOS DA PRENHEZ',y+56);pren(y+80,178);
+  }else if(t==='MATRIZ + CRIA'){
+    y=nomeReg(A.nome,A.reg,A.nasc,300,66,40);y=foto(y+24,320);y=stats(st3,y+62,44,21);y=gene(A.pai,A.avo,y+16,36,19);
+    ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(60,y+28);ctx.lineTo(1020,y+28);ctx.stroke();
+    crias(y,{t:68,n:130,ns:54,r:188,rs:38,rl:26,ls:21,st:278,gp:14,gh:36,gs:18});
+  }else{ // MATRIZ PRENHA + CRIA
+    y=nomeReg(A.nome,A.reg,A.nasc,288,58,36);y=foto(y+18,250);y=stats(st3,y+52,38,19);y=gene(A.pai,A.avo,y+12,32,17);
+    y=crias(y,{t:40,n:90,ns:42,r:136,rs:30,rl:24,ls:18,st:208,gp:10,gh:30,gs:16});
+    titulo('DADOS DA PRENHEZ',y+38);pren(y+52,140);
+  }
+  // rodapé: realização (Sesmarias), leiloeira (MB), transmissão (Canal do Boi), parceiros e, se tiver, assessoria
+  const G=[];const im=typeof imgs!=='undefined'?imgs:{};
+  if(im.sesmarias)G.push(['REALIZAÇÃO',(c,x0,y0,h)=>{const s=im.sesmarias,sh=s.naturalHeight*252/282,w=h*s.naturalWidth/sh;
+    const t2=document.createElement('canvas');t2.width=Math.ceil(w);t2.height=h;const q=t2.getContext('2d');q.drawImage(s,0,0,s.naturalWidth,sh,0,0,w,h);q.globalCompositeOperation='source-in';q.fillStyle=GOLD;q.fillRect(0,0,w,h);c.drawImage(t2,x0,y0);return w;},h=>h*im.sesmarias.naturalWidth/(im.sesmarias.naturalHeight*252/282)]);
+  if(im.mb)G.push(['LEILOEIRA',(c,x0,y0,h)=>{const w=h*im.mb.naturalWidth/im.mb.naturalHeight;c.drawImage(im.mb,x0,y0,w,h);return w;},h=>h*im.mb.naturalWidth/im.mb.naturalHeight]);
+  if(im.canal)G.push(['TRANSMISSÃO',(c,x0,y0,h)=>{const sw=im.canal.naturalWidth*.45,w=h*sw/im.canal.naturalHeight;c.drawImage(im.canal,0,0,sw,im.canal.naturalHeight,x0,y0,w,h);return w;},h=>h*im.canal.naturalWidth*.45/im.canal.naturalHeight]);
+  if(SMLG.par)G.push(['PARCEIROS',(c,x0,y0,h)=>{const hh=h*.82,w=hh*SMLG.par.naturalWidth/SMLG.par.naturalHeight;c.drawImage(SMLG.par,x0,y0+(h-hh)/2,w,hh);return w;},h=>h*.82*SMLG.par.naturalWidth/SMLG.par.naturalHeight]);
+  if(SMLG.ass)G.push(['ASSESSORIA',(c,x0,y0,h)=>{const a=SMLG.ass,w=Math.min(h*a.naturalWidth/a.naturalHeight,200),hh=w*a.naturalHeight/a.naturalWidth;c.drawImage(a,x0,y0+(h-hh)/2,w,hh);return w;},h=>Math.min(h*SMLG.ass.naturalWidth/SMLG.ass.naturalHeight,200)]);
+  const fy=1440,lh=66,gap=46,ws=G.map(g=>Math.max(g[2](lh),90));let tot=ws.reduce((a,b)=>a+b,0)+gap*(G.length-1),k2=Math.min(1,1000/tot);
+  let fx=540-tot*k2/2;
+  G.forEach((g,i)=>{const w=ws[i]*k2,h=lh*k2;txt(g[0],fx+w/2,fy-10,{s:13});const real=g[2](h);g[1](ctx,fx+(w-real)/2,fy,h);
+    if(i<G.length-1){ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(fx+w+gap*k2/2,fy-24,1.5,h+30);}fx+=w+gap*k2;});
+  ctx.restore();
+}
+
 [['dSelo','selo'],['dL1','l1'],['dL2','l2']].forEach(([id,k])=>{const i=$(id);if(!i)return;i.value=DTXT[k];i.oninput=()=>{DTXT[k]=i.value;redraw();};});
 // --- dados do lote -> campos {...} do modelo ---
 const GRP=['','','DUPLA','TRIO','QUARTETO','QUINTETO','SEXTETO'];
@@ -587,7 +706,7 @@ function rowOf(g,x,a){
   const r=g.rows[a||0]||g.rows[0],kg=v=>/^[\d.,]+$/.test(v)?v+'KG':v;
   const an=gv(r,'ANIMAL')||String((a||0)+1);
   return{LOTEINFO:/^\d+$/.test(g.lote)?g.lote.padStart(2,'0'):g.lote,'QUANTIDADE INFO':[/^\d+$/.test(r.QTD||'')?r.QTD.padStart(2,'0'):r.QTD,plural(r.SEXO||'',r.QTD)].filter(Boolean).join(' '),CATEGORIAINFO:(r.CATEGORIA||'').toUpperCase(),IDADEINFO:(r.IDADE||'').toUpperCase(),PELAGEMINFO:(r.PELAGEM||'').toUpperCase(),PESOINFO:kg(gv(r,'PESO')),'RAÇAINFO':(r['RAÇA']||'').toUpperCase(),LOCALIZAZAOINFO:x.loc!==undefined?x.loc:(r['LOCALIZAÇÃO']||''),
-    ANIMALINFO:/^\d+$/.test(an)?an.padStart(2,'0'):an,REGISTROINFO:gv(r,'REGISTRO')||gv(r,'NOME'),NOMEINFO:gv(r,'NOME'),CEINFO:gv(r,'CE'),NASCINFO:gv(r,'NASC'),IABCZINFO:gv(r,'iABCZ'),DECAINFO:gv(r,'DECA'),PAIINFO:gv(r,'PAI'),AVOINFO:gv(r,'AVÔ MAT.')||gv(r,'AVÔ MATERNO'),TAGINFO:GRP[g.rows.length]||'',_r:r};
+    ANIMALINFO:/^\d+$/.test(an)?an.padStart(2,'0'):an,REGISTROINFO:gv(r,'REGISTRO')||gv(r,'NOME'),NOMEINFO:gv(r,'NOME'),CEINFO:gv(r,'CE'),NASCINFO:gv(r,'NASC'),IABCZINFO:gv(r,'iABCZ'),DECAINFO:gv(r,'DECA'),PAIINFO:gv(r,'PAI'),AVOINFO:gv(r,'AVÔ MAT.')||gv(r,'AVÔ MATERNO'),TAGINFO:GRP[g.rows.length]||'',_n:g.rows.length,_r:r};
 }
 const rowNow=()=>rowOf(LOTES[selL],EXTRA[selL]||{},(curPage()||{}).a);
 const TNAME={CORTE:'Corte',TROPA:'Tropa',TOURO:'Touro',MATRIZ:'Matriz','MATRIZ + CRIA':'Matriz + Cria','MATRIZ PRENHA':'Matriz Prenha','MATRIZ PRENHA + CRIA':'Matriz Prenha + Cria',MISTO:'Misto'};
@@ -751,7 +870,7 @@ function renderProps(){
     $('fC').oninput=e=>{f.color=e.target.value;redraw();};
     $('fCen').onclick=()=>{f.x=(LW-f.w)/2;redraw();};
   }
-  $('mReset').onclick=()=>{const t=curPage().t;LAYS[t]=null;LAY=layFor(t);selK=null;buildOverlay();renderProps();redraw();};
+  $('mReset').onclick=()=>{const t=curPage().t;LAYS[t]=null;LAYS['S:'+t]=null;LAY=layFor(t);selK=null;buildOverlay();renderProps();redraw();};
 }
 fontsOk().then(()=>redraw());
 root.querySelector('.cctabs button[data-t="modelos"]').addEventListener('click',renderModelos);
@@ -1483,8 +1602,8 @@ window.ccTema=t=>{
     if(typeof imgs!=='undefined'&&imgs[t])lg.src=imgs[t].src;}
   else{h1.innerHTML='<a class="voltamb" href="#catalogos">← Voltar para Catálogos</a>Catálogo Corte<small>Leia a planilha, confira os modelos (Corte, Tropa, Touro e Matriz) e gere o PDF do catálogo. Tudo roda no seu navegador, nada é enviado.</small>';
     lg.src=lg.dataset.mb;}
-  if(CC_TEMA===t)return;
-  const antigo=CC_TEMA;CC_TEMA=t;Object.assign(DS,DS_TEMAS[t]);
+  if(CC_TEMA===t){smPainel();return;}
+  smPainel(t);const antigo=CC_TEMA;CC_TEMA=t;Object.assign(DS,DS_TEMAS[t]);
   if(fz){delete READY.CORTE;delete READY.TROPA;if(USA_FUNDO(GLOBAL))GLOBAL='';}else{READY.CORTE=1;READY.TROPA=1;}
   gmOpts();
   LOTES.forEach((g,n)=>{if(g.type!=='MISTO')draw(n,g,GLOBAL||g.type||'');});
