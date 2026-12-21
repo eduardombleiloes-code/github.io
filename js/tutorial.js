@@ -49,7 +49,7 @@ const TUT=[
   p:[['cat_cards','Abra o catálogo','Em <b>Catálogos</b>, clique em <b>Abrir catálogo</b> no da marca do leilão.'],
      ['cat_drop','Aba Planilha: coloque a planilha','Arraste a planilha para a área pontilhada (ou clique nela). Precisa do modelo? <b>Baixar planilha modelo</b>. A coluna <b>OBSERVAÇÃO</b> (opcional, ao lado da LOCALIZAÇÃO) não aparece no catálogo: ela vai só no Texto dos lotes, junto da localização.'],
      ['cat_modelo','Escolha o modelo dos lotes','Em <b>Modelo geral do catálogo</b> você trava todos os lotes num modelo só. Ou deixe “Escolher individualmente” e escolha o modelo de cada lote no seletor ao lado dele (Corte, Tropa, Touro, Matriz, Matriz + Cria, Matriz Prenha, Matriz Prenha + Cria).'],
-     ['cat_layout','Aba Layout: arte do leilão e capa','Envie a <b>arte do leilão</b> (16:9, a mesma da divulgação): ela vai no topo das páginas. Opcional: <b>capa</b> (1ª página), <b>contracapa</b> (última) e um fundo A4 próprio.'],
+     ['cat_layout','Aba Layout: arte do leilão e capa','Envie a <b>arte do leilão</b> (16:9, a mesma da divulgação): ela vai no topo das páginas. Opcional: <b>capa</b> (1ª página), <b>contracapa</b> (última) e um fundo A4 próprio. No <b>Catálogo Nelore Sesmarias</b> (modelo azul com o lote no círculo) tem também <b>Logo da fazenda</b> (vai no canto de cima das páginas) e <b>Logo da assessoria</b> (vai no rodapé, com o título ASSESSORIA). As duas são opcionais: sem logo o espaço fica vazio. Elas ficam salvas no navegador e saem com Remover.'],
      ['cat_fotos','Aba Fotos: arraste os vídeos','Arraste os vídeos dos lotes. O lote é reconhecido pelo número no nome do arquivo (“LOTE 01.mp4”). Com <b>Escolher sozinho a foto mais nítida</b> marcado, a foto já entra no lote.'],
      ['cat_fotos2','Troque a foto se quiser','O site mostra vários frames de cada vídeo. Clique no frame que você preferir e ele vira a foto do lote.'],
      ['cat_links','Aba Links: cole os links do YouTube','Cole a lista de links (um por linha) ou a página da playlist copiada (Ctrl+A, Ctrl+V) e clique em <b>Distribuir pelos lotes</b>. Também dá para colar lote por lote embaixo.'],
@@ -216,6 +216,9 @@ new MutationObserver(()=>{if(!$('tutorial').classList.contains('on'))para();}).o
    a entrada no topo da lista abaixo, com o mesmo v. */
 (()=>{
 const NOVIDADES=[
+ {v:'20261221d',d:'21/12',it:[
+   'Catálogo Nelore Sesmarias com modelo novo (azul, lote no círculo) para Touro, Matriz Prenha, Matriz + Cria e Matriz Prenha + Cria.',
+   'Na aba Layout do catálogo da Sesmarias: espaço opcional para a logo da fazenda (canto de cima) e da assessoria (rodapé, com o título ASSESSORIA).']},
  {v:'20261221c',d:'21/12',it:[
    'Editor de vídeo: 🎬 GC por lote. Escolha os vídeos dos lotes e o editor coloca o GC certo em cada um e exporta todos em fila, um vídeo por lote.']},
  {v:'20261221b',d:'21/12',it:[
