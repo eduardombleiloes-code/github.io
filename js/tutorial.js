@@ -9,7 +9,7 @@ const TUT=[
   p:[['site_abas','Use as abas lá em cima','<b>MB</b>, <b>Capão de Angico</b>, <b>Nelore Sesmarias</b>, <b>Nelore Aurora</b> e <b>APAE</b> têm os geradores de GC de cada marca. <b>Catálogos</b> tem os catálogos em PDF. <b>Outros</b> tem as ferramentas (editor de vídeo, editor de fotos, extrator de frames, texto dos lotes, companheiros, backup e este tutorial).'],
      ['site_cards','Escolha o que quer fazer','Dentro de cada aba aparecem cartões com uma prévia. Clique em <b>Abrir gerador</b> (ou Abrir catálogo / Abrir) para entrar.'],
      ['site_bt','Tela cheia e modo escuro','<b>Tela cheia</b> esconde a barra do navegador. <b>Dark mode</b> deixa o site escuro (fica salvo). Para voltar de qualquer página, use o link <b>← Voltar</b> no topo.']],
-  d:['Use o Backup (em Outros) para levar seus catálogos em andamento para outro computador.','No celular, as telas mais usadas (geradores de GC, catálogo, texto dos lotes e tutorial) se ajustam à tela. Arraste a barra de abas para o lado para ver todas. Os editores de vídeo e fotos funcionam melhor no computador.']}]},
+  d:['Quando sai uma versão nova, o site avisa com <b>Atualizar agora</b>, e depois mostra em <b>🆕 Novidades no site</b> o que mudou.','Use o Backup (em Outros) para levar seus catálogos em andamento para outro computador.','No celular, as telas mais usadas (geradores de GC, catálogo, texto dos lotes e tutorial) se ajustam à tela. Arraste a barra de abas para o lado para ver todas. Os editores de vídeo e fotos funcionam melhor no computador.']}]},
 {g:'GCs',it:[
  {id:'gclote',ic:'🏷️',t:'GC de lote (Corte e Tropa)',ab:'#gc-corte',
   o:'Gera a tarja (GC) de cada lote com quantidade, sexo, categoria, raça e peso (Corte) ou pelagem e idade (Tropa). Sai em PNG transparente para colocar no vídeo.',
@@ -82,7 +82,7 @@ const TUT=[
      ['ve_play','Assista e dê zoom','▶ toca a prévia. Os botões − 100% + (ou Ctrl+roda do mouse) dão zoom na tela. Arraste o divisor para aumentar a linha do tempo.'],
      ['ve_cart','Abertura e encerramento (opcional)','<b>🎬 Abertura e encerramento</b> põe uma tela com o logo (MB, Capão, Sesmarias, Aurora ou APAE) no começo e/ou no fim do vídeo, com fade. Vem tudo desmarcado: marque o que quer, escolha o fundo, um texto se quiser (ex.: nome do leilão) e a duração, e clique em <b>Aplicar</b>. Ctrl+Z desfaz; <b>Tirar do vídeo</b> remove.'],
      ['ve_exp','Exporte','Clique em <b>Exportar</b>, escolha o destino (Formato do projeto, Reels/Stories, Feed, WhatsApp, Status, YouTube) e a qualidade. Pode voltar com a seta que a exportação continua em segundo plano; no fim aparecem os botões para baixar e compartilhar. Enquanto exporta, mostra o <b>tempo restante</b>. Em <b>Marca d’água</b> escolha o logo (MB, Capão, Sesmarias, Aurora, APAE ou uma imagem sua), o canto, o tamanho e a opacidade: ele aparece na prévia e no vídeo exportado.']],
-  d:['<b>Salvar projeto</b> guarda tudo num arquivo .mbvideo para continuar depois.','O editor salva sozinho enquanto você edita. Se a aba fechar ou o computador desligar, ao abrir de novo aparece <b>Recuperar</b> com o vídeo que estava em edição.','Se tentar fechar a aba com trabalho não exportado, o navegador pergunta antes.','Atalhos: espaço toca/pausa, Ctrl+Z desfaz, Delete apaga, Ctrl+D duplica, Ctrl+A seleciona tudo.']},
+  d:['<b>📷</b> (tecla <b>F</b>), ao lado da tesoura, baixa a foto do quadro onde está o cursor, com GC, texto e filtros, no tamanho do vídeo.','<b>Salvar projeto</b> guarda tudo num arquivo .mbvideo para continuar depois.','O editor salva sozinho enquanto você edita. Se a aba fechar ou o computador desligar, ao abrir de novo aparece <b>Recuperar</b> com o vídeo que estava em edição.','Se tentar fechar a aba com trabalho não exportado, o navegador pergunta antes.','Atalhos: espaço toca/pausa, Ctrl+Z desfaz, Delete apaga, Ctrl+D duplica, Ctrl+A seleciona tudo.']},
  {id:'feditor',ic:'🖼️',t:'Editor de fotos',ab:'#feditor',
   o:'Ajusta cores, aplica filtros, corta e endireita, muda o tamanho, coloca texto, marca d’água e moldura, e faz colagens com várias fotos.',
   s:['Fotos JPG, PNG e WEBP'],
@@ -121,7 +121,7 @@ const TUT=[
   p:[['bk','Baixar e restaurar','<b>Baixar backup</b> gera o arquivo .mbbackup. No outro computador, <b>Restaurar backup</b> e escolha o arquivo; a página recarrega com tudo de volta.']]},
  {id:'atalhos',ic:'⌨️',t:'Atalhos e dicas',ab:'',
   o:'Atalhos que funcionam no site.',s:['Geral'],p:[],
-  tb:[['Ctrl + V','Cola linhas do Excel nos geradores e imagens no editor de fotos'],['Espaço','Toca/pausa no editor de vídeo'],['Ctrl + Z / Ctrl + Y','Desfaz / refaz nos editores'],['Ctrl + S','Baixa a foto (editor de fotos)'],['Ctrl + Shift + S','Baixa todas as fotos num .zip (editor de fotos)'],['← / →','Foto anterior / próxima no editor de fotos'],['Delete','Apaga o item selecionado no editor de vídeo'],['Ctrl + D','Duplica o item no editor de vídeo'],['Ctrl + A','Seleciona tudo na linha do tempo'],['Ctrl + roda do mouse','Zoom na prévia do editor de vídeo'],['Setas do teclado','Movem o GC (Colocar GC no vídeo) e navegam na Dex dos companheiros'],['Esc','Fecha janelas e limpa a seleção']]}]}];
+  tb:[['Ctrl + V','Cola linhas do Excel nos geradores e imagens no editor de fotos'],['Espaço','Toca/pausa no editor de vídeo'],['F','Baixa a foto do quadro no editor de vídeo'],['Ctrl + Z / Ctrl + Y','Desfaz / refaz nos editores'],['Ctrl + S','Baixa a foto (editor de fotos)'],['Ctrl + Shift + S','Baixa todas as fotos num .zip (editor de fotos)'],['← / →','Foto anterior / próxima no editor de fotos'],['Delete','Apaga o item selecionado no editor de vídeo'],['Ctrl + D','Duplica o item no editor de vídeo'],['Ctrl + A','Seleciona tudo na linha do tempo'],['Ctrl + roda do mouse','Zoom na prévia do editor de vídeo'],['Setas do teclado','Movem o GC (Colocar GC no vídeo) e navegam na Dex dos companheiros'],['Esc','Fecha janelas e limpa a seleção']]}]}];
 const css=document.createElement('style');css.textContent=`
 #tutorial .tutwrap{max-width:1240px;margin:0 auto;padding:22px 18px 120px;display:grid;grid-template-columns:280px 1fr;gap:22px;align-items:start}
 #tutorial .tside{position:sticky;top:12px;background:var(--card,#fff);border:1px solid #e6dccb;border-radius:14px;padding:12px;max-height:calc(100vh - 40px);overflow:auto}
@@ -210,3 +210,38 @@ monta('');abre('inicio');
 new MutationObserver(()=>{if(!$('tutorial').classList.contains('on'))para();}).observe($('tutorial'),{attributes:true,attributeFilter:['class']});
 })();
 
+
+/* ===== Novidades: aviso de versão nova e resumo do que mudou =====
+   Ao publicar uma mudança, troque o ?v= no index.html (e window.MBV) e acrescente
+   a entrada no topo da lista abaixo, com o mesmo v. */
+(()=>{
+const NOVIDADES=[
+ {v:'20261221b',d:'21/12',it:[
+   'Editor de vídeo: botão 📷 (ou tecla F) baixa a foto do quadro onde está o cursor, com GC e texto, no tamanho do vídeo.',
+   'Editor de fotos: em Tamanho, escolha o tamanho máximo do arquivo (ex.: até 1 MB para WhatsApp).',
+   'O site agora avisa quando sai uma versão nova e mostra aqui o que mudou.']},
+];
+const $=id=>document.getElementById(id),V=window.MBV||'';
+const css=document.createElement('style');css.textContent=`
+.novid{position:fixed;right:18px;bottom:18px;z-index:9998;width:min(380px,calc(100% - 36px));background:var(--panel);color:var(--txt);border:2px solid var(--gold);border-radius:14px;box-shadow:0 10px 34px rgba(0,0,0,.3);padding:14px 16px;font-size:14px}
+.novid h4{margin:0 0 6px;font-size:15px}.novid ul{margin:0 0 10px;padding-left:18px;max-height:40vh;overflow:auto}.novid li{margin:4px 0}.novid small{color:var(--mut)}
+.novid .bt{display:flex;gap:8px;justify-content:flex-end}.novid button{border:1px solid var(--line);background:var(--sub);color:var(--txt);border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit}
+.novid button.go{background:var(--brown);border-color:var(--brown);color:#fff;font-weight:700}`;document.head.appendChild(css);
+function caixa(html,botoes){const old=document.querySelector('.novid');if(old)old.remove();const b=document.createElement('div');b.className='novid';b.innerHTML=html+'<div class="bt"></div>';
+  botoes.forEach(([t,go,fn])=>{const x=document.createElement('button');x.textContent=t;if(go)x.className='go';x.onclick=()=>{b.remove();fn&&fn();};b.querySelector('.bt').appendChild(x);});document.body.appendChild(b);return b;}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// 1) mostra o que mudou desde a última versão que esta pessoa viu
+let visto=null;try{visto=localStorage.getItem('mb_novidades');}catch(e){}
+const novas=visto?NOVIDADES.filter(n=>n.v>visto):NOVIDADES.slice(0,1);
+const marca=()=>{try{localStorage.setItem('mb_novidades',(NOVIDADES[0]||{}).v||V);}catch(e){}};
+if(novas.length)setTimeout(()=>caixa(`<h4>🆕 Novidades no site</h4>${novas.map(n=>`<small>${esc(n.d)}</small><ul>${n.it.map(i=>`<li>${esc(i)}</li>`).join('')}</ul>`).join('')}`,
+  [['Ver o tutorial',false,()=>{marca();if(window.abrirAba)abrirAba('tutorial');}],['Entendi',true,marca]]),1500);
+// 2) enquanto o site está aberto, confere se saiu versão nova
+let avisou=false;
+async function confere(){if(avisou||!V||document.hidden)return;
+  try{const t=await (await fetch('index.html?_='+Date.now(),{cache:'no-store'})).text();const m=t.match(/window\.MBV='([^']+)'/);
+    if(m&&m[1]!==V){avisou=true;caixa('<h4>🔄 Saiu uma versão nova do site</h4><p style="margin:0 0 10px">Atualize a página para usar. O que estiver nos editores de foto e vídeo pode ser recuperado depois.</p>',[['Depois',false],['Atualizar agora',true,()=>location.reload()]]);}}
+  catch(e){}}
+setInterval(confere,10*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)confere();});
+window.mbConfereVersao=confere;
+})();
