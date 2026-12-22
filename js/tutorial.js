@@ -88,12 +88,12 @@ const TUT=[
   s:['Fotos JPG, PNG e WEBP'],
   p:[['fe_abrir','Abra as fotos','<b>+ Abrir fotos</b>, arraste para a janela ou cole uma imagem copiada com Ctrl+V.'],
      ['fe_lista','Escolha a foto','As fotos ficam na lista da esquerda; clique numa para editar. <b>Usar estes ajustes em todas</b> copia a edição para as outras.'],
-     ['fe_abas','Use as ferramentas da direita','<b>Ajustes</b> (luz, cor, nitidez, com número exato em cada um), <b>Filtros</b>, <b>Cortar e girar</b> (formatos prontos, inclinar o corte, mexer no quadrado ou na imagem), <b>Tamanho</b>, <b>Texto</b>, <b>Marca d’água</b> (arraste na foto) e <b>Moldura</b>.'],
+     ['fe_abas','Use as ferramentas da direita','<b>Ajustes</b> (luz, cor, nitidez, com número exato em cada um), <b>Filtros</b>, <b>Cortar e girar</b> (formatos prontos, inclinar o corte, mexer no quadrado ou na imagem, 📐 Endireitar sozinho), <b>Tamanho</b>, <b>Texto</b>, <b>Marca d’água</b> (arraste na foto) e <b>Moldura</b>.'],
      ['fe_modo','Editar foto ou Colagem','Troque entre editar uma foto e montar uma colagem.'],
      ['fe_colagem','Monte a colagem','Escolha um dos 13 modelos, clique num quadro para escolher a foto, use a roda do mouse para dar zoom só naquele quadro e arraste para posicionar.'],
      ['fe_ren','Renomeie as fotos de uma vez','<b>✎ Renomear fotos</b> abre a lista de fotos. Escreva o modelo (ex.: <b>LOTE {n}</b>), escolha o número inicial e clique em <b>Aplicar a todas</b>: viram LOTE 01, LOTE 02… Dá para corrigir cada nome e escolher se vai “ - EDITADA” no fim. <b>Salvar nomes</b> e pronto.'],
      ['fe_baixar','Baixe','Escolha o formato (JPG, PNG, WEBP) e clique em <b>Baixar</b> (Ctrl+S). <b>Baixar todas (.zip)</b> (Ctrl+Shift+S) baixa todas as fotos editadas de uma vez, com os nomes que você deu. Para mandar no WhatsApp ou por e-mail, em <b>Tamanho</b> escolha o <b>Tamanho máximo do arquivo</b> (ex.: até 1 MB): o editor deixa cada foto leve o suficiente para caber.']],
-  d:['<b>Antes</b> mostra a foto sem edição enquanto segura; Ctrl+Z desfaz.','Setas ← → (ou Page Up / Page Down) passam para a foto anterior ou a próxima.','O editor salva sozinho. Se a aba fechar, ao abrir de novo aparece <b>Recuperar</b> com as fotos que estavam em edição.','Se tentar fechar a aba com fotos não baixadas, o navegador pergunta antes.']},
+  d:['<b>📐 Endireitar sozinho</b>, em Cortar e girar: acha as linhas da foto (horizonte, cerca, mesa, parede) e deixa a foto reta, sem cantos vazios. Depois você ainda pode arrastar a foto, dar zoom e girar em <b>Inclinar o corte</b>. Se sobrar canto vazio, clique em <b>⛶ Tirar cantos vazios</b>. Em foto sem linhas retas (só grama, por exemplo), ele avisa e você ajusta à mão.','<b>Antes</b> mostra a foto sem edição enquanto segura; Ctrl+Z desfaz.','Setas ← → (ou Page Up / Page Down) passam para a foto anterior ou a próxima.','O editor salva sozinho. Se a aba fechar, ao abrir de novo aparece <b>Recuperar</b> com as fotos que estavam em edição.','Se tentar fechar a aba com fotos não baixadas, o navegador pergunta antes.']},
  {id:'textos',ic:'📝',t:'Texto dos lotes (YouTube e WhatsApp)',ab:'#textos',
   o:'Monta o texto de cada lote pronto para o título do YouTube, a descrição do vídeo e o WhatsApp, com o nome do leilão em cima e a localização 📍 embaixo. Ele lê todas as colunas da planilha por conta própria: não depende do modelo escolhido no catálogo.',
   s:['Catálogo interativo aberto','Projeto do catálogo (.json)','Planilha do leilão','Geradores de GC preenchidos'],
@@ -216,6 +216,8 @@ new MutationObserver(()=>{if(!$('tutorial').classList.contains('on'))para();}).o
    a entrada no topo da lista abaixo, com o mesmo v. */
 (()=>{
 const NOVIDADES=[
+ {v:'20261222b',d:'22/12',it:[
+   'Editor de fotos: 📐 Endireitar sozinho (em Cortar e girar) deixa reta a foto torta. Depois ainda dá para arrastar, dar zoom e girar livremente.']},
  {v:'20261222a',d:'22/12',it:[
    'Editor de vídeo: ⏸ Congelar quadro (tecla C). Divide o vídeo no cursor e coloca uma imagem parada daquele quadro por 3 s.']},
  {v:'20261221d',d:'21/12',it:[
