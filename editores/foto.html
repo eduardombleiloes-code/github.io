@@ -343,7 +343,8 @@ function painel(){rail();const P=$('prop'),f=cur();
     <div class="row" style="margin:10px 0 4px"><button id="cmQ" class="${S.cropImg?'':'on'}">▢ Mexer no quadrado</button><button id="cmI" class="${S.cropImg?'on':''}">🖼 Mexer na imagem</button></div>
     ${sl('cZoom','Zoom',Math.round(zoomCorteAtual(f)*100),100,1000,1,'%')}
     <p class="dica">${S.cropImg?'O quadro fica parado: arraste a foto para escolher o que aparece e use a rodinha do mouse (ou o Zoom) para aproximar ou afastar. Ao sair desta aba, o corte é aplicado.':'A foto fica parada: arraste para mover a área do corte, puxe os cantos para mudar o tamanho e use a rodinha do mouse (ou o Zoom) para aproximar. Ao sair desta aba, o corte é aplicado.'}</p><div class="row"><button id="cTira">Tirar o corte</button></div></div>
-    <div class="box"><h3>GIRAR E ESPELHAR</h3><div class="grade"><button id="gE">⟲ 90° esq.</button><button id="gD">⟳ 90° dir.</button><button id="g180">↻ 180°</button><button id="fH">⇋ Espelhar</button><button id="fV">⇵ Virar</button></div>${sl('gAng','Inclinar o corte',st.ang,-45,45,.5,'°')}<p class="dica">Gira só o quadro do corte, sem dar zoom na foto. Partes do quadro fora da foto ficam vazias (brancas no JPG, transparentes no PNG).</p></div>`;}
+    <div class="box"><h3>GIRAR E ESPELHAR</h3><div class="grade"><button id="gE">⟲ 90° esq.</button><button id="gD">⟳ 90° dir.</button><button id="g180">↻ 180°</button><button id="fH">⇋ Espelhar</button><button id="fV">⇵ Virar</button></div><div class="row" style="margin:10px 0 4px"><button id="gAuto" class="go">📐 Endireitar sozinho</button></div><p class="dica">Acha as linhas da foto (horizonte, cerca, mesa, parede) e deixa reta. Depois dá para arrastar, dar zoom e girar livremente.</p>
+    ${sl('gAng','Inclinar o corte',st.ang,-45,45,.1,'°')}<div class="row"><button id="gCheio" title="Diminui o quadro do corte só o necessário para caber na foto">⛶ Tirar cantos vazios</button></div><p class="dica">Gira só o quadro do corte, sem dar zoom na foto. Partes do quadro fora da foto ficam vazias (brancas no JPG, transparentes no PNG).</p></div>`;}
   else if(a==='tamanho'){const[w,h0]=tamFinal(f);h=`<div class="box"><h3>TAMANHO DA FOTO</h3><label class="chk"><input type="checkbox" id="rOn" ${st.rs.on?'checked':''}> Mudar o tamanho</label>
     <div class="row"><label>Largura (px)<input type="number" id="rW" min="16" max="12000" value="${st.rs.on?st.rs.w:w}"></label><label>Altura (px)<input type="number" id="rH" min="16" max="12000" value="${st.rs.on?st.rs.h:h0}"></label></div>
     <label class="chk"><input type="checkbox" id="rTrava" checked> Manter a proporção</label>
@@ -379,7 +380,9 @@ function ligacoes(f,P){const st=f.st;
     P.querySelectorAll('#fGr canvas').forEach(c=>{const x=c.getContext('2d'),F=FILTROS[c.dataset.k];x.filter=F[1]||'none';const s=Math.max(90/base.width,64/base.height);x.drawImage(base,(90-base.width*s)/2,(64-base.height*s)/2,base.width*s,base.height*s);});}
   if($('cAsp')){P.querySelectorAll('#cAsp button').forEach(b=>b.onclick=()=>aplicaProporcao(f,b.dataset.k));$('cTira').onclick=()=>{hist();st.crop=null;f.cropAsp='livre';tudo();};$('cmQ').onclick=()=>{S.cropImg=false;tudo();};$('cmI').onclick=()=>{S.cropImg=true;tudo();};$('cZoom').onpointerdown=()=>hist();$('cZoom').oninput=e=>zoomCorte(f,+e.target.value/100);ligaNum('cZoom',v=>zoomCorte(f,v/100));
     const gira=d=>()=>{hist();const c=st.crop;st.rot=(st.rot+d+360)%360;if(c&&d%180){st.crop=d===90?{x:1-c.y-c.h,y:c.x,w:c.h,h:c.w}:{x:c.y,y:1-c.x-c.w,w:c.h,h:c.w};}else if(c&&d===180)st.crop={x:1-c.x-c.w,y:1-c.y-c.h,w:c.w,h:c.h};tudo();};
-    $('gE').onclick=gira(-90);$('gD').onclick=gira(90);$('g180').onclick=gira(180);$('fH').onclick=()=>{hist();st.fh=!st.fh;tudo();};$('fV').onclick=()=>{hist();st.fv=!st.fv;tudo();};liga('gAng',v=>st.ang=v,'°');}
+    $('gE').onclick=gira(-90);$('gD').onclick=gira(90);$('g180').onclick=gira(180);// com a foto inclinada, espelhar também espelha a inclinação e o corte (senão a foto endireitada volta a ficar torta)
+    const espelha=(k,e,t)=>()=>{hist();st[k]=!st[k];if(st.ang){st.ang=-st.ang;if(st.crop)st.crop[e]=1-st.crop[e]-st.crop[t];}tudo();};
+    $('fH').onclick=espelha('fh','x','w');$('fV').onclick=espelha('fv','y','h');$('gAuto').onclick=()=>endireita(f);$('gCheio').onclick=()=>{hist();encaixaCorte(f);tudo();};liga('gAng',v=>st.ang=v,'°');}
   if($('rOn')){const[w0,h0]=(()=>{const s2={...st,rs:{on:false}};return tamFinal({...f,st:s2});})(),r=h0/w0;
     $('rOn').onchange=e=>{hist();st.rs.on=e.target.checked;if(st.rs.on&&!st.rs.w){st.rs.w=w0;st.rs.h=h0;}tudo();};
     $('rW').oninput=e=>{st.rs.on=true;$('rOn').checked=true;st.rs.w=clamp(+e.target.value||1,1,12000);if($('rTrava').checked){st.rs.h=Math.round(st.rs.w*r);$('rH').value=st.rs.h;}info();clearTimeout(liga.t);liga.t=setTimeout(render,250);};
@@ -412,6 +415,39 @@ function sugerePNG(){if($('oFmt').value==='image/jpeg'){$('oFmt').value='image/p
 function autoMelhora(f){const c=processa({...f,st:{...PADRAO(),rot:f.st.rot,fh:f.st.fh,fv:f.st.fv,ang:f.st.ang,crop:f.st.crop}},300,false,true),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,hs=new Uint32Array(256);let n=0,sum=0;
   for(let i=0;i<d.length;i+=4){const l=(d[i]*.3+d[i+1]*.59+d[i+2]*.11)|0;hs[l]++;n++;sum+=l;}let a=0,lo=0,hi=255;for(let i=0;i<256;i++){a+=hs[i];if(a>n*.01){lo=i;break;}}a=0;for(let i=255;i>=0;i--){a+=hs[i];if(a>n*.01){hi=i;break;}}
   const med=sum/n,ct=clamp(255/Math.max(40,hi-lo),1,1.6);Object.assign(f.st,{ct:Math.round(ct*100),br:Math.round(clamp(128/Math.max(40,med),.8,1.35)*100),sa:115,nt:20,ex:0});}
+/* ---- endireitar sozinho ---- */
+// acha o quanto a foto está torta pelas linhas retas quase deitadas (horizonte, cerca, mesa) ou quase em pé (poste, parede).
+// devolve {ang,ok}: ang em graus (positivo = foto caída para a direita); ok=false se não há linhas confiáveis
+function achaTorto(c){
+  const W=c.width,H=c.height,d=c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,W,H).data,g=new Float32Array(W*H),b=new Float32Array(W*H);
+  for(let i=0;i<g.length;i++)g[i]=d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11;
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x;b[i]=(g[i]*4+(g[i-1]+g[i+1]+g[i-W]+g[i+W])*2+g[i-W-1]+g[i-W+1]+g[i+W-1]+g[i+W+1])/16;}
+  const LIM=20,PAS=.25,N=2*LIM/PAS+1,FOLGA=3,D=Math.ceil(Math.hypot(W,H)),co=[],si=[];
+  for(let k=0;k<N;k++){const a=(k*PAS-LIM)*Math.PI/180;co.push(Math.cos(a));si.push(Math.sin(a));}
+  // bordas: só o pico de cada contorno conta, para textura (grama, pelo) pesar pouco
+  const gx=new Float32Array(W*H),gy=new Float32Array(W*H),m=new Float32Array(W*H),hs=new Uint32Array(1500);let n=0;
+  for(let y=2;y<H-2;y++)for(let x=2;x<W-2;x++){const i=y*W+x,a=b[i-W+1]+2*b[i+1]+b[i+W+1]-b[i-W-1]-2*b[i-1]-b[i+W-1],e=b[i+W-1]+2*b[i+W]+b[i+W+1]-b[i-W-1]-2*b[i-W]-b[i-W+1];gx[i]=a;gy[i]=e;m[i]=Math.hypot(a,e);hs[Math.min(1499,m[i]|0)]++;n++;}
+  let q=0,min=1499;while(min>0&&q<n*.15)q+=hs[min--];min=Math.max(24,min);
+  const acc=[new Uint16Array(N*2*D),new Uint16Array(N*2*D)]; // 0: deitadas, 1: em pé
+  for(let y=3;y<H-3;y++)for(let x=3;x<W-3;x++){const i=y*W+x;if(m[i]<min)continue;const h=Math.abs(gy[i])>Math.abs(gx[i]),p=h?W:1;if(m[i]<m[i-p]||m[i]<=m[i+p])continue;
+    const t=(h?Math.atan(-gx[i]/gy[i]):Math.atan(gy[i]/gx[i]))*180/Math.PI;if(Math.abs(t)>LIM+FOLGA)continue;
+    const k0=Math.max(0,Math.ceil((t-FOLGA+LIM)/PAS)),k1=Math.min(N-1,Math.floor((t+FOLGA+LIM)/PAS)),A=acc[h?0:1];
+    for(let k=k0;k<=k1;k++)A[k*2*D+Math.round(h?y*co[k]-x*si[k]:x*co[k]+y*si[k])+D/2|0]++;}
+  // nota de cada ângulo: soma das linhas compridas (as curtas não entram)
+  const nota=acc.map((A,f)=>{const L=f?H:W,cur=L*.14,o=new Float32Array(N);for(let k=0;k<N;k++){let s=0;for(let r=k*2*D+1;r<(k+1)*2*D-1;r++){const v=A[r]+.5*(A[r-1]+A[r+1]);if(v>cur&&A[r]>=A[r-1]&&A[r]>A[r+1])s+=((v-cur)/L)**2;}o[k]=s;}return o;});
+  const tot=new Float32Array(N);for(let k=0;k<N;k++)for(let j=-3;j<=3;j++){const u=k+j;if(u>=0&&u<N)tot[k]+=(nota[0][u]+nota[1][u])*(1-Math.abs(j)/4)*Math.exp(-(((k*PAS-LIM)/14)**2));}
+  let p=0,soma=0;for(let k=0;k<N;k++){soma+=tot[k];if(tot[k]>tot[p])p=k;}
+  let sw=0,sa=0;for(let u=Math.max(0,p-3);u<=Math.min(N-1,p+3);u++){sw+=tot[u];sa+=tot[u]*u;}
+  const ang=sw?Math.round(((sa/sw)*PAS-LIM)*10)/10:0;let fora=0;for(let k=0;k<N;k++)if(Math.abs(k-p)>10&&tot[k]>fora)fora=tot[k];
+  // inclinação grande só vale com linhas bem fortes
+  return{ang,ok:tot[p]>(Math.abs(ang)>7?.1:.012)&&fora<tot[p]*.6&&Math.abs(ang)<LIM-1};}
+// deixa o quadro do corte inteiro dentro da foto (sem cantos vazios), mexendo o mínimo no tamanho e no lugar
+function encaixaCorte(f){const st=f.st,G=giro(st,f.img),c=st.crop||{x:0,y:0,w:1,h:1},a=Math.abs(st.ang)*Math.PI/180,w=c.w*G.W,h=c.h*G.H,ex=w*Math.cos(a)+h*Math.sin(a),ey=w*Math.sin(a)+h*Math.cos(a),s=Math.min(1,G.W/ex,G.H/ey),mx=ex*s/2/G.W,my=ey*s/2/G.H;
+  const cx=clamp(c.x+c.w/2,Math.min(.5,mx),Math.max(.5,1-mx)),cy=clamp(c.y+c.h/2,Math.min(.5,my),Math.max(.5,1-my));st.crop={x:cx-c.w*s/2,y:cy-c.h*s/2,w:c.w*s,h:c.h*s};}
+function endireita(f){const t=achaTorto(processa({...f,st:{...PADRAO(),rot:f.st.rot,fh:f.st.fh,fv:f.st.fv}},700,true,true));
+  if(!t.ok){msg('Não achei linhas retas nesta foto para me guiar. Use o controle Inclinar o corte.');return;}
+  const reta=Math.abs(t.ang)<.3,ang=reta?0:t.ang;if(ang===f.st.ang){msg(reta?'Esta foto já está reta.':'Esta foto já foi endireitada.');return;}
+  hist();f.st.ang=ang;encaixaCorte(f);S.cropImg=true;tudo();msg(reta?'Esta foto já estava reta: tirei a inclinação.':`Endireitei ${fmtN(Math.abs(ang),.1)}°. Você ainda pode arrastar, dar zoom e girar à vontade.`);}
 /* ---- colagem ---- */
 function painelCol(P){const c=S.col;
   P.innerHTML=`<div class="box"><h3>MODELO</h3><div class="lays" id="cLay">${Object.keys(LAYS).map(k=>`<button data-k="${k}" class="${c.lay===k?'on':''}" title="${LAYS[k].length} fotos"><svg viewBox="0 0 40 40">${LAYS[k].map(q=>`<rect x="${q[0]*36+2.5}" y="${q[1]*36+2.5}" width="${q[2]*36-1}" height="${q[3]*36-1}" rx="1.5" fill="currentColor" opacity=".55"/>`).join('')}</svg></button>`).join('')}</div></div>
