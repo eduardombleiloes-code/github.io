@@ -207,6 +207,10 @@ button.big{padding:12px;font-size:15px;font-weight:800}
 .tr.on{background:var(--gold);color:#2a160b}
 .ins{position:absolute;top:24px;width:3px;height:94px;background:var(--gold);z-index:80;pointer-events:none}
 .ph{position:absolute;top:0;bottom:0;width:2px;background:#ff5a36;z-index:90;pointer-events:none}
+.mk{position:absolute;top:0;bottom:0;width:0;border-left:1.5px dashed #2f8fe0;z-index:85;pointer-events:none}
+.mk button{position:absolute;top:0;left:-9px;width:18px;height:18px;padding:0;border:0;border-radius:4px 4px 9px 9px;background:#2f8fe0;color:#fff;font-size:10.5px;font-weight:700;line-height:18px;text-align:center;pointer-events:auto}.mk button:hover{background:#1c6fb8}
+.qc{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--mut)}.qc:empty{display:none}
+.qc .av{background:rgba(217,178,95,.14);border:1px solid var(--gold);border-radius:8px;padding:8px 10px;color:var(--tx);display:flex;gap:8px;align-items:center}.qc .av span{flex:1;line-height:1.4;word-break:break-word}.qc .av button{padding:4px 10px;font-size:12px}
 .ph::before{content:"";position:absolute;top:0;left:-5px;border:6px solid transparent;border-top-color:#ff5a36}
 @media(max-width:980px){body.semprop{grid-template-columns:200px 1fr 64px}body{grid-template-columns:200px 1fr 64px;grid-template-areas:"aviso aviso aviso" "lib mid rail" "prop prop prop" "tl tl tl";grid-template-rows:auto 1fr auto auto;overflow:auto}html,body{overflow:auto}.prop{flex-direction:row;flex-wrap:wrap}.prop .box{flex:1 1 260px}}
 </style>
@@ -235,8 +239,8 @@ button.big{padding:12px;font-size:15px;font-weight:800}
 <aside class="prop" id="pBody"></aside>
 <nav class="rail" id="rail"></nav>
 <div class="tl"><div class="tlres" id="tlres" title="Arraste para aumentar ou diminuir a linha do tempo (dois cliques volta ao normal)"></div>
-  <div class="tlh"><button class="ic" id="bSplit" title="Dividir no cursor (S)">✂</button><button class="ic" id="bDel" title="Remover trecho (Delete)">🗑</button><button class="ic" id="bFoto" title="Baixar a foto deste quadro, do jeito que aparece na prévia, no tamanho do vídeo (F)">📷</button><button class="ic" id="bCong" title="Congelar quadro: para a imagem do vídeo neste ponto por alguns segundos (C)">⏸</button><span id="tinfo"></span><span class="sp"></span>🔍<input type="range" id="zoom" min="8" max="240" value="60"></div>
-  <div class="scroll" id="scroll"><div class="track" id="track"><div class="ruler" id="ruler"></div><div class="rows" id="rows"></div><div class="ph" id="ph"></div></div></div>
+  <div class="tlh"><button class="ic" id="bSplit" title="Dividir no cursor (S)">✂</button><button class="ic" id="bDel" title="Remover trecho (Delete)">🗑</button><button class="ic" id="bFoto" title="Baixar a foto deste quadro, do jeito que aparece na prévia, no tamanho do vídeo (F)">📷</button><button class="ic" id="bCong" title="Congelar quadro: para a imagem do vídeo neste ponto por alguns segundos (C)">⏸</button><button class="ic" id="bMk" title="Marcar este ponto, mesmo com o vídeo tocando (M). Em cima de uma marca, tira a marca">🚩</button><button class="ic" id="bMkA" title="Ir para a marca anterior (tecla ,)" disabled>⇤</button><button class="ic" id="bMkP" title="Ir para a próxima marca (tecla .)" disabled>⇥</button><span id="tinfo"></span><span class="sp"></span>🔍<input type="range" id="zoom" min="8" max="240" value="60"></div>
+  <div class="scroll" id="scroll"><div class="track" id="track"><div class="ruler" id="ruler"></div><div class="rows" id="rows"></div><div id="mks"></div><div class="ph" id="ph"></div></div></div>
 </div>
 <div class="ctx" id="ctx" hidden></div>
 <div class="gcm" id="prj" hidden><div class="lgb"><div class="gch"><b>📂 Abrir projeto</b><span></span><button id="prjX" class="ic">✕</button></div>
@@ -249,6 +253,7 @@ button.big{padding:12px;font-size:15px;font-weight:800}
 <div class="gcm" id="ltm" hidden><div class="lgb" style="width:min(820px,100%);max-height:100%"><div class="gch"><b>🎬 GC por lote</b><span>Escolha os vídeos dos lotes: cada um ganha o GC do mesmo número e sai um vídeo por lote.</span><button id="ltX" class="ic">✕</button></div>
   <div style="padding:12px 16px;display:flex;flex-direction:column;gap:10px;overflow:auto;min-height:0">
     <div class="row" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label style="flex:1;min-width:220px">Gerador de GC<select id="ltG" style="width:100%"></select></label><button id="ltEsc" class="go">+ Escolher vídeos dos lotes</button><input type="file" id="ltIn" accept="video/*" multiple hidden></div>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="ltEq"> Volume igual entre os vídeos (todos os lotes saem com o som na mesma altura)</label>
     <div id="ltL" style="display:flex;flex-direction:column;gap:6px"></div>
     <p class="dica" style="margin:0;color:var(--mut);font-size:12px">O número do lote vem do nome do arquivo (ex.: “LOTE 05.mp4”, “lote_5 garrotes.mp4”). Confira e troque o GC na lista se precisar. A exportação usa o formato, a qualidade, o destino, a abertura/encerramento e a marca d’água escolhidos em <b>Exportar</b>. Cada vídeo é baixado ao terminar. O que está na linha do tempo agora não é mexido.</p>
   </div>
@@ -276,6 +281,8 @@ button.big{padding:12px;font-size:15px;font-weight:800}
           <label>Opacidade (%)<input type="number" id="oWmOp" min="10" max="100" step="5" value="80"></label>
         </div>
         <div class="sub" id="oInfo" style="margin-top:6px"></div>
+        <label class="chk"><input type="checkbox" id="oQc" checked> Avisar se tiver vídeo escuro ou tremido</label>
+        <div class="qc" id="qcBox"></div>
         <button id="bExp2" class="go big">⤓ Exportar MP4</button>
         <div class="ex-ult" id="exUlt" hidden></div>
       </section>
@@ -354,7 +361,7 @@ document.addEventListener('dragstart',e=>{if(e.target.closest&&e.target.closest(
    S.main: trilha principal (um trecho depois do outro, com transições)
    S.ov:   camadas por cima (S.ov[0] é a mais de cima); cada item tem início livre
    item:   {f (mídia), in, out, start, tr (só principal), vol, mudo, x, y, s, o, el} */
-const S={main:[],ov:[],mus:[],media:[],sel:null,trSel:null,t:0,playing:false,zoom:60,total:0,hist:[],fut:[],exp:null,fmt:'16:9'};
+const S={main:[],ov:[],mus:[],media:[],sel:null,trSel:null,t:0,playing:false,zoom:60,total:0,hist:[],fut:[],exp:null,fmt:'16:9',mk:[],eq:false};
 let uid=0;
 const vel=c=>c.f.tipo==='img'||c.f.tipo==='audio'?1:(c.sp||1);
 const len=c=>Math.max(.1,(c.out-c.in)/vel(c));
@@ -390,7 +397,7 @@ function brilho(c,T){
 }
 function global(T){let g=1;const F=.8;if(P.fi()&&T<F)g=Math.min(g,T/F);if(P.fo()&&T>P.total-F)g=Math.min(g,(P.total-T)/F);return Math.max(0,g);}
 function ganho(c,T){
-  const base=(c.mudo?0:c.vol)*global(T)*fadeItem(c,T,Math.max(c.fi||0,c.afi||0),Math.max(c.fo||0,c.afo||0));
+  const base=(c.mudo?0:c.vol)*(P.eq&&c.f.tipo==='video'?c.f.eqG||1:1)*global(T)*fadeItem(c,T,Math.max(c.fi||0,c.afi||0),Math.max(c.fo||0,c.afo||0));
   if(!ehMain(c))return base;
   const l=T-c.start,L=len(c),p=prevOf(c);let g=brilho(c,T);
   if(p&&p.ovl>0&&l<p.ovl)g=Math.min(g,l/p.ovl);
@@ -402,7 +409,7 @@ S.fit=()=>$('oFit').value;S.fi=()=>$('oFi').checked;S.fo=()=>$('oFo').checked;P=
 function congela(){
   const cp=it=>{const n=Object.assign({},it);n.tr={...it.tr};return n;};
   const E={main:S.main.map(cp),ov:S.ov.map(t=>t.map(cp)),mus:S.mus.map(cp)},fit=$('oFit').value,fi=$('oFi').checked,fo=$('oFo').checked;
-  E.fit=()=>fit;E.fi=()=>fi;E.fo=()=>fo;E.wm=S.wm?{...S.wm}:null;layoutP(E);return E;
+  E.fit=()=>fit;E.fi=()=>fi;E.fo=()=>fo;E.wm=S.wm?{...S.wm}:null;E.eq=S.eq;layoutP(E);return E;
 }
 
 /* ================= desenho ================= */
@@ -536,7 +543,7 @@ async function salvarProjeto(){
     if(F.leg)m.leg=1;if(F.cart)m.cart=F.cart;media.push(m);}
   const it=c=>{const o={m:ids.get(c.f),tr:c.tr};CAMPOS.forEach(k=>{if(c[k]!==undefined)o[k]=c[k];});return o;};
   const P={programa:'Editor de Vídeo MB',versao:1,salvo:new Date().toISOString(),nome:$('oNome').value,fmt:S.fmt,fit:$('oFit').value,qual:$('oQual').value,fi:$('oFi').checked,fo:$('oFo').checked,
-    media,main:S.main.map(it),ov:S.ov.map(t=>t.map(it)),mus:S.mus.map(it)};
+    media,main:S.main.map(it),ov:S.ov.map(t=>t.map(it)),mus:S.mus.map(it),eq:S.eq,mk:guardaMarcas()};
   const nome=(($('oNome').value||'PROJETO').replace(/[\\/:*?"<>|]+/g,' ').trim()||'PROJETO')+PROJ_EXT;
   baixar(new Blob([JSON.stringify(P)],{type:'application/json'}),nome);
   const vids=media.filter(m=>m.tipo==='video'||m.tipo==='audio').length;
@@ -564,7 +571,8 @@ async function montaProjeto(){
     try{const F=await carregaF(f);if(m.cart)F.cart=m.cart;if(m.tipo!=='audio'||true)S.media.push(F);Fs.set(m.id,F);}catch(e){msg(`Não consegui abrir “${m.arq}”.`,true);}}
   const faz=o=>{const F=Fs.get(o.m);if(!F)return null;const c=novoItem(F);CAMPOS.forEach(k=>{if(o[k]!==undefined)c[k]=o[k];});c.tr=Object.assign({type:'corte',d:.8},o.tr||{});return c;};
   todos().forEach(c=>c.el&&c.el.pause());
-  S.main=P.main.map(faz).filter(Boolean);S.ov=P.ov.map(t=>t.map(faz).filter(Boolean)).filter(t=>t.length);S.mus=(P.mus||[]).map(faz).filter(Boolean);
+  const ms=P.main.map(faz);S.mk=(P.mk||[]).map(m=>m.i==null?{T:m.T}:ms[m.i]?{c:ms[m.i],st:m.st}:null).filter(Boolean);S.eq=!!P.eq;
+  S.main=ms.filter(Boolean);S.ov=P.ov.map(t=>t.map(faz).filter(Boolean)).filter(t=>t.length);S.mus=(P.mus||[]).map(faz).filter(Boolean);
   if(P.fmt){S.fmt=P.fmt;$('tamLb').textContent=S.fmt;}if(P.fit)$('oFit').value=P.fit;if(P.qual)$('oQual').value=P.qual;$('oFi').checked=!!P.fi;$('oFo').checked=!!P.fo;
   if(P.nome){$('oNome').value=P.nome;$('oNome').dataset.mexeu=1;}
   S.multi=[];S.sel=S.main[0]||null;prepVoz&&prepVoz();PJ=null;formatoMudou();layout();tudo();seek(0);
@@ -719,8 +727,8 @@ const limpaTrilhas=()=>{S.ov=S.ov.filter(t=>t.length);};
 
 /* ================= desfazer / refazer ================= */
 
-function foto(){const p=it=>{const o={it,tr:{...it.tr}};CAMPOS.forEach(k=>o[k]=it[k]);return o;};return{main:S.main.map(p),ov:S.ov.map(t=>t.map(p)),mus:S.mus.map(p)};}
-function aplica(h){pausa();S.multi=[];const r=o=>{CAMPOS.forEach(k=>o.it[k]=o[k]);o.it.tr={...o.tr};return o.it;};S.main=h.main.map(r);S.ov=h.ov.map(t=>t.map(r));S.mus=(h.mus||[]).map(r);
+function foto(){const p=it=>{const o={it,tr:{...it.tr}};CAMPOS.forEach(k=>o[k]=it[k]);return o;};return{main:S.main.map(p),ov:S.ov.map(t=>t.map(p)),mus:S.mus.map(p),mk:S.mk.map(m=>({...m})),eq:S.eq};}
+function aplica(h){pausa();S.multi=[];S.mk=(h.mk||[]).map(m=>({...m}));S.eq=!!h.eq;const r=o=>{CAMPOS.forEach(k=>o.it[k]=o[k]);o.it.tr={...o.tr};return o.it;};S.main=h.main.map(r);S.ov=h.ov.map(t=>t.map(r));S.mus=(h.mus||[]).map(r);
   if(!todos().includes(S.sel))S.sel=S.main[0]||null;layout();tudo();seek(S.t);}
 /* ---- abertura e encerramento com logo (vêm desligados: a pessoa marca o que quer e aplica) ---- */
 const CART_LOGOS={mb:['MB Leilões','logo-mb-leiloes.png'],capao:['Capão de Angico','logo-capao-de-angico.png'],sesmarias:['Nelore Sesmarias','logo-nelore-sesmarias.png'],aurora:['Nelore Aurora','logo-nelore-aurora.png'],apae:['APAE','logo-leilao-da-apae-cuiaba.webp']};
@@ -799,9 +807,21 @@ function loop(now){
   todos().forEach(c=>{if(c.el&&!a.includes(c)&&!c.el.paused)c.el.pause();});
   // música abaixa sozinha quando tem som/fala no vídeo
   const voz=S.mus.some(m=>m.duck)&&vozEm(S.t),dtq=Math.min(.1,(now-(S.nq||now))/1000);S.nq=now;S.dq=S.dq==null?1:S.dq+((voz?0:1)-S.dq)*Math.min(1,dtq/(voz?.15:.5));
-  a.forEach(c=>{if(!c.el)return;const st=fonteT(c,S.t);c.el.volume=clamp(ganho(c,S.t)*(ehMus(c)&&c.duck?(c.dk??.25)+(1-(c.dk??.25))*S.dq:1),0,1);c.el.muted=false;if(c.el.playbackRate!==vel(c))c.el.playbackRate=vel(c);
+  a.forEach(c=>{if(!c.el)return;const st=fonteT(c,S.t);somPrev(c.el,ganho(c,S.t)*(ehMus(c)&&c.duck?(c.dk??.25)+(1-(c.dk??.25))*S.dq:1));c.el.muted=false;if(c.el.playbackRate!==vel(c))c.el.playbackRate=vel(c);
     if(c.el.paused){c.el.currentTime=st;c.el.play().catch(()=>{});}else if(Math.abs(c.el.currentTime-st)>.3)c.el.currentTime=st;});
   render();atualizaTempo();requestAnimationFrame(loop);
+}
+// volume na prévia: até 100% usa o volume do próprio vídeo; acima disso passa por um amplificador, com um limitador para não estourar
+let AC=null,LIM=null;
+function somPrev(el,g){
+  if(g<=1&&!el._g){el.volume=clamp(g,0,1);return;}
+  if(!el._g){try{
+      if(!AC){AC=new AudioContext();LIM=AC.createDynamicsCompressor();LIM.threshold.value=-2;LIM.knee.value=0;LIM.ratio.value=20;LIM.attack.value=.002;LIM.release.value=.12;
+        const o=AC.createGain();o.gain.value=.88;LIM.connect(o).connect(AC.destination);} // .88 desconta o reforço que o compressor do navegador dá sozinho
+      const n=AC.createMediaElementSource(el);el._g=AC.createGain();n.connect(el._g).connect(LIM);
+    }catch(e){el.volume=clamp(g,0,1);return;}}
+  if(AC.state==='suspended')AC.resume().catch(()=>{});
+  el.volume=1;el._g.gain.value=g;
 }
 function atualizaTempo(){$('tm').innerHTML=fmt(S.t)+' <span>/ '+fmt(S.total)+'</span>';$('ph').style.left=(S.t*S.zoom)+'px';}
 
@@ -876,9 +896,33 @@ cv.addEventListener('pointerdown',e=>{
 addEventListener('resize',()=>caixaSel());
 
 /* ================= edição ================= */
+// marcadores: cada marca fica presa ao vídeo (item + tempo no arquivo), então acompanha os cortes e mudanças de lugar
+const naFaixa=(c,st)=>st>=c.in-1e-3&&st<=c.out+1e-3;
+const donoMarca=m=>!m.c?null:S.main.includes(m.c)&&naFaixa(m.c,m.st)?m.c:S.main.find(o=>o.f===m.c.f&&naFaixa(o,m.st))||null;
+// marcas visíveis, em ordem (a que ficou num pedaço apagado some, e volta se desfizer)
+function marcas(){const L=[];S.mk.forEach(m=>{const c=donoMarca(m);if(m.c&&!c)return;L.push({m,c,T:c?c.start+clamp((m.st-c.in)/vel(c),0,len(c)):m.T});});
+  return L.sort((a,b)=>a.T-b.T).filter((x,i)=>!i||x.T-L[i-1].T>.02);}
+const guardaMarcas=()=>marcas().map(x=>x.c?{i:S.main.indexOf(x.c),st:x.m.st}:{T:x.T});
+const cortaMarcas=(c,n,st)=>S.mk.forEach(m=>{if(m.c===c&&m.st>=st-1e-3)m.c=n;}); // depois de dividir, as marcas da direita vão com o pedaço da direita
+function mudaMarcas(fn){guardarHist();fn();desenhaMarcas();$('bUndo').disabled=false;$('bRedo').disabled=true;}
+function tiraMarca(T){mudaMarcas(()=>{const fora=new Set();S.mk.forEach(m=>{const c=donoMarca(m),t=c?c.start+(m.st-c.in)/vel(c):m.c?null:m.T;if(t!=null&&Math.abs(t-T)<=.021)fora.add(m);});S.mk=S.mk.filter(m=>!fora.has(m));});}
+function marcaAqui(){
+  if(!S.total)return;const T=S.t,L=marcas();
+  if(S.playing){if(L.some(x=>Math.abs(x.T-T)<.2))return;}
+  else{const x=L.find(x=>Math.abs(x.T-T)<.04);if(x){tiraMarca(x.T);return;}}
+  const a=ativosMain(T),c=a[a.length-1];mudaMarcas(()=>S.mk.push(c?{c,st:clamp(fonteT(c,T),c.in,c.out)}:{T}));}
+function vaiMarca(T){pausa();seek(T);const s=$('scroll'),x=T*S.zoom;if(x<s.scrollLeft+30||x>s.scrollLeft+s.clientWidth-60)s.scrollLeft=Math.max(0,x-s.clientWidth/2);}
+function pulaMarca(d){const L=marcas(),x=d>0?L.find(x=>x.T>S.t+.025):L.filter(x=>x.T<S.t-.025).pop();if(x)vaiMarca(x.T);}
+function desenhaMarcas(){const B=$('mks'),L=marcas();B.innerHTML='';
+  L.forEach((x,i)=>{const d=document.createElement('div');d.className='mk';d.style.left=x.T*S.zoom+'px';
+    d.innerHTML=`<button title="Marca ${i+1} · ${fmt(x.T)} (clique para ir até ela; botão direito para tirar)">${i+1}</button>`;const b=d.firstChild;
+    b.onclick=()=>vaiMarca(x.T);
+    b.oncontextmenu=e=>menu(e,[['✂','Dividir nesta marca','',()=>{vaiMarca(x.T);dividir();}],null,['🗑','Tirar esta marca','',()=>tiraMarca(x.T)],['🗑','Tirar todas as marcas','',()=>mudaMarcas(()=>{S.mk=[];})]]);
+    B.appendChild(d);});
+  $('bMkA').disabled=$('bMkP').disabled=!L.length;}
 // corta o item no tempo T da linha do tempo e devolve o pedaço da direita (null se não der)
 function cortaEm(c,T){const st=fonteT(c,T);if(st-c.in<.05||c.out-st<.05)return null;
-  const n=copiaItem(c);n.in=st;n.start=T;c.out=st;
+  const n=copiaItem(c);n.in=st;n.start=T;c.out=st;cortaMarcas(c,n,st);
   if(ehMain(c)){c.tr={type:'corte',d:c.tr.d};S.main.splice(S.main.indexOf(c)+1,0,n);}
   else{const tr=trilhaDe(c);tr.push(n);tr.sort((a,b)=>a.start-b.start);}
   return n;}
@@ -896,7 +940,7 @@ function dividir(){
   const st=fonteT(c,S.t);
   if(st-c.in<.1||c.out-st<.1){msg('Coloque o cursor no meio de um trecho para dividir.');return;}
   pausa();guardarHist();
-  const n=copiaItem(c);n.in=st;n.start=S.t;c.out=st;
+  const n=copiaItem(c);n.in=st;n.start=S.t;c.out=st;cortaMarcas(c,n,st);
   if(ehMain(c)){c.tr={type:'corte',d:c.tr.d};S.main.splice(S.main.indexOf(c)+1,0,n);}
   else{const tr=trilhaDe(c);tr.push(n);tr.sort((a,b)=>a.start-b.start);}
   S.sel=n;layout();tudo();seek(S.t);
@@ -942,7 +986,7 @@ function desenhaTL(){
   S.mus.forEach(c=>mu.appendChild(bloco(c)));rows.appendChild(mu);
   tr.style.height=(24+rows.offsetHeight+4)+'px';
   $('tinfo').textContent=S.total?`${S.main.length} na principal${S.ov.length?` · ${S.ov.flat().length} em ${S.ov.length} camada(s)`:''} · ${fmt(S.total)}`:'';
-  atualizaTempo();
+  desenhaMarcas();atualizaTempo();
 }
 // espaços vazios de uma camada (do começo até o 1º item e entre os itens)
 function vazios(t){const o=[...t].sort((a,b)=>a.start-b.start),g=[];let fim=0;o.forEach(it=>{if(it.start>fim+.05)g.push([fim,it.start]);fim=Math.max(fim,it.start+len(it));});return g;}
@@ -992,9 +1036,9 @@ function bloco(c){
 // ímã: ao chegar perto do fim/começo de outro item, do cursor ou do fim do vídeo, o item "trava" ali; continuando a arrastar, passa normalmente
 const IMA=10; // pixels
 // trava só no final do vídeo (fim da trilha principal); no meio, arrasta livre
-// trava no final do vídeo e no começo/fim dos itens das outras camadas (cortes da trilha principal não travam)
+// trava nas marcas, no final do vídeo e no começo/fim dos itens das outras camadas (cortes da trilha principal não travam)
 function pontosIma(fora){const p=S.mainTotal>0?[S.mainTotal]:[];
-  S.ov.forEach(tr=>tr.forEach(it=>{if(it===fora)return;p.push(it.start,it.start+len(it));}));return p;}
+  S.ov.forEach(tr=>tr.forEach(it=>{if(it===fora)return;p.push(it.start,it.start+len(it));}));marcas().forEach(x=>p.push(x.T));return p;}
 function ima(ts,fora){ // ts: lista de tempos candidatos (ex.: começo e fim do item); devolve o deslocamento para encaixar (ou 0)
   let best=null;const lim=IMA/S.zoom;
   for(const t of ts)for(const p of pontosIma(fora)){const d=p-t;if(Math.abs(d)<=lim&&(!best||Math.abs(d)<Math.abs(best.d)))best={d,p};}
@@ -1148,6 +1192,17 @@ function numeros(root){
 }
 const um=v=>Math.round(v*10)/10; // tempos digitados: 1 casa decimal
 const sl=(id,rot,v,min,max,step,suf)=>`<label>${rot} <span id="${id}v">${v}${suf||''}</span><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${v}"></label>`;
+/* ---- volume igual entre os vídeos ---- */
+function eqHtml(c){return`<label class="chk"><input type="checkbox" id="cEq" ${S.eq?'checked':''}> Volume igual entre os vídeos</label><p class="dica" style="margin:-4px 0 10px" id="cEqT">${eqTexto(c)}</p>`;}
+function eqTexto(c){
+  if(!S.eq)return'Ligado, todos os vídeos ficam com o som na mesma altura: o baixo sobe e o alto desce.';
+  if(!c)return'Ligado para todos os vídeos. A música de fundo não muda.';
+  const g=c.f.eqG;if(g==null)return'Medindo o som deste vídeo…';if(c.f.eqMudo)return'Este vídeo não tem som para acertar.';
+  const p=Math.round(g*100);return`${p>105?`Este vídeo estava baixo: o som sobe para ${p}%.`:p<95?`Este vídeo estava alto: o som desce para ${p}%.`:'Este vídeo já está na altura certa.'} O controle de volume acima continua valendo por cima disso.`;}
+function ligaEq(){const e=$('cEq');if(e)e.onchange=()=>{guardarHist();mudaEq(e.checked);};}
+function mudaEq(v){S.eq=v;try{localStorage.setItem('ve_eq',v?'1':'');}catch(e){}tudo();}
+function prepEq(){$('ltEq').checked=S.eq;if(!S.eq||LT.rodando)return;
+  new Set([...S.main,...S.ov.flat()].map(c=>c.f)).forEach(F=>{if(F.tipo==='video'&&!F.eqP)medeVol(F).then(()=>{const t=$('cEqT');if(t&&S.sel&&S.multi.length<2)t.textContent=eqTexto(S.sel);});});}
 function painelVarios(B){
   const L=selecao(),c0=L[0],som=L.filter(x=>x.f.tipo!=='img'),vis=L.filter(x=>x.f.tipo!=='audio'),ovs=vis.filter(x=>!ehMain(x));
   const nt=k=>L.filter(x=>k(x)).length,conta=[[nt(x=>x.f.txt),'texto'],[nt(x=>!x.f.txt&&x.f.tipo==='img'),'imagem'],[nt(x=>x.f.tipo==='video'),'vídeo'],[nt(x=>x.f.tipo==='audio'),'música']].filter(a=>a[0]).map(a=>a[0]+' '+(a[0]>1?{texto:'textos',imagem:'imagens','vídeo':'vídeos','música':'músicas'}[a[1]]:a[1])).join(' · ');
@@ -1155,7 +1210,7 @@ function painelVarios(B){
   B.innerHTML=`<div class="box"><h3>${L.length} ITENS SELECIONADOS</h3><div class="sub" style="margin-bottom:10px">${conta}</div>
     <div class="row"><button id="mApaga">🗑 Apagar todos</button><button id="mDup">⧉ Duplicar todos</button></div>
     <div class="row"><button id="mVolta">◀ 0,5 s</button><button id="mVai">0,5 s ▶</button></div>
-    ${som.length?`<div class="row"><button id="mMudo">${todosMudos?'🔊 Ativar o som':'🔇 Tirar o som'}</button></div>${sl('mVol','Volume',pct(v0.vol),0,200,1,'%')}`:''}
+    ${som.length?`<div class="row"><button id="mMudo">${todosMudos?'🔊 Ativar o som':'🔇 Tirar o som'}</button></div>${sl('mVol','Volume',pct(v0.vol),0,200,1,'%')}${som.some(x=>x.f.tipo==='video')?eqHtml():''}`:''}
     ${vis.length?`${sl('mOp','Opacidade',pct(o0.o),0,100,1,'%')}${sl('mFi','Fade de entrada',(o0.fi||0).toFixed(1),0,5,.1,' s')}${sl('mFo','Fade de saída',(o0.fo||0).toFixed(1),0,5,.1,' s')}
       <label>Filtro<select id="mFlt">${Object.entries(FILTROS).map(([k,[n]])=>`<option value="${k}" ${(o0.flt||'')===k?'selected':''}>${n}</option>`).join('')}</select></label>`:''}
     ${ovs.length?`<label>Animação (itens por cima)<select id="mAn">${[['','Nenhuma'],['fade','Aparecer'],['subir','Subir'],['descer','Descer'],['esq','Da esquerda'],['dir','Da direita'],['zoom','Crescer'],['pulo','Saltar'],['revelar','Revelar']].map(([k,n])=>`<option value="${k}" ${(ovs[0].anim||'')===k?'selected':''}>${n}</option>`).join('')}</select></label>`:''}
@@ -1170,14 +1225,14 @@ function painelVarios(B){
   lg('mVol',v=>som.forEach(x=>x.vol=v/100),'%');lg('mOp',v=>vis.forEach(x=>x.o=v/100),'%');lg('mFi',v=>vis.forEach(x=>x.fi=v),' s');lg('mFo',v=>vis.forEach(x=>x.fo=v),' s');
   if($('mFlt'))$('mFlt').onchange=e=>{guardarHist();vis.forEach(x=>x.flt=e.target.value);render();};
   if($('mAn'))$('mAn').onchange=e=>{guardarHist();ovs.forEach(x=>{x.anim=e.target.value;if(!x.and)x.and=.6;});render();};
-  numeros(B);
+  ligaEq();numeros(B);
 }
 function painel(){
   if(S.sel&&abaOff(S.aba,S.sel)&&S.aba!=='trans')S.aba=S.sel.f.txt?'texto':'item';
   rail();
   const c=S.sel,B=$('pBody'),aba=S.aba,nomeAba=(ABAS.find(a=>a&&a[0]===aba)||[])[1]||'';
   const h3=`<h3>${nomeAba.toUpperCase()}</h3>`;
-  if(aba==='ajuda'){B.innerHTML=`<div class="box">${h3}<p class="dica" style="margin:0;font-size:12px;line-height:1.9"><kbd>Espaço</kbd> tocar/pausar<br><kbd>S</kbd> dividir no cursor<br><kbd>F</kbd> baixar a foto do quadro · <kbd>C</kbd> congelar o quadro (3 s)<br><kbd>Delete</kbd> remover o item (ou os selecionados)<br><kbd>Ctrl</kbd>/<kbd>Shift</kbd> + clique: selecionar vários · arrastar no vazio da linha do tempo: laço<br><kbd>Ctrl+A</kbd> selecionar tudo · <kbd>Ctrl+D</kbd> duplicar os selecionados<br><kbd>←</kbd><kbd>→</kbd> 1 quadro · com <kbd>Shift</kbd>: 1 s<br><kbd>I</kbd>/<kbd>O</kbd> começo/fim no cursor<br><kbd>Ctrl+Z</kbd> desfazer · <kbd>Ctrl+Y</kbd> refazer<br><kbd>Ctrl+C</kbd>/<kbd>Ctrl+V</kbd> copiar e colar<br>Botão direito na linha do tempo: mais opções<br>Na tela: arraste o item e puxe os cantos para redimensionar</p></div>`;return;}
+  if(aba==='ajuda'){B.innerHTML=`<div class="box">${h3}<p class="dica" style="margin:0;font-size:12px;line-height:1.9"><kbd>Espaço</kbd> tocar/pausar<br><kbd>S</kbd> dividir no cursor<br><kbd>F</kbd> baixar a foto do quadro · <kbd>C</kbd> congelar o quadro (3 s)<br><kbd>M</kbd> marcar o ponto, mesmo tocando (de novo na marca: tira) · <kbd>,</kbd> <kbd>.</kbd> marca anterior / próxima<br><kbd>Delete</kbd> remover o item (ou os selecionados)<br><kbd>Ctrl</kbd>/<kbd>Shift</kbd> + clique: selecionar vários · arrastar no vazio da linha do tempo: laço<br><kbd>Ctrl+A</kbd> selecionar tudo · <kbd>Ctrl+D</kbd> duplicar os selecionados<br><kbd>←</kbd><kbd>→</kbd> 1 quadro · com <kbd>Shift</kbd>: 1 s<br><kbd>I</kbd>/<kbd>O</kbd> começo/fim no cursor<br><kbd>Ctrl+Z</kbd> desfazer · <kbd>Ctrl+Y</kbd> refazer<br><kbd>Ctrl+C</kbd>/<kbd>Ctrl+V</kbd> copiar e colar<br>Botão direito na linha do tempo: mais opções<br>Na tela: arraste o item e puxe os cantos para redimensionar</p></div>`;return;}
   if(S.multi.length>1&&aba!=='ajuda'){painelVarios(B);return;}
   if(!c){B.innerHTML=`<div class="box">${h3}<p class="nada">Selecione um item na linha do tempo ou clique nele na tela.</p></div>`;return;}
   const main=ehMain(c),img=c.f.tipo==='img',i=S.main.indexOf(c),mus=ehMus(c);
@@ -1207,6 +1262,7 @@ function painel(){
   }else if(aba==='audio'){
     h=`<div class="box">${h3}${topo}${sl('cVol','Volume',pct(c.vol),0,200,1,'%')}
       <label class="chk"><input type="checkbox" id="cMu" ${c.mudo?'checked':''}> Sem som neste item</label>
+      ${mus?'':eqHtml(c)}
       <div class="row" style="margin-top:8px">${sl('cAfi','Som aumentando no começo',(c.afi||0).toFixed(1),0,5,.1,' s')}</div>
       <div class="row">${sl('cAfo','Som diminuindo no fim',(c.afo||0).toFixed(1),0,5,.1,' s')}</div>
       ${mus?`<label class="chk" style="margin-top:6px"><input type="checkbox" id="cDuck" ${c.duck?'checked':''}> Abaixar a música quando tiver som/fala no vídeo</label>${sl('cDk','Volume da música durante a fala',pct(c.dk??.25),0,100,1,'%')}<p class="dica">A música baixa sozinha nos trechos em que o vídeo tem som alto (fala, narração, leiloeiro) e volta depois.</p>`:''}
@@ -1291,6 +1347,7 @@ function painel(){
   [['cVol',v=>c.vol=v/100,'%'],['cAfi',v=>c.afi=v,' s'],['cAfo',v=>c.afo=v,' s'],['cFi',v=>c.fi=v,' s'],['cFo',v=>c.fo=v,' s'],['cBl',v=>c.bl=v,' px'],
    ['cBr',v=>c.br=v,'%'],['cCt',v=>c.ct=v,'%'],['cSa',v=>c.sa=v,'%'],['cHu',v=>c.hu=v,'°']].forEach(([id,fn,suf])=>{const el=$(id);if(el){el.dataset.suf=suf;liga(id,fn);}});
   if($('cMu'))$('cMu').onchange=e=>{guardarHist();c.mudo=e.target.checked;desenhaTL();};
+  ligaEq();
   if($('cMh')){$('cMh').onchange=e=>{guardarHist();c.mh=e.target.checked;render();};$('cMv').onchange=e=>{guardarHist();c.mv=e.target.checked;render();};}
   if($('cHdr'))$('cHdr').onchange=e=>{guardarHist();c.hdrfix=e.target.checked;render();};
   if($('cRz'))$('cRz').onclick=()=>{guardarHist();c.br=100;c.ct=100;c.sa=100;c.hu=0;painel();render();};
@@ -1328,7 +1385,7 @@ function painel(){
   numeros(B);
 }
 function verTr(c){if(c.tr.type==='corte')return;pausa();seek(Math.max(0,c.start+len(c)-(c.ovl||c.tr.d/2)-1.2));toca();}
-function tudo(){layout();desenhaTL();painel();renderMedia();caixaSel();
+function tudo(){layout();desenhaTL();painel();renderMedia();caixaSel();prepEq();qcAgenda();
   $('bExp').disabled=!S.total&&!S.exp;$('bExp2').disabled=!S.total||!!S.exp;$('bUndo').disabled=!S.hist.length;$('bRedo').disabled=!S.fut.length;$('bDel').disabled=!S.sel;$('bSplit').disabled=!S.total;
   const[w,h]=expDims();$('oInfo').textContent=S.total?`${fmt(S.total)} · ${w}×${h} · MP4 30 quadros/s`:'';destUI();}
 function msg(t,err){const e=$('msg');e.textContent=t||'';e.classList.toggle('err',!!err);}
@@ -1450,9 +1507,41 @@ async function audioDe(F){
   if(!F.ab)F.ab=(async()=>{try{const buf=await F.file.arrayBuffer();const ac=new AudioContext({sampleRate:48000});try{return await ac.decodeAudioData(buf);}finally{ac.close().catch(()=>{});}}catch(e){return null;}})();
   return F.ab;
 }
+// altura do som de um vídeo (medida LUFS, a mesma ideia do YouTube e da TV: pesa como o ouvido escuta e ignora os silêncios)
+// F.eqG = quanto multiplicar para o vídeo chegar na altura padrão
+const LUFS_ALVO=-16;let eqFila=Promise.resolve();
+async function lufs(ab){
+  const n=ab.length,st=Math.round(ab.sampleRate/10),nb=Math.floor(n/st),e=new Float64Array(nb),dobra=ab.numberOfChannels===1?2:1;
+  for(let ch=0;ch<Math.min(2,ab.numberOfChannels);ch++){const d=ab.getChannelData(ch);let a1=0,a2=0,b1=0,b2=0;
+    for(let b=0;b<nb;b++){let s=0;for(let i=b*st,f=i+st;i<f;i++){
+        const w=d[i]+1.69065929318241*a1-.73248077421585*a2,y=1.53512485958697*w-2.69169618940638*a1+1.19839281085285*a2;a2=a1;a1=w;
+        const u=y+1.99004745483398*b1-.99007225036621*b2,z=u-2*b1+b2;b2=b1;b1=u;s+=z*z;}
+      e[b]+=s/st*dobra;if(b%100===99)await vez();}}
+  const L=p=>-.691+10*Math.log10(p||1e-12),J=[];for(let b=0;b<nb;b++){let s=0,k=0;for(let j=b;j<Math.min(nb,b+4);j++){s+=e[j];k++;}J.push(s/k);}
+  const med=a=>a.reduce((x,y)=>x+y,0)/a.length;
+  let v=J.filter(p=>L(p)>-60);if(!v.length)return-Infinity;const lim=L(med(v))-10;v=v.filter(p=>L(p)>lim);return L(med(v));
+}
+function medeVol(F){
+  if(!F.eqP)F.eqP=eqFila=eqFila.then(async()=>{let l=-Infinity;const tinha=F.ab;
+    try{const ab=await audioDe(F);if(ab)l=await lufs(ab);}catch(e){}
+    if(!tinha&&!S.exp)F.ab=null; // não segura o som inteiro na memória só por causa da medida
+    F.eqMudo=!(l>-55);F.eqG=F.eqMudo?1:clamp(Math.pow(10,(LUFS_ALVO-l)/20),.1,10);});
+  return F.eqP;
+}
+// limitador: abaixa só os picos que passariam do máximo, para o som não estourar
+function limita(cs,R){
+  const st=Math.round(R/1000),n=cs[0].length,nb=Math.ceil(n/st),TETO=.97,g=new Float32Array(nb).fill(1);let precisa=false;
+  for(let b=0;b<nb;b++){let m=0;for(const d of cs)for(let i=b*st,e=Math.min(n,i+st);i<e;i++){const v=Math.abs(d[i]);if(v>m)m=v;}if(m>TETO){g[b]=TETO/m;precisa=true;}}
+  if(!precisa)return;
+  const A=5,m=new Float32Array(nb),s=new Float32Array(nb);
+  for(let b=0;b<nb;b++){let v=1;for(let j=Math.max(0,b-A-1);j<=Math.min(nb-1,b+A+1);j++)if(g[j]<v)v=g[j];if(b)v=Math.min(v,m[b-1]+(1-m[b-1])*.012);m[b]=v;}
+  for(let b=0;b<nb;b++){let v=0;for(let j=b-A;j<=b+A;j++)v+=m[clamp(j,0,nb-1)];s[b]=v/(2*A+1);}
+  for(let i=0;i<n;i++){const p=i/st-.5,b=clamp(Math.floor(p),0,nb-1),q=Math.min(nb-1,b+1),k=s[b]+(s[q]-s[b])*clamp(p-b,0,1);if(k<1)for(const d of cs)d[i]*=k;}
+}
 async function mixarAudio(J,E){
   const R=48000,N=Math.ceil(E.total*R);if(N<1)return null;
   const off=new OfflineAudioContext(2,N,R);let algum=false;
+  if(E.eq)await Promise.all([...new Set([...E.main,...E.ov.flat()].filter(c=>c.f.tipo==='video'&&!c.mudo&&c.vol).map(c=>c.f))].map(medeVol));
   // música abaixando quando tem fala: envelope suavizado ao longo do vídeo (100 por segundo)
   let env=null;const mus=(E.mus||[]).filter(m=>m.start<E.total);
   if(mus.some(m=>m.duck&&!m.mudo&&m.vol)){
@@ -1475,7 +1564,7 @@ async function mixarAudio(J,E){
   const smp=[];let desc=null,err=null;
   const ae=new AudioEncoder({output:(k,meta)=>{const d=new Uint8Array(k.byteLength);k.copyTo(d);smp.push({data:d,us:k.duration});if(!desc&&meta&&meta.decoderConfig&&meta.decoderConfig.description)desc=toU8(meta.decoderConfig.description);},error:e=>{err=e;}});
   ae.configure(cfg);
-  const pl=[out.getChannelData(0),out.getChannelData(1)],F=4096;
+  const pl=[out.getChannelData(0),out.getChannelData(1)],F=4096;limita(pl,R);
   for(let s=0;s<N&&!err&&!J.stop;s+=F){const n=Math.min(F,N-s),data=new Float32Array(n*2);data.set(pl[0].subarray(s,s+n),0);data.set(pl[1].subarray(s,s+n),n);
     const ad=new AudioData({format:'f32-planar',sampleRate:R,numberOfFrames:n,numberOfChannels:2,timestamp:Math.round(s/R*1e6),data});ae.encode(ad);ad.close();
     if(ae.encodeQueueSize>16)await vez();}
@@ -1830,6 +1919,102 @@ $('gcX').onclick=()=>{$('gcm').hidden=true;};$('gcm').onclick=e=>{if(e.target===
 $('gcOk').onclick=adicionaGC;
 $('gcTodos').onclick=()=>{const g=SITE&&SITE.veGCs().find(x=>x.id===GCsel);if(!g)return;const tudo=g.itens.every(x=>GCesc.has(x.i));GCesc.clear();if(!tudo)g.itens.forEach(x=>GCesc.add(x.i));abreGC();};
 
+/* ================= aviso de vídeo escuro ou tremido =================
+   Olha alguns pontos de cada vídeo usado, em segundo plano (para enquanto toca ou exporta). Só avisa: nunca impede de exportar.
+   Em cada ponto lê 9 quadros seguidos: a claridade sai do primeiro e a tremida, de quanto a câmera muda de direção entre eles. */
+const QC={on:true,roda:null,visto:'',tm:0,esp:false},QC_DT=1/15,QC_TREM=.0065;
+try{QC.on=localStorage.getItem('ve_qc')!=='0';}catch(e){}
+function qcPontos(a,b){let st=4;while((b-a)/st>8)st*=2;const p=[];for(let t=1;t<b-.6;t+=st)if(t>=a)p.push(t);return p.length?p:[Math.max(a,(a+b)/2-.3)];}
+const qcK=t=>t.toFixed(1);
+function qcFalta(F,a,b){return qcPontos(a,b).filter(t=>!(F.qc&&F.qc.has(qcK(t))));}
+// vai até o tempo t e devolve o tempo exato do quadro que apareceu
+function qcVai(v,t){return new Promise(r=>{let ok=false,mt=null,foi=false;
+  const f=x=>{if(ok)return;ok=true;clearTimeout(tm);v.removeEventListener('seeked',sk);r(x);},tm=setTimeout(()=>f(null),4000),
+    sk=()=>{foi=true;if(mt!=null||!v.requestVideoFrameCallback)f(mt??v.currentTime);else setTimeout(()=>f(v.currentTime),60);};
+  v.addEventListener('seeked',sk);if(v.requestVideoFrameCallback)v.requestVideoFrameCallback((n,m)=>{mt=m.mediaTime;if(foi)f(mt);});
+  v.currentTime=t;});}
+const qcMeio=a=>{a.sort((x,y)=>x-y);return a[a.length>>1];};
+// quanto a imagem andou de um quadro para o outro: compara 24 quadradinhos e fica com o do meio (animal andando não engana)
+function qcAnda(p,q,W,H){
+  const B=20,R=14,dx=[],dy=[];
+  for(let gy=0;gy<4;gy++)for(let gx=0;gx<6;gx++){
+    const x0=Math.round(R+(W-2*R-B)*gx/5),y0=Math.round(R+(H-2*R-B)*gy/3);if(x0<R||y0<R)continue;
+    let s=0,s2=0;for(let y=0;y<B;y+=2)for(let x=0;x<B;x+=2){const k=p[(y0+y)*W+x0+x];s+=k;s2+=k*k;}
+    if(s2/100-(s/100)**2<30)continue; // parte lisa (céu, parede) não serve para medir
+    const D=2*R+1,C=new Float32Array(D*D);let bi=0;
+    for(let j=-R;j<=R;j++)for(let i=-R;i<=R;i++){let c=0;for(let y=0;y<B;y+=2){const a=(y0+y)*W+x0,b=a+j*W+i;for(let x=0;x<B;x+=2)c+=Math.abs(p[a+x]-q[b+x]);}
+      const k=(j+R)*D+i+R;C[k]=c;if(c<C[bi])bi=k;}
+    const i=bi%D,j=(bi/D)|0,fino=(a,b,c)=>{const d=a-2*b+c;return d>0?clamp((a-c)/(2*d),-.5,.5):0;};
+    dx.push(i-R+(i>0&&i<D-1?fino(C[bi-1],C[bi],C[bi+1]):0));dy.push(j-R+(j>0&&j<D-1?fino(C[bi-D],C[bi],C[bi+D]):0));}
+  return dx.length<5?null:[qcMeio(dx),qcMeio(dy)];
+}
+async function qcAmostra(v,x,W,H,t,dur){
+  let ant=null,ta=0,va=null,luz=null;const ac=[],M=Math.max(W,H);
+  for(let k=0;k<9;k++){const alvo=t+k*QC_DT;if(alvo>dur-.04)break;const tq=await qcVai(v,alvo);if(tq==null)break;
+    x.drawImage(v,0,0,W,H);const d=x.getImageData(0,0,W,H).data,g=new Uint8Array(W*H);for(let i=0,p=0;i<g.length;i++,p+=4)g[i]=(d[p]*54+d[p+1]*183+d[p+2]*19)>>8;
+    if(!luz){let s=0;for(const c of g)s+=c;luz=[s/g.length,Uint8Array.from(g).sort()[Math.floor(g.length*.9)]];}
+    if(ant){const dt=tq-ta;if(dt<.005)continue;const m=qcAnda(ant,g,W,H);if(m){const vv=[m[0]/dt,m[1]/dt];if(va)ac.push(Math.hypot(vv[0]-va[0],vv[1]-va[1])*QC_DT/M);va=vv;}else va=null;}
+    ant=g;ta=tq;}
+  return{t,luz,trem:ac.length>=4?qcMeio(ac):null};
+}
+async function qcMede(F,pts,para){
+  if(!pts.length)return;F.qc=F.qc||new Map();const v=novoVideo(F.url);v.muted=true;
+  try{await ev(v,'loadeddata');const k=192/Math.max(v.videoWidth,v.videoHeight),W=Math.round(v.videoWidth*k),H=Math.round(v.videoHeight*k),c=document.createElement('canvas');c.width=W;c.height=H;
+    const x=c.getContext('2d',{willReadFrequently:true});
+    for(const t of pts){while(!para()&&(S.playing||S.exp))await sleep(400);if(para())break;F.qc.set(qcK(t),await qcAmostra(v,x,W,H,t,F.dur));}
+  }catch(e){pts.forEach(t=>F.qc.set(qcK(t),{t,luz:null,trem:null}));} // formato que não abre: segue sem aviso
+  v.removeAttribute('src');v.load();
+}
+// junta os pontos do pedaço usado [a,b]: escuro se boa parte está escura; tremido se um terço ou mais treme
+function qcLaudo(F,a,b,br){
+  const A=qcPontos(a,b).map(t=>F.qc&&F.qc.get(qcK(t))).filter(Boolean),k=(br||100)/100*(F.hdr?1.42:1);
+  const L=A.filter(s=>s.luz),e=L.filter(s=>s.luz[0]*k<55&&s.luz[1]*k<115),T=A.filter(s=>s.trem!=null),m=T.filter(s=>s.trem>QC_TREM);
+  return{esc:L.length>0&&e.length>=L.length*.4?e[0].t:null,tre:T.length>0&&m.length>=T.length/3&&m.length>0?m[0].t:null};
+}
+const qcItens=()=>[...S.main,...S.ov.flat()].filter(c=>c.f.tipo==='video'&&c.o>0);
+const qcNome=x=>x.esc!=null&&x.tre!=null?'escuro e tremido':x.esc!=null?'escuro':'tremido';
+function qcAvisos(){ // um aviso por vídeo, mesmo que ele esteja cortado em vários pedaços
+  const R=new Map();if(!QC.on)return[];
+  qcItens().forEach(c=>{const l=qcLaudo(c.f,c.in,c.out,c.br);if(l.esc==null&&l.tre==null)return;const t=l.esc!=null?l.esc:l.tre,o=R.get(c.f);
+    if(!o)R.set(c.f,{F:c.f,c,T:c.start+(t-c.in)/vel(c),...l});else{if(o.esc==null)o.esc=l.esc;if(o.tre==null)o.tre=l.tre;}});
+  return[...R.values()].sort((a,b)=>a.T-b.T);
+}
+const qcPend=()=>qcItens().some(c=>qcFalta(c.f,c.in,c.out).length);
+function qcAgenda(){clearTimeout(QC.tm);if(QC.on&&!LT.rodando){QC.tm=setTimeout(qcRoda,1200);}qcDesenha();}
+function qcRoda(){
+  if(!QC.roda)QC.roda=(async()=>{const para=()=>!QC.on||LT.rodando;
+    for(let c;!para()&&(c=qcItens().find(c=>qcFalta(c.f,c.in,c.out).length));){await qcMede(c.f,qcFalta(c.f,c.in,c.out),para);qcDesenha();}
+  })().catch(e=>console.warn('conferência dos vídeos:',e)).finally(()=>{QC.roda=null;qcDesenha();});
+  return QC.roda;}
+function qcDesenha(){
+  const B=$('qcBox'),L=qcAvisos(),pend=QC.on&&S.total>0&&qcPend();B.innerHTML='';
+  L.forEach(a=>{const d=document.createElement('div');d.className='av';const dica=a.esc!=null?'Dá para clarear em “Ajustar cores”.':'Se puder, corte essa parte ou use outro vídeo.';
+    d.innerHTML=`<span>⚠ <b>${esc(a.F.name)}</b> está ${qcNome(a)} (perto de ${fmt(a.T)}). ${dica}</span><button>Ver</button>`;
+    d.querySelector('button').onclick=()=>{$('exVolta').onclick();S.multi=[];S.sel=a.c;S.aba=a.esc!=null?'cores':'item';S.recolhe=false;document.body.classList.remove('semprop');tudo();vaiMarca(a.T);};B.appendChild(d);});
+  if(pend){const d=document.createElement('div');d.textContent='Conferindo se tem vídeo escuro ou tremido…';B.appendChild(d);}
+  if(!$('expo').hidden&&!$('exCfg').hidden)QC.visto=qcChave(L);
+  $('bExp2').textContent=QC.esp?'Conferindo os vídeos…':L.length?'⤓ Exportar assim mesmo':'⤓ Exportar MP4';
+}
+const qcChave=L=>L.map(a=>a.F.id+qcNome(a)).join();
+// botão Exportar: se a conferência ainda não acabou, espera um pouco; se aparecer aviso novo, mostra antes de gravar
+async function exportarConferindo(){
+  if(QC.esp||S.exp)return;
+  if(QC.on&&qcPend()){const antes=qcChave(qcAvisos());QC.esp=true;qcDesenha();await Promise.race([qcRoda(),sleep(12000)]);QC.esp=false;qcDesenha();
+    if($('expo').hidden)return;if(qcChave(qcAvisos())!==antes){msg('Tem aviso sobre os vídeos. Confira e clique em “Exportar assim mesmo” para continuar.');return;}}
+  exportar();
+}
+$('oQc').checked=QC.on;$('oQc').onchange=e=>{QC.on=e.target.checked;try{localStorage.setItem('ve_qc',QC.on?'1':'0');}catch(x){}qcAgenda();};
+// confere também os vídeos escolhidos no GC por lote
+let ltQc=null;
+function ltConfere(){
+  if(!ltQc)ltQc=(async()=>{const para=()=>!QC.on||LT.rodando;
+    for(let v;!para()&&(v=LT.vids.find(v=>!v.qc));){const F={file:v.f,url:URL.createObjectURL(v.f),dur:0};v.qc=F;
+      try{const e=novoVideo(F.url);await ev(e,'loadedmetadata');F.dur=e.duration;e.removeAttribute('src');e.load();await detectaHDR(F);await qcMede(F,qcPontos(0,F.dur),para);
+        if(qcFalta(F,0,F.dur).length)v.qc=null;else{const l=qcLaudo(F,0,F.dur);v.av=l.esc!=null||l.tre!=null?qcNome(l):'';}}catch(x){}
+      URL.revokeObjectURL(F.url);if(!LT.rodando)ltLista();}
+  })().finally(()=>{ltQc=null;});
+  return ltQc;}
+
 /* ================= GC por lote: vários vídeos, cada um com o GC do seu lote, exportados em fila ================= */
 const LT={vids:[],gen:null,rodando:false,parar:false};
 const numLote=s=>{s=String(s||'').replace(/\.[a-z0-9]{2,4}$/i,'');const m=s.match(/lote\s*[-_.º°nº#]*\s*0*(\d+)/i)||s.match(/(?:^|\D)0*(\d{1,4})(?:\D|$)/);return m?String(+m[1]):'';};
@@ -1841,25 +2026,28 @@ function abreLote(){if(!SITE)return;const L=ltGeradores();$('ltm').hidden=false;
   LT.vids.forEach(v=>{v.gc=ltAcha(v.lote);});ltLista();}
 function ltAcha(n){const g=ltGeradores().find(x=>x.id===LT.gen);if(!g||!n)return null;const it=g.itens.find(it=>numLote(it.lote)===n||String(+it.lote)===n)||g.itens.find(it=>numLote(it.name)===n);return it?it.i:null;}
 function ltLista(){const g=ltGeradores().find(x=>x.id===LT.gen);
-  $('ltL').innerHTML=LT.vids.length?LT.vids.map((v,k)=>`<div class="prjI ${v.gc!=null?'ok':''}"><b>${v.st==='ok'?'✓':v.st==='erro'?'✗':v.st==='run'?'⏳':v.gc!=null?'✓':'?'}</b><span>${esc(v.f.name)}<br><small>${v.st==='run'?esc(v.msg||'exportando…'):v.st==='ok'?'baixado':v.st==='erro'?esc(v.msg||'não deu'):'lote '+(v.lote||'?')}</small></span>
+  $('ltL').innerHTML=LT.vids.length?LT.vids.map((v,k)=>`<div class="prjI ${v.gc!=null?'ok':''}"><b>${v.st==='ok'?'✓':v.st==='erro'?'✗':v.st==='run'?'⏳':v.gc!=null?'✓':'?'}</b><span>${esc(v.f.name)}<br><small>${v.st==='run'?esc(v.msg||'exportando…'):v.st==='ok'?'baixado':v.st==='erro'?esc(v.msg||'não deu'):'lote '+(v.lote||'?')}${v.av&&QC.on?` · <b style="color:var(--red);width:auto">⚠ vídeo ${v.av}</b>`:''}</small></span>
       <select data-k="${k}" ${LT.rodando?'disabled':''} style="max-width:46%"><option value="">— sem GC (pular) —</option>${g?g.itens.map(it=>`<option value="${it.i}" ${it.i===v.gc?'selected':''}>${esc(it.label).slice(0,80)}</option>`).join(''):''}</select>
       <button class="ic" data-x="${k}" ${LT.rodando?'disabled':''} title="Tirar da lista">✕</button></div>`).join(''):'<div class="gcv" style="padding:18px;text-align:center;color:var(--mut)">Nenhum vídeo escolhido ainda.</div>';
   $('ltL').querySelectorAll('select').forEach(x=>x.onchange=()=>{const v=LT.vids[+x.dataset.k];v.gc=x.value===''?null:+x.value;ltLista();});
   $('ltL').querySelectorAll('[data-x]').forEach(x=>x.onclick=()=>{LT.vids.splice(+x.dataset.x,1);ltLista();});
   const n=LT.vids.filter(v=>v.gc!=null).length,sem=LT.vids.length-n;
-  $('ltN').textContent=LT.rodando?'Exportando em fila… pode deixar a aba aberta e fazer outra coisa no computador.':LT.vids.length?`${n} vídeo(s) com GC${sem?` · ${sem} sem GC (ficam de fora)`:''}`:'';
+  $('ltN').textContent=LT.rodando?'Exportando em fila… pode deixar a aba aberta e fazer outra coisa no computador.':LT.vids.length?`${n} vídeo(s) com GC${sem?` · ${sem} sem GC (ficam de fora)`:''}${LT.esp?' · conferindo se tem vídeo escuro ou tremido…':LT.aviso?' · ⚠ tem aviso na lista: clique de novo para exportar assim mesmo':''}`:'';
   $('ltOk').disabled=!LT.rodando&&!n;$('ltOk').textContent=LT.rodando?'■ Parar':`⤓ Exportar ${n||''} vídeo${n===1?'':'s'}`;}
 async function ltExportar(){
   if(LT.rodando){LT.parar=true;if(S.exp)S.exp.stop=true;return;}
   if(!window.VideoEncoder){msg('Este navegador não grava vídeo. Use o Chrome ou o Edge atualizado no computador.',true);return;}
-  const g=ltGeradores().find(x=>x.id===LT.gen);if(!g)return;const fila=LT.vids.filter(v=>v.gc!=null);if(!fila.length)return;
+  if(LT.esp)return;const g=ltGeradores().find(x=>x.id===LT.gen);if(!g)return;const fila=LT.vids.filter(v=>v.gc!=null);if(!fila.length)return;
+  // ainda conferindo os vídeos: espera um pouco e, se aparecer aviso novo, mostra antes de começar a fila
+  if(QC.on&&fila.some(v=>v.av==null)){const n=()=>fila.filter(v=>v.av).length,antes=n();LT.esp=true;ltLista();await Promise.race([ltConfere(),sleep(12000)]);LT.esp=false;LT.aviso=n()>antes;ltLista();if(LT.aviso||$('ltm').hidden)return;}
+  LT.aviso=false;
   pausa();LT.rodando=true;LT.parar=false;const autoAntes=autoPronto;autoPronto=false; // não guarda os vídeos da fila no navegador
-  const guarda={hist:S.hist,fut:S.fut,main:S.main,ov:S.ov,mus:S.mus,media:S.media,sel:S.sel,multi:S.multi,t:S.t,nome:$('oNome').value,mexeu:$('oNome').dataset.mexeu};
+  const guarda={hist:S.hist,fut:S.fut,main:S.main,ov:S.ov,mus:S.mus,media:S.media,sel:S.sel,multi:S.multi,mk:S.mk,t:S.t,nome:$('oNome').value,mexeu:$('oNome').dataset.mexeu};
   fila.forEach(v=>{v.st='';v.msg='';});
   let feitos=0;
   for(let k=0;k<fila.length&&!LT.parar;k++){const v=fila[k];v.st='run';v.msg=`${k+1} de ${fila.length}: preparando…`;ltLista();
     try{
-      S.main=[];S.ov=[];S.mus=[];S.media=[];S.sel=null;S.multi=[];S.t=0;S.hist=[];S.fut=[];
+      S.main=[];S.ov=[];S.mus=[];S.media=[];S.sel=null;S.multi=[];S.mk=[];S.t=0;S.hist=[];S.fut=[];
       const it=g.itens.find(x=>x.i===v.gc),vt=gcVert(),ps=vt&&it.partes&&it.partes.length?it.partes:[null],fs=[v.f];
       for(let p=0;p<ps.length;p++){const c=document.createElement('canvas');c.width=vt?1080:1920;c.height=vt?1920:1080;SITE.veGCdraw(g.id,it.i,c.getContext('2d'),vt,ps[p]?p:null);
         const b=await new Promise(r=>c.toBlob(r,'image/png'));const fl=new File([b],'GC '+(p+1)+'.png',{type:'image/png'});GC_TRAVA.add(fl);fs.push(fl);}
@@ -1872,9 +2060,9 @@ async function ltExportar(){
     }catch(e){v.st='erro';v.msg=e.message||'não deu';console.error(e);}
     todos().forEach(c=>{try{c.el&&c.el.pause();}catch(x){}});S.media.forEach(F=>{try{F.url&&URL.revokeObjectURL(F.url);}catch(x){}});
     ltLista();}
-  Object.assign(S,{hist:guarda.hist,fut:guarda.fut,main:guarda.main,ov:guarda.ov,mus:guarda.mus,media:guarda.media,sel:guarda.sel,multi:guarda.multi||[]});$('oNome').value=guarda.nome;if(guarda.mexeu)$('oNome').dataset.mexeu=guarda.mexeu;else delete $('oNome').dataset.mexeu;
+  Object.assign(S,{hist:guarda.hist,fut:guarda.fut,main:guarda.main,ov:guarda.ov,mus:guarda.mus,media:guarda.media,mk:guarda.mk,sel:guarda.sel,multi:guarda.multi||[]});$('oNome').value=guarda.nome;if(guarda.mexeu)$('oNome').dataset.mexeu=guarda.mexeu;else delete $('oNome').dataset.mexeu;
   layout();tudo();seek(Math.min(guarda.t,S.total||0));
-  LT.rodando=false;autoPronto=autoAntes;ltLista();
+  LT.rodando=false;autoPronto=autoAntes;ltLista();ltConfere();tudo();
   msg(LT.parar?`Fila parada. ${feitos} vídeo(s) exportado(s).`:`Pronto: ${feitos} de ${fila.length} vídeo(s) exportado(s) com GC.`,feitos<fila.length);}
 if(SITE){$('bLote').hidden=false;$('bLote').onclick=abreLote;}
 $('ltX').onclick=()=>{if(LT.rodando){msg('A fila continua exportando. Para parar, use “■ Parar”.');}$('ltm').hidden=true;};
@@ -1882,7 +2070,8 @@ $('ltm').onclick=e=>{if(e.target===$('ltm'))$('ltX').onclick();};
 $('ltG').onchange=e=>{LT.gen=e.target.value;LT.vids.forEach(v=>{v.gc=ltAcha(v.lote);});ltLista();};
 $('ltEsc').onclick=()=>$('ltIn').click();
 $('ltIn').onchange=e=>{[...e.target.files].filter(ehVid).forEach(f=>{if(LT.vids.some(v=>v.f.name===f.name&&v.f.size===f.size))return;const lote=numLote(f.name);LT.vids.push({f,lote,gc:ltAcha(lote),st:''});});
-  LT.vids.sort((a,b)=>(+a.lote||1e9)-(+b.lote||1e9)||a.f.name.localeCompare(b.f.name));e.target.value='';ltLista();};
+  LT.vids.sort((a,b)=>(+a.lote||1e9)-(+b.lote||1e9)||a.f.name.localeCompare(b.f.name));e.target.value='';LT.aviso=false;ltLista();ltConfere();};
+$('ltEq').onchange=e=>{guardarHist();mudaEq(e.target.checked);};
 $('ltOk').onclick=ltExportar;
 
 /* ================= eventos ================= */
@@ -1905,7 +2094,7 @@ $('bMenos').onclick=()=>{const p=S.playing;pausa();seek(S.t-5);if(p)toca();};$('
 $('bExp').onclick=()=>{pausa();$('expo').hidden=false;exView(S.exp?'run':S.ult&&!S.ult.visto?'fim':'cfg');tudo();};window.temTrabalho=()=>S.main.length+S.ov.flat().length+S.mus.length>0; // usado pelo site para avisar antes de fechar a aba
 window.veCancelar=()=>{if(S.exp){S.exp.stop=true;if(S.exp.stopW)S.exp.stopW();msg('Cancelando…');}};
 $('bCanTop').onclick=()=>window.veCancelar();
-$('bExp2').onclick=()=>exportar();$('bCan').onclick=()=>window.veCancelar();
+$('bExp2').onclick=exportarConferindo;$('bMk').onclick=marcaAqui;$('bMkA').onclick=()=>pulaMarca(-1);$('bMkP').onclick=()=>pulaMarca(1);$('bCan').onclick=()=>window.veCancelar();
 $('exVolta').onclick=()=>{$('expo').hidden=true;if(S.ult&&$('exFim').hidden===false)S.ult.visto=true;const v=$('exVid');v.pause();};
 $('zoom').oninput=e=>{S.zoom=+e.target.value;desenhaTL();};
 $('pzMenos').onclick=()=>zoomTela(S.pz-.1);$('pzMais').onclick=()=>zoomTela(S.pz+.1);$('pzv').onclick=()=>zoomTela(1);
@@ -1951,12 +2140,15 @@ document.addEventListener('keydown',e=>{
   else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();pausa();seek(S.t+(e.key==='ArrowLeft'?-1:1)*(e.shiftKey?1:FD));}
   else if((e.key==='f'||e.key==='F')&&!e.ctrlKey&&!e.metaKey){e.preventDefault();fotoQuadro();}
   else if((e.key==='c'||e.key==='C')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();congelar();}
+  else if((e.key==='m'||e.key==='M')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();if(!e.repeat)marcaAqui();}
+  else if(e.key===','||e.key==='.'){e.preventDefault();pulaMarca(e.key===','?-1:1);}
   else if(e.key==='Home'){pausa();seek(0);}else if(e.key==='End'){pausa();seek(S.total);}
   else if(e.key==='i'||e.key==='I')marcar('in');else if(e.key==='o'||e.key==='O')marcar('out');
 });
 addEventListener('resize',()=>{desenhaTL();ajustaTela();});
 if(window.ResizeObserver)new ResizeObserver(()=>ajustaTela()).observe($('view'));
 if(!window.VideoEncoder||!window.AudioEncoder){$('aviso').hidden=false;$('aviso').textContent='Este navegador não consegue gravar o vídeo final. Para exportar, abra no Chrome ou no Edge atualizado, no computador.';}
+try{S.eq=localStorage.getItem('ve_eq')==='1';}catch(e){}
 numeros(document.querySelector('.tlh'));tudo();ajustaTela();render();
 
 /* ================= guardar sozinho ================= */
@@ -1971,7 +2163,7 @@ function autoProjeto(){
   const media=Fs.map(F=>{const m={id:F.id,nome:F.name,tipo:F.tipo,dur:isFinite(F.dur)?F.dur:null};if(F.txt)m.txt=F.txt;else if(F.file){m.arq=F.file.name;m.tam=F.file.size;}if(F.leg)m.leg=1;return m;});
   const it=c=>{const o={m:c.f.id,tr:c.tr};CAMPOS.forEach(k=>{if(c[k]!==undefined)o[k]=c[k];});return o;};
   return{programa:'Editor de Vídeo MB',versao:1,nome:$('oNome').value,fmt:S.fmt,fit:$('oFit').value,qual:$('oQual').value,fi:$('oFi').checked,fo:$('oFo').checked,
-    media,main:S.main.map(it),ov:S.ov.map(t=>t.map(it)),mus:S.mus.map(it),Fs};}
+    media,main:S.main.map(it),ov:S.ov.map(t=>t.map(it)),mus:S.mus.map(it),eq:S.eq,mk:guardaMarcas(),Fs};}
 async function autoSalvar(){if(!autoPronto||autoRodando)return;
   const P=autoProjeto(),Fs=P.Fs;delete P.Fs;const k=JSON.stringify(P);if(k===autoUlt)return;autoRodando=true;
   try{
