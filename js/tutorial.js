@@ -6,7 +6,7 @@ const TUT=[
  {id:'inicio',ic:'🧭',t:'Conhecendo o site',ab:'#home',
   o:'Visão geral de onde fica cada coisa. Tudo roda no seu navegador: nada é enviado para a internet.',
   s:['Todas as páginas'],
-  p:[['site_abas','Use as abas lá em cima','<b>MB</b>, <b>Capão de Angico</b>, <b>Nelore Sesmarias</b>, <b>Nelore Aurora</b> e <b>APAE</b> têm os geradores de GC de cada marca. <b>Catálogos</b> tem os catálogos em PDF. <b>Outros</b> tem as ferramentas (editor de vídeo, editor de fotos, extrator de frames, texto dos lotes, companheiros, backup e este tutorial).'],
+  p:[['site_abas','Use as abas lá em cima','<b>MB</b>, <b>Capão de Angico</b>, <b>Nelore Sesmarias</b>, <b>Nelore Aurora</b> e <b>APAE</b> têm os geradores de GC de cada marca. <b>Catálogos</b> tem os catálogos em PDF. <b>Outros</b> tem as ferramentas (editor de vídeo, editor de fotos, extrator de frames, texto dos lotes, foto do lote, companheiros, backup e este tutorial).'],
      ['site_cards','Escolha o que quer fazer','Dentro de cada aba aparecem cartões com uma prévia. Clique em <b>Abrir gerador</b> (ou Abrir catálogo / Abrir) para entrar.'],
      ['site_bt','Tela cheia e modo escuro','<b>Tela cheia</b> esconde a barra do navegador. <b>Dark mode</b> deixa o site escuro (fica salvo). Para voltar de qualquer página, use o link <b>← Voltar</b> no topo.']],
   d:['Quando sai uma versão nova, o site avisa com <b>Atualizar agora</b>, e depois mostra em <b>🆕 Novidades no site</b> o que mudou.','Use o Backup (em Outros) para levar seus catálogos em andamento para outro computador.','No celular, as telas mais usadas (geradores de GC, catálogo, texto dos lotes e tutorial) se ajustam à tela. Arraste a barra de abas para o lado para ver todas. Os editores de vídeo e fotos funcionam melhor no computador.']}]},
@@ -103,6 +103,16 @@ const TUT=[
      ['tx','Nome do leilão e localização','Digite o nome do leilão (ex.: 577° Leilão Virtual - MB Leilões); ele fica salvo. A <b>📍 localização</b> vai no fim, junto da coluna <b>OBSERVAÇÃO</b> (ex.: 📍50KM de Cuiabá sentido Jaciara). A observação não aparece no catálogo, só no texto.'],
      ['tx','Copie ou baixe','Cada lote tem seu texto com o botão <b>Copiar</b>. Dá para corrigir o texto direto na caixa antes de copiar. <b>Copiar todos</b> copia tudo de uma vez e <b>Baixar .txt</b> salva num arquivo.']],
   d:['Lote sem localização sai sem a linha 📍.','Em <b>Lotes com registro</b> dá para trocar a palavra (TOURO, MATRIZ, NOVILHA…) quando o automático não servir.']},
+ {id:'fotolote',ic:'📸',t:'Foto do lote (WhatsApp e Instagram)',ab:'#fotolote',
+  o:'Junta a foto de cada lote com uma faixa de informações (lote, quantidade, raça, peso, localização…), nas cores da marca, pronta para postar.',
+  s:['Catálogo aberto','Planilha do leilão','Geradores de GC preenchidos','Fotos JPG, PNG e WEBP'],
+  n:'Lote com quantidade sai com uma foto. Lote com registro (touro, matriz) sai com uma foto por animal.',
+  p:[['fl','Escolha de onde vêm os lotes','Em <b>Outros</b>, abra <b>Foto do lote</b>. Com o catálogo aberto, os lotes e as fotos dele já aparecem. Ou clique em <b>Importar planilha</b>, ou escolha um gerador de GC preenchido.'],
+     ['fl','Coloque as fotos','Clique em <b>Colocar as fotos</b> (ou arraste todas para a página). Com o número do lote no nome (<b>LOTE 05.jpg</b> ou <b>LOTE 05 ANIMAL 02.jpg</b>) cada uma entra sozinha no lote certo. As que não têm lote no nome ficam numa faixa amarela: escolha o lote na lista e clique na foto.'],
+     ['fl','Ajuste a foto','Arraste para posicionar e use o <b>Zoom</b>. <b>Preencher</b> ocupa todo o espaço; <b>Foto inteira</b> mostra a foto sem cortar, com o fundo desfocado. Em <b>Formato</b> escolha <b>Feed 4:5</b>, <b>Quadrada</b> ou <b>Stories</b>.'],
+     ['fl','Escolha as informações','Desmarque o que não quer na faixa. Dá para pôr um texto no alto (nome e data do leilão), ligar ou desligar o logo da MB e os telefones de Cadastros e Lances, e trocar as <b>Cores da faixa</b>.'],
+     ['fl','Baixe ou copie','<b>Baixar esta foto</b> salva uma, <b>Copiar</b> deixa pronta para colar no WhatsApp (Ctrl+V) e <b>Baixar todas (ZIP)</b> salva todos os lotes que têm foto. No celular aparece também <b>Enviar</b>.']],
+  d:['As fotos ficam só enquanto a página estiver aberta. Para outro leilão, clique em <b>Tirar todas as fotos</b>.','Matriz com cria e prenhez tem muita informação: prefira Feed ou Stories, ou desmarque alguns campos.']},
  {id:'frames',ic:'🎞',t:'Extrator de frames',ab:'#frames',
   o:'Tira várias fotos (frames) de cada vídeo para você escolher e baixar só as melhores.',
   s:['Vídeos MP4, MOV, WEBM'],
@@ -216,6 +226,8 @@ new MutationObserver(()=>{if(!$('tutorial').classList.contains('on'))para();}).o
    a entrada no topo da lista abaixo, com o mesmo v. */
 (()=>{
 const NOVIDADES=[
+ {v:'20261223b',d:'23/12',it:[
+   'Novo em Outros: 📸 Foto do lote. Junta a foto de cada lote com a faixa de informações, pronta para WhatsApp e Instagram (feed, quadrada ou Stories). Baixe uma por uma ou todas de uma vez.']},
  {v:'20261223a',d:'23/12',it:[
    'Editor de vídeo: os avisos agora aparecem num balão embaixo da tela enquanto você edita (antes só apareciam na tela de exportação).']},
  {v:'20261222c',d:'22/12',it:[

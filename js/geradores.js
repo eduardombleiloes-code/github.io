@@ -1639,7 +1639,7 @@ function faixaMonta(cfg,row,cad,local,F,parte){
         k.fillStyle=VL;k.font=fitText(k,f.v,'PopB',VS,mw)+'px PopB';k.fillText(f.v,tx,cy+100*F);cx+=w;});
       cy+=RH;});});
   // cadastros e lances (como na arte: selo com contorno + telefones)
-  let rod=0;if(cad&&!['capao','aurora','sesmarias'].includes(cfg.brand)){cy+=14;rod=cy;cy+=22;const sel='CADASTROS E LANCES';k.font='26px PopB';const sw=k.measureText(sel).width+44;
+  let rod=0;if(cad&&(cfg.comCad||!['capao','aurora','sesmarias'].includes(cfg.brand))){cy+=14;rod=cy;cy+=22;const sel='CADASTROS E LANCES';k.font='26px PopB';const sw=k.measureText(sel).width+44;
     const nums=cad.replace(/^.*?:/,'').split(/[|\/]/).map(t=>t.trim()).filter(Boolean),tx2=(nums.length?nums:[cad]).join('   ');
     const mw=FW-2*P-sw-30,ns=fitText(k,tx2,'PopB',42,mw);
     k.fillStyle=T.ac;rr(k,P,cy+6,sw,54,27);k.fill();k.fillStyle=T.bg;k.font='26px PopB';k.textAlign='center';k.fillText(sel,P+sw/2,cy+43);k.textAlign='left';
@@ -1661,7 +1661,7 @@ function faixaMonta(cfg,row,cad,local,F,parte){
   if(loteTx){const bh=100,by=y0-bh/2;x.save();x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=16;x.shadowOffsetY=5;
     const gs=x.createLinearGradient(0,by,0,by+bh);gs.addColorStop(0,'#fff1c4');gs.addColorStop(.45,T.ac);gs.addColorStop(1,escuro(T.ac.length===7?T.ac:'#E0C671',.78));x.fillStyle=gs;rr(x,tabX,by,tabW,bh,20);x.fill();x.restore();
     x.fillStyle=T.bg;x.font='30px PopM';const lw2=msr(x,'LOTE','PopM',30);x.font='30px PopM';x.fillText('LOTE',tabX+30,by+bh/2+11);x.font='68px PopB';x.fillText(loteN,tabX+30+lw2+16,by+bh/2+25);}
-  return{c,total};
+  return{c,total,aba:TH};
 }
 function makeTab(cfg){
   const root=document.createElement('section');root.className='tabpanel';root.id='tab-'+cfg.id;
@@ -1895,7 +1895,7 @@ function abrirEditorVideo(){ // editor de vídeo isolado num iframe (carrega uma
 function abrirAba(id){
   const capCat=/^catalogo-(capao|sesmarias|aurora)$/.test(id)?id.slice(9):'';if(capCat)id='catalogo';if(id==='catalogo'&&window.ccTema)window.ccTema(capCat||'mb');
   const home=id==='home';
-  const tg=TABS.find(t=>t.id===id),navId=id==='catalogo'?'catalogos':(id==='editor'||id==='frames'||id==='textos'||id==='veditor'||id==='feditor'||id==='companheiros'||id==='tutorial')?'outros':tg?(tg.brand||'home'):id; // catálogo e geradores ficam dentro da área de cada marca
+  const tg=TABS.find(t=>t.id===id),navId=id==='catalogo'?'catalogos':(id==='editor'||id==='frames'||id==='textos'||id==='fotolote'||id==='veditor'||id==='feditor'||id==='companheiros'||id==='tutorial')?'outros':tg?(tg.brand||'home'):id; // catálogo e geradores ficam dentro da área de cada marca
   document.querySelectorAll('nav.tabs .tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===navId));
   {const tb=document.querySelector('nav.tabs .tab.on');if(tb&&innerWidth<760){const n=tb.parentElement;n.scrollTo({left:tb.offsetLeft-(n.clientWidth-tb.offsetWidth)/2,behavior:'smooth'});}} // no celular, a aba aberta fica visível na barra
   $('home').classList.toggle('on',home);
@@ -1903,13 +1903,13 @@ function abrirAba(id){
   $('sesmarias').classList.toggle('on',id==='sesmarias');
   $('aurora').classList.toggle('on',id==='aurora');
   $('apae').classList.toggle('on',id==='apae');
-  $('catalogos').classList.toggle('on',id==='catalogos');$('outros').classList.toggle('on',id==='outros');$('veditor').classList.toggle('on',id==='veditor');if(id==='veditor')abrirEditorVideo();$('feditor').classList.toggle('on',id==='feditor');if(id==='feditor')abrirEditorFotos();$('frames').classList.toggle('on',id==='frames');$('textos').classList.toggle('on',id==='textos');if(id==='textos'&&window.txAbrir)window.txAbrir();$('companheiros').classList.toggle('on',id==='companheiros');$('tutorial').classList.toggle('on',id==='tutorial');if(id!=='frames'&&window.fxFechar)window.fxFechar();
+  $('catalogos').classList.toggle('on',id==='catalogos');$('outros').classList.toggle('on',id==='outros');$('veditor').classList.toggle('on',id==='veditor');if(id==='veditor')abrirEditorVideo();$('feditor').classList.toggle('on',id==='feditor');if(id==='feditor')abrirEditorFotos();$('frames').classList.toggle('on',id==='frames');$('textos').classList.toggle('on',id==='textos');if(id==='textos'&&window.txAbrir)window.txAbrir();$('fotolote').classList.toggle('on',id==='fotolote');if(id==='fotolote'&&window.flAbrir)window.flAbrir();$('companheiros').classList.toggle('on',id==='companheiros');$('tutorial').classList.toggle('on',id==='tutorial');if(id!=='frames'&&window.fxFechar)window.fxFechar();
   $('catalogo').classList.toggle('on',id==='catalogo');$('editor').classList.toggle('on',id==='editor');if(id==='editor'&&window.edAbrir)window.edAbrir();if(id==='catalogo'&&window.ccAbrir)window.ccAbrir();
   // catálogo de fazenda usa as cores da fazenda (Capão, Sesmarias, Aurora)
   const marca=id==='catalogo'?capCat:navId;
   if(marca==='capao'||marca==='sesmarias'||marca==='aurora'||marca==='apae')document.documentElement.dataset.brand=marca;else delete document.documentElement.dataset.brand;
   TABS.forEach(t=>t.root.classList.toggle('on',t.id===id));
-  ACTIVE=(home||id==='companheiros'||id==='tutorial'||id==='veditor'||id==='feditor'||id==='catalogos'||id==='catalogo'||id==='editor'||id==='frames'||id==='textos'||id==='outros'||id==='capao'||id==='sesmarias'||id==='aurora'||id==='apae')?null:TABS.find(t=>t.id===id);if(ACTIVE)ACTIVE.render();
+  ACTIVE=(home||id==='companheiros'||id==='tutorial'||id==='veditor'||id==='feditor'||id==='catalogos'||id==='catalogo'||id==='editor'||id==='frames'||id==='textos'||id==='fotolote'||id==='outros'||id==='capao'||id==='sesmarias'||id==='aurora'||id==='apae')?null:TABS.find(t=>t.id===id);if(ACTIVE)ACTIVE.render();
   window.scrollTo(0,0);
 }
 document.querySelectorAll('nav.tabs .tab').forEach(b=>b.onclick=()=>{abrirAba(b.dataset.tab);history.replaceState(null,'','#'+b.dataset.tab);});
@@ -2075,7 +2075,7 @@ function separarMatrizes(boxId){ // igual à aba MB: P.O em “Lotes e animais�
     });
   }
   try{history.scrollRestoration='manual'}catch(e){}
-  const ir=()=>{const h=location.hash.slice(1);abrirAba(h==='gc-capao-po'?'gc-capao-ind':(h==='catalogo'||h==='catalogo-capao'||h==='catalogo-sesmarias'||h==='catalogo-aurora'||h==='catalogos'||h==='veditor'||h==='feditor'||h==='editor'||h==='frames'||h==='textos'||h==='companheiros'||h==='tutorial'||h==='outros'||h==='capao'||h==='sesmarias'||h==='aurora'||h==='apae'||TABS.some(t=>t.id===h))?h:'home');};
+  const ir=()=>{const h=location.hash.slice(1);abrirAba(h==='gc-capao-po'?'gc-capao-ind':(h==='catalogo'||h==='catalogo-capao'||h==='catalogo-sesmarias'||h==='catalogo-aurora'||h==='catalogos'||h==='veditor'||h==='feditor'||h==='editor'||h==='frames'||h==='textos'||h==='fotolote'||h==='companheiros'||h==='tutorial'||h==='outros'||h==='capao'||h==='sesmarias'||h==='aurora'||h==='apae'||TABS.some(t=>t.id===h))?h:'home');};
   addEventListener('hashchange',ir);ir();
 })();
 
@@ -2153,7 +2153,7 @@ function separarMatrizes(boxId){ // igual à aba MB: P.O em “Lotes e animais�
   const extras=(r,cols)=>cols.filter(c=>!FIXOS.has(c.id)).map(c=>{const v=val(r,c.id);return v?U(c.label)+': '+v:'';}).filter(Boolean);
   const ehAnimal=L=>!L.rows.some(r=>r.qtd&&!r.reg)&&L.rows.some(r=>r.reg||r.ce||r.iabcz||r.deca||r.nome||r.pai||r.nasc);
   const PALAVRA={TOURO:['TOURO','TOUROS'],MATRIZ:['MATRIZ','MATRIZES'],MC:['MATRIZ COM CRIA','MATRIZES COM CRIA'],MP:['MATRIZ PRENHA','MATRIZES PRENHAS'],MPC:['MATRIZ PRENHA E COM CRIA','MATRIZES PRENHAS E COM CRIA']};
-  const bichoDe=r=>{const b=el('txBicho').value;if(b&&b!=='auto')return b;if(r.ce)return 'TOURO';
+  const bichoDe=(r,b=el('txBicho').value)=>{if(b&&b!=='auto')return b;if(r.ce)return 'TOURO';
     const c=CRIA.some(k=>r[k]),p=PREN.some(k=>r[k]);return c&&p?'MPC':c?'MC':p?'MP':'MATRIZ';};
   const palavra=(b,n)=>{const w=PALAVRA[b];if(w)return n===1?w[0]:w[1];return n===1?b:(/[AEIOU]$/.test(b)?b+'S':b+'ES');};
   function dadosAnimal(r,cols){
@@ -2278,6 +2278,9 @@ function separarMatrizes(boxId){ // igual à aba MB: P.O em “Lotes e animais�
       const nP=F.cols.filter(c=>!c.vazia).length;msg(`“${esc(f.name)}”: ${F.lotes.length} lote${F.lotes.length===1?'':'s'} e ${nP} coluna${nP===1?'':'s'} preenchida${nP===1?'':'s'}.`);atualiza();
     }catch(x){msg('⚠ '+esc(x.message||'Não consegui ler a planilha.'),true);}
   };
+  // leitura dos lotes usada também pela Foto do lote (js/foto-do-lote.js)
+  window.txDados={doCatalogo,doGerador,ehAnimal,bicho:r=>palavra(bichoDe(r,'auto'),1),
+    doArquivo:async f=>{const {heads,linhas}=lerTudo(await lerPlanilha(await f.arrayBuffer(),f.name));return montaDados(f.name,heads,linhas);}};
   window.txAbrir=()=>{const antes=FONTE&&FONTE.cols?FONTE.cols.map(c=>c.id).join():null;opcoes();
     if(FONTE&&FONTE.cols&&FONTE.cols.map(c=>c.id).join()===antes)fonteVista=FONTE;atualiza();};
 })();

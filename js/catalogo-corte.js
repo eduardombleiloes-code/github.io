@@ -1591,6 +1591,9 @@ window.ccImportar=f=>importarProjeto(f);
 window.ccNome=()=>PLAN_NOME||'Catálogo';
 // dados crus dos lotes (o Texto dos lotes lê as colunas da planilha por conta própria, sem usar o modelo do catálogo)
 window.ccLotesRaw=()=>LOTES.map((g,i)=>({lote:g.lote,rows:g.rows,loc:(EXTRA[i]||{}).loc}));
+// foto de um lote (ou do animal a, contando do 0) e a marca do catálogo aberto, para a Foto do lote
+window.ccFoto=(lote,a)=>{const i=LOTES.findIndex(g=>loteKey(g.lote)===loteKey(lote)),ex=EXTRA[i]||{},an=(ex.an||{})[a]||{};return an.img||ex.img||null;};
+window.ccMarca=()=>CC_TEMA;
 
 // troca o catálogo entre MB e Capão de Angico (mesmas funções; muda cores, logos e os modelos disponíveis)
 window.ccTema=t=>{
