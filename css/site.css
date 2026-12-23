@@ -610,3 +610,37 @@ nav.tabs #btnVaca.on{border-color:#d9b25f;box-shadow:inset 0 0 0 1px #d9b25f55}
 #catalogo .ytprev{max-width:640px;margin:10px 0;border-radius:10px;overflow:hidden;border:1px solid var(--line);aspect-ratio:16/9}#catalogo .ytprev canvas{width:100%;height:100%;display:block}
 #ccytP .projb{align-items:center;flex-wrap:wrap}#ccytLb{min-width:80px;text-align:center}
 .vparts[hidden]{display:none!important}
+
+/* Foto do lote */
+#fotolote [hidden]{display:none!important}
+#fotolote .flwrap{max-width:1400px;margin:0 auto;padding:16px 20px 110px}
+#fotolote .flwrap.over{outline:3px dashed var(--gold);outline-offset:-6px;border-radius:14px}
+#fotolote .flcfg{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-end;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+#fotolote .flcfg label,#fotolote .fltx{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
+#fotolote select,#fotolote .fltx input{font:inherit;color:var(--txt);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0;max-width:100%}
+#fotolote .flmsg{margin:10px 2px;font-size:14px;color:var(--mut)}#fotolote .flmsg.err{color:#b3261e}
+[data-theme=dark] #fotolote .flmsg.err{color:#ff9d92}
+#fotolote .flsoltas{background:var(--warn);border:1px solid var(--warnb);border-radius:12px;padding:10px 14px;margin:0 0 12px;font-size:13.5px}
+#fotolote .flsoltas div{display:flex;gap:8px;overflow-x:auto;margin-top:8px}
+#fotolote .flsoltas button{padding:0;background:none;border:2px solid transparent;border-radius:8px;flex:0 0 auto}#fotolote .flsoltas button:hover{border-color:var(--gold)}
+#fotolote .flsoltas img{height:72px;border-radius:6px;display:block}
+#fotolote .flgrid{display:grid;grid-template-columns:250px minmax(0,1fr) 330px;gap:16px;align-items:start}
+#fotolote .fllist{display:flex;flex-direction:column;gap:6px;max-height:78vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px}
+#fotolote .flit{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:transparent;color:var(--txt);border:1.5px solid transparent;padding:6px;font-size:13px;flex:0 0 auto}
+#fotolote .flit:hover{background:var(--hov);filter:none}#fotolote .flit.on{border-color:var(--gold);background:var(--on)}
+#fotolote .flit i{width:52px;height:44px;border-radius:6px;background:var(--sub) center/cover;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-style:normal;color:var(--mut)}
+#fotolote .flit small{display:block;font-family:'PopM',sans-serif;font-size:11.5px;color:var(--mut)}
+#fotolote .flstage{text-align:center}
+#fotolote .flcv canvas{margin:0 auto;width:auto;height:auto;max-width:100%;max-height:76vh;border-radius:10px;box-shadow:0 6px 22px #0003;cursor:grab;touch-action:pan-y}#fotolote .flcv canvas:active{cursor:grabbing}
+#fotolote .fldica{font-size:13px;color:var(--mut);margin-top:8px}
+#fotolote .flside{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+#fotolote .fll,#fotolote summary{font-family:'PopB',sans-serif;font-size:13.5px}#fotolote summary{cursor:pointer}
+#fotolote .flside .seg button{flex:1;justify-content:center;padding:8px 6px}
+#fotolote .flz{display:flex;gap:10px;align-items:center;font-size:13px}#fotolote .flz input{flex:1;accent-color:var(--acc)}
+#fotolote .flbt{display:flex;flex-wrap:wrap;gap:8px}#fotolote .flbt button{flex:1 1 auto;justify-content:center;padding:9px 10px;font-size:13px}
+#fotolote .baixa{border-top:1px solid var(--line);padding-top:12px}
+#fotolote .flcampos{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin-top:8px;max-height:210px;overflow:auto}
+#fotolote .ck,#fotolote .flcampos label{display:flex;gap:6px;align-items:center;font-size:13px}
+@media(max-width:1100px){#fotolote .flgrid{grid-template-columns:210px minmax(0,1fr)}#fotolote .flside{grid-column:1/-1}}
+@media(max-width:760px){#fotolote .flwrap{padding:10px 10px 110px}#fotolote .flcfg>*{flex:1 1 100%;justify-content:center}#fotolote .flgrid{grid-template-columns:minmax(0,1fr)}
+  #fotolote .fllist{flex-direction:row;max-height:none}#fotolote .flit{width:190px}#fotolote .flcv canvas{max-height:64vh}}
