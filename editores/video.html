@@ -165,6 +165,10 @@ button.big{padding:12px;font-size:15px;font-weight:800}
 .selb i{position:absolute;width:14px;height:14px;background:#fff;border:2px solid var(--gold);border-radius:3px;margin:-7px 0 0 -7px}
 .selb i[data-c=nw]{left:0;top:0;cursor:nwse-resize}.selb i[data-c=ne]{left:100%;top:0;cursor:nesw-resize}.selb i[data-c=sw]{left:0;top:100%;cursor:nesw-resize}.selb i[data-c=se]{left:100%;top:100%;cursor:nwse-resize}
 .selb i[data-c=n]{left:50%;top:0;cursor:ns-resize}.selb i[data-c=s]{left:50%;top:100%;cursor:ns-resize}.selb i[data-c=w]{left:0;top:50%;cursor:ew-resize}.selb i[data-c=e]{left:100%;top:50%;cursor:ew-resize}
+.zdm{position:absolute;overflow:hidden;pointer-events:none}.zdm i{position:absolute;box-shadow:0 0 0 9999px rgba(0,0,0,.5)}.zdm[hidden],.zdb[hidden]{display:none}
+.zdb{border-color:#19b5c9;touch-action:none}.zdb i{border-color:#19b5c9}.zdb b{position:absolute;left:0;top:0;background:#19b5c9;color:#04272c;font-size:11px;font-weight:700;padding:1px 7px;border-radius:0 0 6px 0;white-space:nowrap;pointer-events:none}
+.clip .zd{position:absolute;top:0;height:18px;z-index:4;background:rgba(25,181,201,.9);color:#04272c;border-radius:4px;font-size:10.5px;font-weight:700;line-height:18px;padding:0 9px;white-space:nowrap;overflow:hidden;cursor:grab;touch-action:none}.clip .zd.on{background:#7ff0ff;box-shadow:inset 0 0 0 2px #04272c}
+.clip .zd u{position:absolute;top:0;bottom:0;width:7px;cursor:ew-resize;background:rgba(4,39,44,.45)}.clip .zd u:first-of-type{left:0}.clip .zd u:last-of-type{right:0}
 .rows{position:absolute;left:0;right:0;top:24px}
 .rw{position:relative;border-bottom:1px solid var(--ln);background:rgba(127,127,127,.03)}
 .rw.nova{height:24px;border:1.5px dashed var(--ln);border-radius:6px;margin:2px 0 4px;display:flex;align-items:center;padding-left:10px;font-size:11px;color:var(--mut)}
@@ -233,14 +237,14 @@ button.big{padding:12px;font-size:15px;font-weight:800}
     <span class="sp"></span>
     <button id="bExp" class="go" disabled>⤓ Exportar</button><button id="bCanTop" title="Cancelar e apagar esta exportação" hidden>✕ Cancelar</button>
   </div>
-  <div class="view" id="view"><div class="cvw" id="cvw"><canvas id="cv" width="1280" height="720"></canvas><div class="selb" id="selb" hidden><i data-c="nw"></i><i data-c="ne"></i><i data-c="sw"></i><i data-c="se"></i><i data-c="n"></i><i data-c="s"></i><i data-c="w"></i><i data-c="e"></i></div></div></div>
+  <div class="view" id="view"><div class="cvw" id="cvw"><canvas id="cv" width="1280" height="720"></canvas><div class="selb" id="selb" hidden><i data-c="nw"></i><i data-c="ne"></i><i data-c="sw"></i><i data-c="se"></i><i data-c="n"></i><i data-c="s"></i><i data-c="w"></i><i data-c="e"></i></div><div class="zdm" id="zdm" hidden><i></i></div><div class="selb zdb" id="zdb" hidden><b></b><i data-c="nw"></i><i data-c="ne"></i><i data-c="sw"></i><i data-c="se"></i></div></div></div>
   <div class="ctl"><button class="ic" id="bIni" title="Início (Home)">⏮</button><button class="ic" id="bMenos" title="Voltar 5 s">↺5</button><button class="play" id="bPlay" title="Tocar / pausar (espaço)">▶</button><button class="ic" id="bMais" title="Avançar 5 s">5↻</button><button class="ic" id="bFim" title="Fim (End)">⏭</button>
     <span class="tm" id="tm">0:00.0 <span>/ 0:00.0</span></span><span class="pz"><button class="ic" id="pzMenos" title="Diminuir a prévia (Ctrl + rodinha)">−</button><button class="ic" id="pzv" title="Voltar a caber na tela">100%</button><button class="ic" id="pzMais" title="Aumentar a prévia (Ctrl + rodinha)">+</button></span></div>
 </section>
 <aside class="prop" id="pBody"></aside>
 <nav class="rail" id="rail"></nav>
 <div class="tl"><div class="tlres" id="tlres" title="Arraste para aumentar ou diminuir a linha do tempo (dois cliques volta ao normal)"></div>
-  <div class="tlh"><button class="ic" id="bSplit" title="Dividir no cursor (S)">✂</button><button class="ic" id="bDel" title="Remover trecho (Delete)">🗑</button><button class="ic" id="bFoto" title="Baixar a foto deste quadro, do jeito que aparece na prévia, no tamanho do vídeo (F)">📷</button><button class="ic" id="bCong" title="Congelar quadro: para a imagem do vídeo neste ponto por alguns segundos (C)">⏸</button><button class="ic" id="bMk" title="Marcar este ponto, mesmo com o vídeo tocando (M). Em cima de uma marca, tira a marca">🚩</button><button class="ic" id="bMkA" title="Ir para a marca anterior (tecla ,)" disabled>⇤</button><button class="ic" id="bMkP" title="Ir para a próxima marca (tecla .)" disabled>⇥</button><span id="tinfo"></span><span class="sp"></span>🔍<input type="range" id="zoom" min="8" max="240" value="60"></div>
+  <div class="tlh"><button class="ic" id="bSplit" title="Dividir no cursor (S)">✂</button><button class="ic" id="bDel" title="Remover trecho (Delete)">🗑</button><button class="ic" id="bFoto" title="Baixar a foto deste quadro, do jeito que aparece na prévia, no tamanho do vídeo (F)">📷</button><button class="ic" id="bCong" title="Congelar quadro: para a imagem do vídeo neste ponto por alguns segundos (C)">⏸</button><button class="ic" id="bZd" title="Zoom de destaque: aproxima uma parte da tela por alguns segundos e volta (Z)">🎯</button><button class="ic" id="bMk" title="Marcar este ponto, mesmo com o vídeo tocando (M). Em cima de uma marca, tira a marca">🚩</button><button class="ic" id="bMkA" title="Ir para a marca anterior (tecla ,)" disabled>⇤</button><button class="ic" id="bMkP" title="Ir para a próxima marca (tecla .)" disabled>⇥</button><span id="tinfo"></span><span class="sp"></span>🔍<input type="range" id="zoom" min="8" max="240" value="60"></div>
   <div class="scroll" id="scroll"><div class="track" id="track"><div class="ruler" id="ruler"></div><div class="rows" id="rows"></div><div id="mks"></div><div class="ph" id="ph"></div></div></div>
 </div>
 <div class="ctx" id="ctx" hidden></div>
@@ -353,7 +357,7 @@ const ICON=Object.fromEntries(Object.entries(TR).map(([k,v])=>[k,v[1]]));
 const SEM_SOBRA=['corte','preto','branco']; // essas não sobrepõem os dois trechos
 const FPS=30,FD=1/FPS,IMG_DUR=5;
 // propriedades de cada item que entram no desfazer e na cópia
-const CAMPOS=['trava','rcl','rct','rcr','rcb','in','out','start','vol','mudo','x','y','s','o','sp','hdrfix','fi','fo','flt','br','ct','sa','hu','bl','mh','mv','afi','afo','anim','and','ans','duck','dk','kb','kz','kfx','kfy'];
+const CAMPOS=['trava','rcl','rct','rcr','rcb','in','out','start','vol','mudo','x','y','s','o','sp','hdrfix','fi','fo','flt','br','ct','sa','hu','bl','mh','mv','afi','afo','anim','and','ans','duck','dk','kb','kz','kfx','kfy','zd'];
 let INTERNO=false;
 const SITE=(()=>{try{return parent!==window&&parent.veGCs?parent:null;}catch(e){return null;}})();
 // imagens e a tela não podem ser arrastadas como arquivo (isso criava cópias “download”)
@@ -426,6 +430,17 @@ function caixa(it,W,H,nat){
   const fill=P.fit()==='preencher',b=it.f.txt?Math.min(W,H)/2160*it.s:(fill?Math.max:Math.min)(W/w,H/h)*it.s,dw=w*b,dh=h*b;
   return{x:W/2+it.x*W-dw/2,y:H/2+it.y*H-dh/2,w:dw,h:dh};
 }
+// zoom de destaque: it.zd = [{id, a, b (começo e fim, no tempo do arquivo), u, v (centro, em fração da caixa do item), z (quanto aproxima), r (segundos para aproximar e voltar)}]
+// (a lista nunca é alterada no lugar: cada mudança cria outra, porque desfazer, copiar e dividir compartilham a mesma)
+const zdT=(it,d)=>[it.start+(d.a-it.in)/vel(it),it.start+(d.b-it.in)/vel(it)];
+function zoomD(it,T){
+  if(!it.zd||T==null||!ehMain(it))return null;
+  for(const d of it.zd){const[a,b]=zdT(it,d);if(T<a||T>=b)continue;
+    const R=Math.min(d.r,(b-a)/2),q=R>0?clamp(Math.min(T-a,b-T)/R,0,1):1;return{d,z:Math.pow(d.z,suave(q))};}
+  return null;
+}
+// parte da tela que o zoom mostra (sempre dentro do quadro); r = caixa do item
+function regiaoZ(d,r,W,H){const w=W/d.z,h=H/d.z;return{x:clamp(r.x+r.w*d.u-w/2,0,W-w),y:clamp(r.y+r.h*d.v-h/2,0,H-h),w,h};}
 // fx: {dx,dy,k (escala),ang (graus),blur}
 function desenha(x,W,H,it,fs,dx,alpha,fx){
   if(!fs||!fs.src)return;const rot=fs.rot||0,r=caixa(it,W,H,natural(fs.src,rot));if(!r)return;fx=fx||{};
@@ -444,6 +459,9 @@ function desenha(x,W,H,it,fs,dx,alpha,fx){
   if(ak!==1){const qx=r.x+r.w/2,qy=r.y+r.h/2;x.translate(qx,qy);x.scale(ak,ak);x.translate(-qx,-qy);}
   if(k!==1||fx.ang){x.translate(W/2+dx,H/2+(fx.dy||0));x.scale(k,k);x.rotate((fx.ang||0)*Math.PI/180);x.translate(-W/2,-H/2);}
   else x.translate(dx,fx.dy||0);
+  const zd=P.semZd?null:zoomD(it,P.T);
+  if(zd&&zd.z>1){const g=regiaoZ(zd.d,r,W,H),px=g.x*zd.d.z/(zd.d.z-1),py=g.y*zd.d.z/(zd.d.z-1); // ponto que fica parado enquanto aproxima
+    x.beginPath();x.rect(0,0,W,H);x.clip();x.translate(px,py);x.scale(zd.z,zd.z);x.translate(-px,-py);}
   // recorte (alças do meio das bordas): mostra só a parte que ficou
   if(it.rcl||it.rct||it.rcr||it.rcb){x.beginPath();x.rect(r.x+r.w*(it.rcl||0),r.y+r.h*(it.rct||0),r.w*(1-(it.rcl||0)-(it.rcr||0)),r.h*(1-(it.rct||0)-(it.rcb||0)));x.clip();}
   // zoom animado (Ken Burns): aproxima ou afasta devagar num ponto, sem sair da caixa do item
@@ -518,7 +536,8 @@ function marca(x,W,H,m){
   x.save();x.globalAlpha=m.op;x.imageSmoothingQuality='high';x.drawImage(m.img,px,py,w,h);x.restore();
 }
 const fontePrev=it=>it.f.tipo==='img'?{src:it.f.img}:{src:it.el};
-function render(){quadro(cx,cv.width,cv.height,S.t,fontePrev);caixaSel();}
+// com um zoom de destaque selecionado e o vídeo parado, a prévia mostra a tela inteira, para escolher a parte
+function render(){S.semZd=!S.playing&&!!zdSel();quadro(cx,cv.width,cv.height,S.t,fontePrev);S.semZd=false;caixaSel();}
 
 /* ================= mídia ================= */
 function novoVideo(url){const v=document.createElement('video');v.src=url;v.preload='auto';v.playsInline=true;return v;}
@@ -800,7 +819,7 @@ function seek(T){
   render();atualizaTempo();
 }
 function toca(){if(!S.total)return;if(S.t>=S.total-.05)S.t=0;S.playing=true;S.t0=S.t;S.n0=performance.now();$('bPlay').textContent='❚❚';requestAnimationFrame(loop);}
-function pausa(){if(!S.playing)return;S.playing=false;$('bPlay').textContent='▶';todos().forEach(c=>{if(c.el&&!c.el.paused)c.el.pause();});}
+function pausa(){if(!S.playing)return;S.playing=false;$('bPlay').textContent='▶';todos().forEach(c=>{if(c.el&&!c.el.paused)c.el.pause();});if(zdSel())render();}
 function loop(now){
   if(!S.playing)return;
   S.t=S.t0+(now-S.n0)/1000;
@@ -841,7 +860,7 @@ function alvosTrava(it){const W=cv.width,H=cv.height,ax=[0,W,W/2],ay=[0,H,H/2];
   return{ax,ay};}
 function melhor(pts,alvos,lim){let b=null;pts.forEach(p=>alvos.forEach(a=>{const d=a-p;if(Math.abs(d)<=lim&&(!b||Math.abs(d)<Math.abs(b[0])))b=[d,a];}));return b;}
 function caixaSel(){
-  const b=$('selb'),r=rectSel();if(!r){b.hidden=true;return;}
+  const b=$('selb'),r=zdCaixa()?null:rectSel();if(!r){b.hidden=true;return;}
   const k=cv.clientWidth/cv.width;b.hidden=false;
   b.style.left=(cv.offsetLeft+r.x*k)+'px';b.style.top=(cv.offsetTop+r.y*k)+'px';b.style.width=(r.w*k)+'px';b.style.height=(r.h*k)+'px';
 }
@@ -890,12 +909,93 @@ function guias(gx,gy){const w=$('cvw');w.querySelectorAll('.guia').forEach(e=>e.
   gy.forEach(y=>{const d=document.createElement('div');d.className='guia h';d.style.top=(cv.offsetTop+y*k)+'px';d.style.left=cv.offsetLeft+'px';d.style.width=cv.clientWidth+'px';w.appendChild(d);});}
 // clicar na tela seleciona o item de cima naquele ponto
 cv.addEventListener('pointerdown',e=>{
+  if(!$('zdb').hidden){zdPuxa(e,true);return;} // escolhendo a parte do zoom: clicar fora do quadro leva ele até ali
   const k=cv.clientWidth/cv.width,r=cv.getBoundingClientRect(),px=(e.clientX-r.left)/k,py=(e.clientY-r.top)/k;
   const ordem=[];S.ov.forEach(t=>t.forEach(it=>{if(ativoOv(it,S.t))ordem.push(it);}));ordem.push(...ativosMain(S.t).reverse());
   const hit=ordem.find(it=>{const fs=fontePrev(it);if(!fs.src)return false;const b=caixa(it,cv.width,cv.height,natural(fs.src,0));return b&&px>=b.x&&px<=b.x+b.w&&py>=b.y&&py<=b.y+b.h;});
   if(hit){S.sel=hit;S.trSel=null;tudo();render();$('selb').dispatchEvent(new PointerEvent('pointerdown',{clientX:e.clientX,clientY:e.clientY,bubbles:false}));}
 });
 addEventListener('resize',()=>caixaSel());
+
+/* ================= zoom de destaque ================= */
+const ZMIN=1.2,ZMAX=5,ZLEN=.3; // ZLEN: menor duração, em segundos
+// zoom selecionado: {c,d}, ou null (some sozinho quando outro item é selecionado, ou se o zoom foi apagado/desfeito)
+function zdSel(){const q=S.zs;if(!q||S.sel!==q.c||S.trSel||S.multi.length>1||!S.main.includes(q.c))return null;const d=(q.c.zd||[]).find(d=>d.id===q.id);return d?{c:q.c,d}:null;}
+const zdMuda=(c,id,m)=>{c.zd=c.zd.map(d=>d.id===id?{...d,...m}:d);};
+// de onde até onde este zoom pode ir (linha do tempo): dentro do trecho e sem passar por cima de outro zoom
+function zdLim(c,d){let a=c.start,b=c.start+len(c);const[t1]=zdT(c,d);(c.zd||[]).forEach(o=>{if(o.id===d.id)return;const[x,y]=zdT(c,o);if(x<t1)a=Math.max(a,y);else b=Math.min(b,x);});return[a,b];}
+// parte visível do zoom no trecho (dividir ou aparar pode esconder um pedaço)
+function zdVis(c,d){const[a,b]=zdT(c,d);return[Math.max(a,c.start),Math.min(b,c.start+len(c))];}
+function zdPoe(c,id,t1,t2){const f=t=>c.in+(t-c.start)*vel(c);zdMuda(c,id,{a:f(t1),b:f(t2)});}
+function zdEscolhe(c,d){S.multi=[];S.trSel=null;S.sel=c;S.zs={c,id:d.id};if(S.recolhe){S.recolhe=false;document.body.classList.remove('semprop');}}
+function zdNovo(){
+  let c=S.sel&&ehMain(S.sel)&&ativosMain(S.t).includes(S.sel)?S.sel:null;if(!c){const a=ativosMain(S.t);c=a[a.length-1];}
+  if(!c){msg('Coloque o cursor em cima de um vídeo ou foto da trilha principal para dar o zoom.',true);return;}
+  pausa();const T=S.t,fim=c.start+len(c),L=(c.zd||[]).map(d=>({d,v:zdVis(c,d)})).filter(x=>x.v[1]>x.v[0]);
+  const ja=L.find(x=>T>=x.v[0]-1e-6&&T<x.v[1]-1e-6);if(ja){zdEscolhe(c,ja.d);tudo();render();return;}
+  // 3 s a partir do cursor; se não couber, começa um pouco antes
+  const ant=Math.max(c.start,...L.filter(x=>x.v[1]<=T+1e-6).map(x=>x.v[1])),prox=Math.min(fim,...L.filter(x=>x.v[0]>=T-1e-6).map(x=>x.v[0]));
+  const b=Math.min(T+3,prox),a=Math.max(ant,Math.min(T,b-1.5));if(b-a<ZLEN){msg('Não cabe um zoom aqui. Coloque o cursor num ponto com mais espaço.',true);return;}
+  const r=rectCheio(c),d={id:Math.max(0,...(c.zd||[]).map(d=>d.id))+1,a:0,b:0,u:r&&r.w?(cv.width/2-r.x)/r.w:.5,v:r&&r.h?(cv.height/2-r.y)/r.h:.5,z:2,r:.6};
+  guardarHist();c.zd=[...(c.zd||[]),d];zdPoe(c,d.id,a,b);zdEscolhe(c,d);tudo();render();
+  msg('Arraste o quadro azul até a parte que quer destacar e puxe os cantos. Depois clique em “Ver o zoom”.');
+}
+function zdTira(c,id){pausa();guardarHist();c.zd=c.zd.filter(d=>d.id!==id);S.zs=null;tudo();render();}
+function zdVer(c,d){pausa();seek(Math.max(0,zdVis(c,d)[0]-.7));toca();}
+function zdFecha(){S.zs=null;tudo();render();}
+// quadro azul na tela, com o resto escurecido; devolve true se está à mostra
+function zdCaixa(){
+  const q=zdSel(),M=$('zdm'),B=$('zdb'),v=q&&zdVis(q.c,q.d),r=q&&!S.playing&&S.t>=v[0]-.02&&S.t<=v[1]+.02&&ativosMain(S.t).includes(q.c)?rectCheio(q.c):null;
+  M.hidden=B.hidden=!r;if(!r)return false;
+  const k=cv.clientWidth/cv.width,g=regiaoZ(q.d,r,cv.width,cv.height),p=(e,x,y,w,h)=>{e.style.left=x+'px';e.style.top=y+'px';e.style.width=w+'px';e.style.height=h+'px';};
+  p(M,cv.offsetLeft,cv.offsetTop,cv.clientWidth,cv.clientHeight);p(M.firstChild,g.x*k,g.y*k,g.w*k,g.h*k);p(B,cv.offsetLeft+g.x*k,cv.offsetTop+g.y*k,g.w*k,g.h*k);
+  B.querySelector('b').textContent='🎯 '+zdX(q.d.z);return true;}
+const zdX=z=>String(+z.toFixed(1)).replace('.',',')+'×';
+function zdPuxa(e,aqui){
+  const q=zdSel(),r=q&&rectCheio(q.c);if(!r)return;e.preventDefault();e.stopPropagation();
+  const{c,d}=q,W=cv.width,H=cv.height,k=cv.clientWidth/W,g0=regiaoZ(d,r,W,H),x0=e.clientX,y0=e.clientY,q0=aqui?null:e.target.dataset.c;let h=false;
+  const poe=(x,y,w)=>{if(!h){h=true;guardarHist();$('bUndo').disabled=false;$('bRedo').disabled=true;}zdMuda(c,d.id,{z:W/w,u:(x+w/2-r.x)/r.w,v:(y+w*H/W/2-r.y)/r.h});render();
+    const s=$('zdZ');if(s){s.value=(W/w).toFixed(1);if(s._num)s._num.value=(W/w).toFixed(1).replace('.',',');$('zdZv').textContent=(W/w).toFixed(1)+'×';}};
+  if(aqui){const b=cv.getBoundingClientRect();g0.x=clamp((e.clientX-b.left)/k-g0.w/2,0,W-g0.w);g0.y=clamp((e.clientY-b.top)/k-g0.h/2,0,H-g0.h);poe(g0.x,g0.y,g0.w);}
+  const mv=ev2=>{const dx=(ev2.clientX-x0)/k,dy=(ev2.clientY-y0)/k;if(!h&&!dx&&!dy)return;
+    if(!q0){poe(clamp(g0.x+dx,0,W-g0.w),clamp(g0.y+dy,0,H-g0.h),g0.w);return;}
+    // cantos: muda o tamanho com o canto oposto parado, na proporção da tela
+    const sx=q0.includes('e')?1:-1,sy=q0.includes('s')?1:-1,ax=sx>0?g0.x:g0.x+g0.w,ay=sy>0?g0.y:g0.y+g0.h;
+    const cabe=Math.min(sx>0?W-ax:ax,(sy>0?H-ay:ay)*W/H),w=clamp(Math.max(g0.w+sx*dx,(g0.h+sy*dy)*W/H),W/ZMAX,Math.min(cabe,W/ZMIN)),hh=w*H/W;
+    poe(sx>0?ax:ax-w,sy>0?ay:ay-hh,w);};
+  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);};
+  addEventListener('pointermove',mv);addEventListener('pointerup',up);
+}
+$('zdb').onpointerdown=e=>zdPuxa(e);
+// barra do zoom em cima do trecho, na linha do tempo: arrastar muda a hora, as pontas mudam a duração
+function zdBarras(c,el){
+  (c.zd||[]).forEach(d=>{const[a,b]=zdVis(c,d);if(b-a<.02)return;
+    const e=document.createElement('div'),q=zdSel();e.className='zd'+(q&&q.c===c&&q.d.id===d.id?' on':'');e.style.left=(a-c.start)*S.zoom+'px';e.style.width=(b-a)*S.zoom+'px';
+    e.title='Zoom de destaque: clique para ajustar, arraste para mudar a hora, puxe as pontas para mudar a duração';e.innerHTML=`🎯 ${zdX(d.z)}<u></u><u></u>`;
+    e.onpointerdown=ev=>{ev.stopPropagation();if(ev.button!==0)return;ev.preventDefault();zdArrasta(ev,c,d,ev.target===e.children[0]?'a':ev.target===e.children[1]?'b':'');};
+    e.oncontextmenu=ev=>{ev.stopPropagation();menu(ev,[['▶','Ver o zoom','',()=>{zdEscolhe(c,d);tudo();zdVer(c,d);}],null,['🗑','Tirar este zoom','',()=>zdTira(c,d.id)]]);};
+    el.appendChild(e);});}
+function zdArrasta(e,c,d,ponta){
+  pausa();zdEscolhe(c,d);const x0=e.clientX,[a0,b0]=zdVis(c,d),[la,lb]=zdLim(c,d),T0=S.t;let mov=false;tudo();
+  if(T0<a0||T0>=b0)seek((a0+b0)/2);else render();
+  const mv=ev2=>{const dt=(ev2.clientX-x0)/S.zoom;if(!mov){if(Math.abs(ev2.clientX-x0)<4)return;mov=true;guardarHist();}
+    let a=a0,b=b0;if(ponta==='a')a=clamp(a0+dt,la,b0-ZLEN);else if(ponta==='b')b=clamp(b0+dt,a0+ZLEN,lb);else{const m=clamp(dt,la-a0,lb-b0);a+=m;b+=m;}
+    zdPoe(c,d.id,a,b);desenhaTL();seek(ponta==='b'?b-.01:a);};
+  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);if(mov)tudo();};
+  addEventListener('pointermove',mv);addEventListener('pointerup',up);
+}
+function zdPainel(B,{c,d}){
+  const[a,b]=zdVis(c,d),[,lb]=zdLim(c,d),max=Math.max(ZLEN,Math.floor((lb-a)*10)/10);
+  B.innerHTML=`<div class="box"><h3>ZOOM DE DESTAQUE</h3><div class="nm">${esc(c.f.name)}</div><div class="sub">De ${fmt(a)} até ${fmt(b)}</div>
+    <p class="dica" style="margin:-4px 0 10px">Na tela, arraste o <b>quadro azul</b> até a parte que quer destacar e puxe os cantos. O GC e os textos por cima não se mexem.</p>
+    ${sl('zdZ','Quanto aproxima',d.z.toFixed(1),ZMIN,ZMAX,.1,'×')}${sl('zdD','Duração',(b-a).toFixed(1),ZLEN,max,.1,' s')}${sl('zdR','Tempo para aproximar e voltar',d.r.toFixed(1),0,2,.1,' s')}
+    <div class="row"><button id="zdVe" class="go">▶ Ver o zoom</button></div><div class="row"><button id="zdOk">✓ Pronto</button><button id="zdX">🗑 Tirar o zoom</button></div></div>`;
+  const lg=(id,suf,fn)=>{const el=$(id);el.onpointerdown=el.onfocus=()=>{if(!el._h){el._h=1;guardarHist();$('bUndo').disabled=false;$('bRedo').disabled=true;}};el.onchange=()=>{el._h=0;};el.oninput=()=>{$(id+'v').textContent=el.value+suf;fn(+el.value);desenhaTL();render();};};
+  lg('zdZ','×',v=>zdMuda(c,d.id,{z:v}));lg('zdD',' s',v=>zdPoe(c,d.id,a,Math.min(a+v,lb)));lg('zdR',' s',v=>zdMuda(c,d.id,{r:v}));
+  const at=fn=>()=>{const q=zdSel();if(q)fn(q.c,q.d);};
+  $('zdVe').onclick=at(zdVer);$('zdOk').onclick=zdFecha;$('zdX').onclick=at((c,d)=>zdTira(c,d.id));numeros(B);
+}
+$('bZd').onclick=zdNovo;
 
 /* ================= edição ================= */
 // marcadores: cada marca fica presa ao vídeo (item + tempo no arquivo), então acompanha os cortes e mudanças de lugar
@@ -1032,7 +1132,8 @@ function bloco(c){
   d.innerHTML=`<div class="th">${th}</div>${p&&p.ovl?`<div class="ovl" style="width:${p.ovl*Z}px"></div>`:''}<div class="lb">${esc(c.f.name)} <small>${fmt(L)}${c.mudo?' · sem som':''}</small></div><div class="hl" title="Arraste para cortar o começo"></div><div class="hr" title="Arraste para cortar o fim"></div>`;
   if(mus){const cv2=d.querySelector('.th canvas'),W2=Math.min(8000,Math.max(1,Math.round(w))),H2=38;cv2.width=W2;cv2.height=H2;const o=F.onda;
     if(o){const x=cv2.getContext('2d');x.fillStyle='rgba(255,255,255,.55)';for(let i=0;i<W2;i+=2){const t=c.in+i/W2*(c.out-c.in),v=o[Math.floor(t*20)]||0,hh=Math.max(1,v*H2*.9);x.fillRect(i,(H2-hh)/2,1.5,hh);}}}
-  d.onpointerdown=e=>{if(e.target.classList.contains('hl')||e.target.classList.contains('hr'))apara(e,c,e.target.classList.contains('hl')?'in':'out');else arrasta(e,c,d);};
+  if(main)zdBarras(c,d);
+  d.onpointerdown=e=>{if(S.zs){S.zs=null;render();}if(e.target.classList.contains('hl')||e.target.classList.contains('hr'))apara(e,c,e.target.classList.contains('hl')?'in':'out');else arrasta(e,c,d);};
   return d;
 }
 // ímã: ao chegar perto do fim/começo de outro item, do cursor ou do fim do vídeo, o item "trava" ali; continuando a arrastar, passa normalmente
@@ -1173,7 +1274,7 @@ function rail(){
   const c=S.sel,r=$('rail');
   r.innerHTML=ABAS.map(a=>{if(!a)return'<hr>';const[k,n]=a;const off=abaOff(k,c);
     return`<button data-k="${k}" class="${S.aba===k&&!S.recolhe?'on':''}${off?' off':''}" title="${n}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICO[k]}</svg><span>${n}</span></button>`;}).join('');
-  r.querySelectorAll('button').forEach(b=>b.onclick=()=>{const k=b.dataset.k;
+  r.querySelectorAll('button').forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(zdSel()){S.zs=null;S.aba=k;tudo();render();return;}
     // clicar de novo na aba aberta recolhe o painel; clicar em outra (ou na mesma, recolhida) abre
     if(S.aba===k&&!S.recolhe)S.recolhe=true;else{S.recolhe=false;S.aba=k;}
     document.body.classList.toggle('semprop',!!S.recolhe);painel();});
@@ -1231,10 +1332,10 @@ function painelVarios(B){
 }
 function painel(){
   if(S.sel&&abaOff(S.aba,S.sel)&&S.aba!=='trans')S.aba=S.sel.f.txt?'texto':'item';
-  rail();
+  rail();const zq=zdSel();if(zq){zdPainel($('pBody'),zq);return;}
   const c=S.sel,B=$('pBody'),aba=S.aba,nomeAba=(ABAS.find(a=>a&&a[0]===aba)||[])[1]||'';
   const h3=`<h3>${nomeAba.toUpperCase()}</h3>`;
-  if(aba==='ajuda'){B.innerHTML=`<div class="box">${h3}<p class="dica" style="margin:0;font-size:12px;line-height:1.9"><kbd>Espaço</kbd> tocar/pausar<br><kbd>S</kbd> dividir no cursor<br><kbd>F</kbd> baixar a foto do quadro · <kbd>C</kbd> congelar o quadro (3 s)<br><kbd>M</kbd> marcar o ponto, mesmo tocando (de novo na marca: tira) · <kbd>,</kbd> <kbd>.</kbd> marca anterior / próxima<br><kbd>Delete</kbd> remover o item (ou os selecionados)<br><kbd>Ctrl</kbd>/<kbd>Shift</kbd> + clique: selecionar vários · arrastar no vazio da linha do tempo: laço<br><kbd>Ctrl+A</kbd> selecionar tudo · <kbd>Ctrl+D</kbd> duplicar os selecionados<br><kbd>←</kbd><kbd>→</kbd> 1 quadro · com <kbd>Shift</kbd>: 1 s<br><kbd>I</kbd>/<kbd>O</kbd> começo/fim no cursor<br><kbd>Ctrl+Z</kbd> desfazer · <kbd>Ctrl+Y</kbd> refazer<br><kbd>Ctrl+C</kbd>/<kbd>Ctrl+V</kbd> copiar e colar<br>Botão direito na linha do tempo: mais opções<br>Na tela: arraste o item e puxe os cantos para redimensionar</p></div>`;return;}
+  if(aba==='ajuda'){B.innerHTML=`<div class="box">${h3}<p class="dica" style="margin:0;font-size:12px;line-height:1.9"><kbd>Espaço</kbd> tocar/pausar<br><kbd>S</kbd> dividir no cursor<br><kbd>F</kbd> baixar a foto do quadro · <kbd>C</kbd> congelar o quadro (3 s)<br><kbd>Z</kbd> zoom de destaque numa parte da tela<br><kbd>M</kbd> marcar o ponto, mesmo tocando (de novo na marca: tira) · <kbd>,</kbd> <kbd>.</kbd> marca anterior / próxima<br><kbd>Delete</kbd> remover o item (ou os selecionados)<br><kbd>Ctrl</kbd>/<kbd>Shift</kbd> + clique: selecionar vários · arrastar no vazio da linha do tempo: laço<br><kbd>Ctrl+A</kbd> selecionar tudo · <kbd>Ctrl+D</kbd> duplicar os selecionados<br><kbd>←</kbd><kbd>→</kbd> 1 quadro · com <kbd>Shift</kbd>: 1 s<br><kbd>I</kbd>/<kbd>O</kbd> começo/fim no cursor<br><kbd>Ctrl+Z</kbd> desfazer · <kbd>Ctrl+Y</kbd> refazer<br><kbd>Ctrl+C</kbd>/<kbd>Ctrl+V</kbd> copiar e colar<br>Botão direito na linha do tempo: mais opções<br>Na tela: arraste o item e puxe os cantos para redimensionar</p></div>`;return;}
   if(S.multi.length>1&&aba!=='ajuda'){painelVarios(B);return;}
   if(!c){B.innerHTML=`<div class="box">${h3}<p class="nada">Selecione um item na linha do tempo ou clique nele na tela.</p></div>`;return;}
   const main=ehMain(c),img=c.f.tipo==='img',i=S.main.indexOf(c),mus=ehMus(c);
@@ -1305,7 +1406,8 @@ function painel(){
       <div class="seg" id="kbM">${[['','Desligado'],['in','Aproximar'],['out','Afastar']].map(([k,n])=>`<button data-k="${k}" class="${(c.kb||'')===k?'on':''}">${n}</button>`).join('')}</div>
       ${c.kb?`${sl('cKz','Quanto aproxima',Math.round((c.kz||1.3)*100),105,250,1,'%')}
       <div class="ex-lb" style="margin:6px 0 4px">Ponto do zoom</div><div class="kbp" id="kbP">${[-1,0,1].map(j=>[-1,0,1].map(i=>`<button data-x="${i}" data-y="${j}" class="${Math.round((c.kfx||0)/.3)===i&&Math.round((c.kfy||0)/.3)===j?'on':''}"></button>`).join('')).join('')}</div>`:''}
-      <p class="dica">Aproxima (ou afasta) devagar do começo ao fim do item. Bom para fotos de animais e para dar movimento a vídeo parado.</p></div>`;
+      <p class="dica">Aproxima (ou afasta) devagar do começo ao fim do item. Bom para fotos de animais e para dar movimento a vídeo parado.</p></div>
+      ${main?'<div class="box"><h3>ZOOM DE DESTAQUE</h3><div class="row"><button id="efZd">🎯 Destacar uma parte da tela</button></div><p class="dica">Aproxima só uma parte da tela por alguns segundos, a partir do cursor, e volta ao normal.</p></div>':''}`;
   }else if(aba==='cores'){
     h=`<div class="box">${h3}${topo}${c.f.hdr?`<label class="chk" style="margin-bottom:12px"><input type="checkbox" id="cHdr" ${c.hdrfix!==false?'checked':''}> Corrigir cor de vídeo HDR (iPhone)</label>`:''}${sl('cBr','Brilho',c.br??100,0,200,1,'%')}${sl('cCt','Contraste',c.ct??100,0,200,1,'%')}${sl('cSa','Saturação',c.sa??100,0,200,1,'%')}${sl('cHu','Matiz (tom)',c.hu||0,-180,180,1,'°')}
       <div class="row"><button id="cRz">↺ Voltar ao original</button></div></div>`;
@@ -1350,7 +1452,7 @@ function painel(){
    ['cBr',v=>c.br=v,'%'],['cCt',v=>c.ct=v,'%'],['cSa',v=>c.sa=v,'%'],['cHu',v=>c.hu=v,'°']].forEach(([id,fn,suf])=>{const el=$(id);if(el){el.dataset.suf=suf;liga(id,fn);}});
   if($('cMu'))$('cMu').onchange=e=>{guardarHist();c.mudo=e.target.checked;desenhaTL();};
   ligaEq();
-  if($('cMh')){$('cMh').onchange=e=>{guardarHist();c.mh=e.target.checked;render();};$('cMv').onchange=e=>{guardarHist();c.mv=e.target.checked;render();};}
+  if($('cMh')){$('cMh').onchange=e=>{guardarHist();c.mh=e.target.checked;if(c.zd)c.zd=c.zd.map(d=>({...d,u:1-d.u}));render();};$('cMv').onchange=e=>{guardarHist();c.mv=e.target.checked;if(c.zd)c.zd=c.zd.map(d=>({...d,v:1-d.v}));render();};}
   if($('cHdr'))$('cHdr').onchange=e=>{guardarHist();c.hdrfix=e.target.checked;render();};
   if($('cRz'))$('cRz').onclick=()=>{guardarHist();c.br=100;c.ct=100;c.sa=100;c.hu=0;painel();render();};
   if($('fGrade')){const fs=fontePrev(c);$('fGrade').querySelectorAll('button').forEach(b=>{const cv2=b.querySelector('canvas'),x=cv2.getContext('2d');
@@ -1367,6 +1469,7 @@ function painel(){
     $('vTv').querySelectorAll('button').forEach(b=>b.onclick=()=>{vv=+b.dataset.v;$('vTv').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));});
     $('vDeC').onclick=()=>{$('vDe').value=S.t.toFixed(1).replace('.',',');};$('vAteC').onclick=()=>{$('vAte').value=S.t.toFixed(1).replace('.',',');};
     $('vAplica').onclick=()=>{const a=num('vDe'),b=num('vAte');trechoVel(c,Math.min(a,b),Math.max(a,b),vv);};}
+  if($('efZd'))$('efZd').onclick=zdNovo;
   if($('kbM')){$('kbM').querySelectorAll('button').forEach(b=>b.onclick=()=>{guardarHist();c.kb=b.dataset.k;if(c.kb&&!c.kz)c.kz=1.3;painel();render();});
     if($('cKz')){liga('cKz',v=>c.kz=v/100);$('cKz').dataset.suf='%';}
     if($('kbP'))$('kbP').querySelectorAll('button').forEach(b=>b.onclick=()=>{guardarHist();c.kfx=+b.dataset.x*.3;c.kfy=+b.dataset.y*.3;painel();render();});}
@@ -1666,7 +1769,7 @@ function workerMain(){
   };
 }
 function workerSrc(){
-  const fns={quadroYUV,clamp,vel,len,fonteT,prevOf,ehMain,ativosMain,ativoOv,ativos,brilho,global,natural,caixa,desenha,revela,suave,transicao,preto,corFade,fadeItem,filtroDe,quadro,marca,lerMoov,mp4DemuxMoov,demuxar,leitorWC,sleep};
+  const fns={quadroYUV,clamp,vel,len,fonteT,prevOf,ehMain,ativosMain,ativoOv,ativos,brilho,global,natural,caixa,desenha,revela,suave,transicao,preto,corFade,fadeItem,filtroDe,zdT,zoomD,regiaoZ,quadro,marca,lerMoov,mp4DemuxMoov,demuxar,leitorWC,sleep};
   return 'let P=null;const DEMUX=new Map();const HDR_FIX='+JSON.stringify(HDR_FIX)+';const FILTROS='+JSON.stringify(FILTROS)+';\n'+Object.entries(fns).map(([n,f])=>`const ${n}=(${f.toString()});`).join('\n')+`\n(${workerMain.toString()})();`;
 }
 async function gravarNoWorker(E,W,H,cfg,J,ui){
@@ -1790,6 +1893,9 @@ async function congelar(){
   guardarHist();S.media.push(F);
   const n=novoItem(F);['rcl','rct','rcr','rcb','x','y','s','o','flt','br','ct','sa','hu','bl','mh','mv'].forEach(k=>{if(c[k]!==undefined)n[k]=c[k];});
   n.out=3;n.mudo=true;n.vol=0;
+  // congelou no meio de um zoom de destaque: a imagem parada fica aproximada do mesmo jeito
+  const zq=zoomD(c,S.t),zr=zq&&zq.z>1.01&&rectCheio(c);
+  if(zr){const W=$('cv').width,H=$('cv').height,g=regiaoZ(zq.d,zr,W,H),f=zq.d.z*(1-1/zq.z)/(zq.d.z-1),w=W/zq.z,h=H/zq.z;n.zd=[{id:1,a:-3600,b:3600,u:(g.x*f+w/2-zr.x)/zr.w,v:(g.y*f+h/2-zr.y)/zr.h,z:zq.z,r:0}];}
   layout();const T=S.t,iC=S.main.indexOf(c);
   if(T-c.start<.05){S.main.splice(iC,0,n);}              // cursor no começo do trecho: entra antes
   else if(c.start+len(c)-T<.05){S.main.splice(iC+1,0,n);} // no fim: entra depois
@@ -2095,7 +2201,7 @@ document.addEventListener('drop',e=>{e.preventDefault();if(ehArq(e)&&e.dataTrans
 document.addEventListener('dragover',e=>e.preventDefault());
 $('bPlay').onclick=()=>S.playing?pausa():toca();
 $('bIni').onclick=()=>{pausa();seek(0);};$('bFim').onclick=()=>{pausa();seek(S.total);};
-$('bSplit').onclick=dividir;$('bFoto').onclick=fotoQuadro;$('bCong').onclick=congelar;$('bUndo').onclick=desfazer;$('bRedo').onclick=refazer;$('bDel').onclick=()=>remover(S.sel);
+$('bSplit').onclick=dividir;$('bFoto').onclick=fotoQuadro;$('bCong').onclick=congelar;$('bUndo').onclick=desfazer;$('bRedo').onclick=refazer;$('bDel').onclick=()=>{const z=zdSel();z?zdTira(z.c,z.d.id):remover(S.sel);};
 $('bMenos').onclick=()=>{const p=S.playing;pausa();seek(S.t-5);if(p)toca();};$('bMais').onclick=()=>{const p=S.playing;pausa();seek(S.t+5);if(p)toca();};
 $('bExp').onclick=()=>{pausa();$('expo').hidden=false;exView(S.exp?'run':S.ult&&!S.ult.visto?'fim':'cfg');tudo();};window.temTrabalho=()=>S.main.length+S.ov.flat().length+S.mus.length>0; // usado pelo site para avisar antes de fechar a aba
 window.veCancelar=()=>{if(S.exp){S.exp.stop=true;if(S.exp.stopW)S.exp.stopW();msg('Cancelando…');}};
@@ -2135,8 +2241,9 @@ document.addEventListener('keydown',e=>{
   if(e.target.matches('input,select,textarea')||!$('expo').hidden||!$('ctx').hidden||!$('gcm').hidden||!$('prj').hidden)return;
   if(e.code==='Space'){e.preventDefault();S.playing?pausa():toca();}
   else if(e.key==='s'||e.key==='S')dividir();
-  else if(e.key==='Delete'||e.key==='Backspace'){const L=selecao();L.length>1?removerVarios(L):remover(S.sel);}
+  else if(e.key==='Delete'||e.key==='Backspace'){const L=selecao(),z=zdSel();z?zdTira(z.c,z.d.id):L.length>1?removerVarios(L):remover(S.sel);}
   else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='a'){e.preventDefault();selTudo();}
+  else if(e.key==='Escape'&&zdSel())zdFecha();
   else if(e.key==='Escape'&&S.multi.length){limpaSel();}
   else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='d'&&S.multi.length>1){e.preventDefault();duplicarVarios(selecao());}
   else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?refazer():desfazer();}
@@ -2146,6 +2253,7 @@ document.addEventListener('keydown',e=>{
   else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();pausa();seek(S.t+(e.key==='ArrowLeft'?-1:1)*(e.shiftKey?1:FD));}
   else if((e.key==='f'||e.key==='F')&&!e.ctrlKey&&!e.metaKey){e.preventDefault();fotoQuadro();}
   else if((e.key==='c'||e.key==='C')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();congelar();}
+  else if((e.key==='z'||e.key==='Z')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();if(!e.repeat)zdNovo();}
   else if((e.key==='m'||e.key==='M')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();if(!e.repeat)marcaAqui();}
   else if(e.key===','||e.key==='.'){e.preventDefault();pulaMarca(e.key===','?-1:1);}
   else if(e.key==='Home'){pausa();seek(0);}else if(e.key==='End'){pausa();seek(S.total);}
