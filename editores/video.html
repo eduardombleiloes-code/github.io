@@ -145,6 +145,7 @@ button.big{padding:12px;font-size:15px;font-weight:800}
 .ang{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}.ang button{padding:10px 2px;font-size:11.5px;display:flex;flex-direction:column;gap:3px;align-items:center}.ang button b{font-size:18px}.ang button.on{border-color:var(--gold);box-shadow:0 0 0 2px rgba(217,178,95,.35)}
 .bar{height:8px;background:var(--bg);border-radius:9px;overflow:hidden;margin:8px 0 4px}.bar i{display:block;height:100%;width:0;background:var(--gold);transition:width .2s}
 .msg{font-size:12px;color:var(--mut);min-height:16px}.msg.err{color:var(--red)}
+.aviso-ed{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(10px);max-width:min(620px,92vw);background:#2a1c12;color:#f5ead8;padding:9px 18px;border-radius:14px;font-size:13px;line-height:1.4;text-align:center;z-index:60;box-shadow:0 6px 20px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}.aviso-ed.on{opacity:1;transform:translateX(-50%)}.aviso-ed.err{background:#8a2f14;color:#fff}
 /* linha do tempo */
 .snap{position:absolute;top:0;bottom:0;width:2px;background:#b44ee8;z-index:95;pointer-events:none}
 .snap b{position:absolute;top:0;left:50%;transform:translateX(-50%);background:#b44ee8;color:#fff;font-size:11px;font-weight:700;padding:1px 7px;border-radius:6px;white-space:nowrap}
@@ -258,6 +259,7 @@ button.big{padding:12px;font-size:15px;font-weight:800}
     <p class="dica" style="margin:0;color:var(--mut);font-size:12px">O número do lote vem do nome do arquivo (ex.: “LOTE 05.mp4”, “lote_5 garrotes.mp4”). Confira e troque o GC na lista se precisar. A exportação usa o formato, a qualidade, o destino, a abertura/encerramento e a marca d’água escolhidos em <b>Exportar</b>. Cada vídeo é baixado ao terminar. O que está na linha do tempo agora não é mexido.</p>
   </div>
   <div class="gcf"><span id="ltN"></span><button id="ltOk" class="go" disabled>⤓ Exportar</button></div></div></div>
+<div class="aviso-ed" id="avisoEd" role="status" aria-live="polite"></div>
 <div class="expo" id="expo" hidden>
   <div class="ex-top"><button class="ic" id="exVolta" title="Voltar ao editor (a exportação continua em segundo plano)">←</button><b id="exTit">Exportar vídeo</b><span class="sp"></span><span class="ex-dica" id="exDica"></span></div>
   <div class="ex-body">
@@ -1388,7 +1390,11 @@ function verTr(c){if(c.tr.type==='corte')return;pausa();seek(Math.max(0,c.start+
 function tudo(){layout();desenhaTL();painel();renderMedia();caixaSel();prepEq();qcAgenda();
   $('bExp').disabled=!S.total&&!S.exp;$('bExp2').disabled=!S.total||!!S.exp;$('bUndo').disabled=!S.hist.length;$('bRedo').disabled=!S.fut.length;$('bDel').disabled=!S.sel;$('bSplit').disabled=!S.total;
   const[w,h]=expDims();$('oInfo').textContent=S.total?`${fmt(S.total)} · ${w}×${h} · MP4 30 quadros/s`:'';destUI();}
-function msg(t,err){const e=$('msg');e.textContent=t||'';e.classList.toggle('err',!!err);}
+// a linha #msg fica na tela de exportação; no editor o aviso aparece num balão embaixo (some sozinho)
+let avisoT=0;
+function msg(t,err){const e=$('msg');e.textContent=t||'';e.classList.toggle('err',!!err);
+  const a=$('avisoEd');if(!a||!t||!$('expo').hidden||!$('ltm').hidden)return;
+  a.textContent=t;a.classList.toggle('err',!!err);a.classList.add('on');clearTimeout(avisoT);avisoT=setTimeout(()=>a.classList.remove('on'),err?6500:4000);}
 
 /* ================= exportar ================= */
 function mp4Mux(V,A){ // V:{w,h,desc,samples:[{data,ts,key}]}, A:{codec,rate,ch,desc?,samples:[{data,dur}]}|null
