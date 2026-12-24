@@ -53,7 +53,7 @@ button.ic{background:transparent;border:0;font-size:17px;padding:6px 9px;color:v
 .nm{font-weight:700;word-break:break-all;margin-bottom:4px}.sub{color:var(--mut);font-size:12px;margin-bottom:10px}
 .dica{color:var(--mut);font-size:11px;margin:6px 0 0}
 kbd{background:var(--bg);border:1px solid var(--ln);border-radius:4px;padding:0 4px;font-size:11px}
-.tam{position:relative}.top button.grp{cursor:pointer;color:var(--tx);padding:6px 10px}.top button.grp b{color:var(--gold2);font-weight:600}
+.tam{position:relative}.top button.grp span,#bExp{white-space:nowrap}#oFit{width:100%;min-width:0}.top .grp:has(#oFit){flex:0 1 auto;min-width:70px}.top button.grp{cursor:pointer;color:var(--tx);padding:6px 10px}.top button.grp b{color:var(--gold2);font-weight:600}
 .menu{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);z-index:200;width:290px;background:var(--pn);border:1px solid var(--ln);border-radius:12px;box-shadow:0 14px 40px var(--sh);padding:6px}
 .menu .op{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:transparent;border:1.5px solid transparent;border-radius:9px;padding:8px 10px}
 .menu .op:hover{background:var(--pn2)}.menu .op.on{border-color:var(--gold2)}
@@ -172,6 +172,7 @@ button.big{padding:12px;font-size:15px;font-weight:800}
 .selb i{position:absolute;width:14px;height:14px;background:#fff;border:2px solid var(--gold);border-radius:3px;margin:-7px 0 0 -7px}
 .selb i[data-c=nw]{left:0;top:0;cursor:nwse-resize}.selb i[data-c=ne]{left:100%;top:0;cursor:nesw-resize}.selb i[data-c=sw]{left:0;top:100%;cursor:nesw-resize}.selb i[data-c=se]{left:100%;top:100%;cursor:nwse-resize}
 .selb i[data-c=n]{left:50%;top:0;cursor:ns-resize}.selb i[data-c=s]{left:50%;top:100%;cursor:ns-resize}.selb i[data-c=w]{left:0;top:50%;cursor:ew-resize}.selb i[data-c=e]{left:100%;top:50%;cursor:ew-resize}
+.selb.sg{cursor:ew-resize}.selb.sg i{display:none}
 .zdm{position:absolute;overflow:hidden;pointer-events:none}.zdm i{position:absolute;box-shadow:0 0 0 9999px rgba(0,0,0,.5)}.zdm[hidden],.zdb[hidden]{display:none}
 .zdb{border-color:#19b5c9;touch-action:none}.zdb i{border-color:#19b5c9}.zdb b{position:absolute;left:0;top:0;background:#19b5c9;color:#04272c;font-size:11px;font-weight:700;padding:1px 7px;border-radius:0 0 6px 0;white-space:nowrap;pointer-events:none}
 .clip .zd{position:absolute;top:0;height:18px;z-index:4;background:rgba(25,181,201,.9);color:#04272c;border-radius:4px;font-size:10.5px;font-weight:700;line-height:18px;padding:0 9px;white-space:nowrap;overflow:hidden;cursor:grab;touch-action:none}.clip .zd.on{background:#7ff0ff;box-shadow:inset 0 0 0 2px #04272c}
@@ -241,6 +242,7 @@ button.big{padding:12px;font-size:15px;font-weight:800}
     <div class="tam"><button class="grp" id="bTam" title="Formato do vídeo final"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/></svg><span>Tamanho</span><b id="tamLb">16:9</b>▾</button>
       <div class="menu" id="mTam" hidden></div></div>
     <div class="grp"><select id="oFit" title="Enquadramento"><option value="ajustar">Ajustar (bordas pretas)</option><option value="preencher">Preencher (corta as bordas)</option></select></div>
+    <button class="grp" id="bEmPe" title="Passa o vídeo deitado para em pé (Reels), com o quadro acompanhando o animal sozinho">📱 <span>Deitado → em pé</span></button>
     <span class="sp"></span>
     <button id="bExp" class="go" disabled>⤓ Exportar</button><button id="bCanTop" title="Cancelar e apagar esta exportação" hidden>✕ Cancelar</button>
   </div>
@@ -369,7 +371,7 @@ const ICON=Object.fromEntries(Object.entries(TR).map(([k,v])=>[k,v[1]]));
 const SEM_SOBRA=['corte','preto','branco']; // essas não sobrepõem os dois trechos
 const FPS=30,FD=1/FPS,IMG_DUR=5;
 // propriedades de cada item que entram no desfazer e na cópia
-const CAMPOS=['trava','rcl','rct','rcr','rcb','in','out','start','vol','mudo','x','y','s','o','sp','hdrfix','fi','fo','flt','br','ct','sa','hu','bl','mh','mv','afi','afo','anim','and','ans','duck','dk','kb','kz','kfx','kfy','zd'];
+const CAMPOS=['trava','rcl','rct','rcr','rcb','in','out','start','vol','mudo','x','y','s','o','sp','hdrfix','fi','fo','flt','br','ct','sa','hu','bl','mh','mv','afi','afo','anim','and','ans','duck','dk','kb','kz','kfx','kfy','zd','sg'];
 let INTERNO=false;
 const SITE=(()=>{try{return parent!==window&&parent.veGCs?parent:null;}catch(e){return null;}})();
 // imagens e a tela não podem ser arrastadas como arquivo (isso criava cópias “download”)
@@ -440,9 +442,13 @@ function natural(src,rot){
 // retângulo do item na tela (W×H): base = ajustar/preencher, depois posição (x,y) e tamanho (s)
 function caixa(it,W,H,nat){
   const[w,h]=nat;if(!w||!h)return null;
-  const fill=P.fit()==='preencher'&&!(P.ovInt&&!ehMain(it)),b=it.f.txt?Math.min(W,H)/2160*it.s:(fill?Math.max:Math.min)(W/w,H/h)*it.s,dw=w*b,dh=h*b;
+  const sg=!!it.sg&&w/h>W/H*1.01,fill=sg||P.fit()==='preencher'&&!(P.ovInt&&!ehMain(it)),b=it.f.txt?Math.min(W,H)/2160*it.s:(fill?Math.max:Math.min)(W/w,H/h)*it.s,dw=w*b,dh=h*b;
+  if(sg){let u=sgEm(it.sg.p,fonteT(it,P.T!=null?P.T:P.t||0));if(it.mh)u=1-u;return{x:dw>W?clamp(W/2-dw*u,W-dw,0):(W-dw)/2,y:H/2+it.y*H-dh/2,w:dw,h:dh,sg};}
   return{x:W/2+it.x*W-dw/2,y:H/2+it.y*H-dh/2,w:dw,h:dh};
 }
+// seguir o animal (vídeo deitado num quadro em pé): it.sg = {d (onde estão os animais), m (correções feitas à mão), p (caminho: {a: começo, st: passo em s, u: [centro do quadro, em fração da largura do vídeo]})}
+// (nunca é alterado no lugar, igual ao zd). Vale para qualquer tamanho de quadro mais estreito que o vídeo; nos outros não muda nada
+function sgEm(p,t){const i=clamp((t-p.a)/p.st,0,p.u.length-1),k=Math.floor(i),a=p.u[k];return a+(p.u[Math.min(k+1,p.u.length-1)]-a)*(i-k);}
 // zoom de destaque: it.zd = [{id, a, b (começo e fim, no tempo do arquivo), u, v (centro, em fração da caixa do item), z (quanto aproxima), r (segundos para aproximar e voltar)}]
 // (a lista nunca é alterada no lugar: cada mudança cria outra, porque desfazer, copiar e dividir compartilham a mesma)
 const zdT=(it,d)=>[it.start+(d.a-it.in)/vel(it),it.start+(d.b-it.in)/vel(it)];
@@ -479,7 +485,7 @@ function desenha(x,W,H,it,fs,dx,alpha,fx){
   if(it.rcl||it.rct||it.rcr||it.rcb){x.beginPath();x.rect(r.x+r.w*(it.rcl||0),r.y+r.h*(it.rct||0),r.w*(1-(it.rcl||0)-(it.rcr||0)),r.h*(1-(it.rct||0)-(it.rcb||0)));x.clip();}
   // zoom animado (Ken Burns): aproxima ou afasta devagar num ponto, sem sair da caixa do item
   if(it.kb&&P.T!=null){const L=len(it),q=clamp((P.T-it.start)/(L||1),0,1),Z=it.kz||1.3,z=it.kb==='out'?Z-(Z-1)*q:1+(Z-1)*q,
-      px=r.x+r.w*(.5+(it.kfx||0)),py=r.y+r.h*(.5+(it.kfy||0));
+      px=r.sg?W*(.5+(it.kfx||0)):r.x+r.w*(.5+(it.kfx||0)),py=r.y+r.h*(.5+(it.kfy||0));
     x.beginPath();x.rect(r.x,r.y,r.w,r.h);x.clip();x.translate(px,py);x.scale(z,z);x.translate(-px,-py);}
   if(rot||it.mh||it.mv){x.translate(r.x+r.w/2,r.y+r.h/2);x.scale(it.mh?-1:1,it.mv?-1:1);x.rotate(rot*Math.PI/180);const[a,b]=rot%180?[r.h,r.w]:[r.w,r.h];x.drawImage(fs.src,-a/2,-b/2,a,b);}
   else x.drawImage(fs.src,r.x,r.y,r.w,r.h);
@@ -864,7 +870,7 @@ function rectSel(){
   const it=S.sel;if(!it||!ativos(S.t).includes(it))return null;return rectDe(it);
 }
 function rectCheio(it){const fs=fontePrev(it);if(!fs.src)return null;return caixa(it,cv.width,cv.height,natural(fs.src,0));}
-function rectDe(it){const r=rectCheio(it);if(!r)return null;const l=it.rcl||0,t=it.rct||0;return{x:r.x+r.w*l,y:r.y+r.h*t,w:r.w*(1-l-(it.rcr||0)),h:r.h*(1-t-(it.rcb||0))};}
+function rectDe(it){const r=rectCheio(it);if(!r)return null;const l=it.rcl||0,t=it.rct||0;return{sg:r.sg,x:r.x+r.w*l,y:r.y+r.h*t,w:r.w*(1-l-(it.rcr||0)),h:r.h*(1-t-(it.rcb||0))};}
 // pontos onde trava: bordas e centro do quadro + bordas e centro dos outros itens visíveis
 function alvosTrava(it){const W=cv.width,H=cv.height,ax=[0,W,W/2],ay=[0,H,H/2];
   ativos(S.t).forEach(o=>{if(o===it)return;const r=rectDe(o);if(!r)return;
@@ -874,12 +880,14 @@ function alvosTrava(it){const W=cv.width,H=cv.height,ax=[0,W,W/2],ay=[0,H,H/2];
 function melhor(pts,alvos,lim){let b=null;pts.forEach(p=>alvos.forEach(a=>{const d=a-p;if(Math.abs(d)<=lim&&(!b||Math.abs(d)<Math.abs(b[0])))b=[d,a];}));return b;}
 function caixaSel(){
   const b=$('selb'),r=zdCaixa()?null:rectSel();if(!r){b.hidden=true;return;}
-  const k=cv.clientWidth/cv.width;b.hidden=false;
+  const k=cv.clientWidth/cv.width;b.hidden=false;b.classList.toggle('sg',!!r.sg);
+  if(r.sg){const a=Math.max(0,r.x),z=Math.min(cv.width,r.x+r.w);r.x=a;r.w=z-a;} // seguindo o animal: a caixa é o quadro todo
   b.style.left=(cv.offsetLeft+r.x*k)+'px';b.style.top=(cv.offsetTop+r.y*k)+'px';b.style.width=(r.w*k)+'px';b.style.height=(r.h*k)+'px';
 }
 $('selb').onpointerdown=e=>{
   const it=S.sel;if(!it)return;e.preventDefault();e.stopPropagation();pausa();
   if(it.trava){msg('🔒 Este GC está travado no lugar. Para mover, desmarque “Travar posição” em Posição.');return;}
+  if(it.sg&&(rectCheio(it)||{}).sg){sgPuxa(e,it);return;}
   guardarHist();
   const c=e.target.dataset.c,k=cv.clientWidth/cv.width,W=cv.width,H=cv.height,x0=e.clientX,y0=e.clientY,o={x:it.x,y:it.y,s:it.s,l:it.rcl||0,t:it.rct||0,r:it.rcr||0,b:it.rcb||0},r0=rectSel(),rf0=rectCheio(it);
   const corta=c&&c.length===1&&!it.f.txt; // alça do meio de uma borda = recortar (cantos = aumentar/diminuir)
@@ -1009,6 +1017,125 @@ function zdPainel(B,{c,d}){
   $('zdVe').onclick=at(zdVer);$('zdOk').onclick=zdFecha;$('zdX').onclick=at((c,d)=>zdTira(c,d.id));numeros(B);
 }
 $('bZd').onclick=zdNovo;
+
+/* ================= vídeo deitado para em pé, seguindo o animal =================
+   Um detector de objetos (MediaPipe, roda no próprio navegador; o vídeo não sai do computador) diz onde estão os animais, 4 vezes por segundo.
+   Com isso sgCaminho escolhe por onde o quadro passa. O programa e o modelo vêm da internet só na primeira vez que usar. */
+// versão fixa de propósito: as mais novas mandam estatística de uso para o Google
+const SG_LIB='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21',SG_MOD='https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite';
+// o detector às vezes chama boi de cavalo, ovelha, elefante…: qualquer bicho grande serve
+const SG_BICHO=new Set(['cow','horse','sheep','elephant','bear','zebra','giraffe','dog']),SG_ST=.25,SG={det:null,roda:null,p:null,aviso:''};
+function sgDetector(){
+  if(!SG.det){SG.det=(async()=>{const M=await import(SG_LIB+'/vision_bundle.mjs'),fs=await M.FilesetResolver.forVisionTasks(SG_LIB+'/wasm');
+      return M.ObjectDetector.createFromOptions(fs,{baseOptions:{modelAssetPath:SG_MOD,delegate:'CPU'},runningMode:'IMAGE',scoreThreshold:.2,maxResults:20});})();
+    SG.det.catch(()=>{SG.det=null;});}
+  return SG.det;}
+const sgDeitado=c=>c.f.tipo==='video'&&c.f.w>c.f.h;
+// o quadro atual corta os lados deste item? (só aí faz sentido seguir)
+const sgVale=c=>!!(c.sg&&(rectCheio(c)||{}).sg);
+// largura do quadro em fração da largura do vídeo
+function sgLarg(c){const[a,b]=S.fmt.split(':').map(Number),w=c.f.w||16,h=c.f.h||9,q=(a/b)/(w/h);return clamp((q<.99?q:(9/16)/(w/h))/Math.max(1,c.s||1),.05,1);}
+// formatos da exportação: o vídeo enche a tela D seguindo o animal? ainda tem vídeo deitado sem seguir?
+const sgCorta=D=>{const[a,b]=D.fmt.split(':').map(Number);return S.main.filter(c=>c.f.tipo==='video'&&c.f.w/c.f.h>a/b*1.01);};
+const sgTela=D=>{const V=sgCorta(D);return V.length>0&&V.every(c=>c.sg);},sgPode=D=>sgCorta(D).some(c=>sgDeitado(c)&&!c.sg);
+const sgVazio=(a,b)=>({a,st:SG_ST,q:Array.from({length:Math.max(1,Math.ceil((b-a)/SG_ST)+1)},()=>[])});
+const sgParado=u=>({d:{a:0,st:1,q:[[]]},m:[],p:{a:0,st:1,u:[u]}});
+// onde estão os animais do trecho: para cada ponto, lista de [esquerda, direita, peso]
+async function sgMede(c,det,prog,para){
+  const a=c.in,b=c.out,st=Math.max(SG_ST,(b-a)/1200),n=Math.max(1,Math.ceil((b-a)/st)+1),q=[],cx2=document.createElement('canvas'),x=cx2.getContext('2d',{willReadFrequently:true}),fonte={f:c.f,in:a};
+  let L=await leitor(fonte),gente=[],bicho=false;
+  try{for(let i=0;i<n;i++){
+    if(para())return null;const t=clamp(a+i*st,a,Math.max(a,b-.04));let fs;
+    try{fs=await L.at(t);}catch(e){L.close();L=await leitorEl(fonte);fs=await L.at(t);}
+    const l=[],g=[],[w,h]=fs.src?natural(fs.src,fs.rot||0):[0,0];
+    if(w&&h){const W=640,H=Math.round(640*h/w);if(cx2.width!==W||cx2.height!==H){cx2.width=W;cx2.height=H;}
+      x.save();x.translate(W/2,H/2);x.rotate((fs.rot||0)*Math.PI/180);const[p,o]=(fs.rot||0)%180?[H,W]:[W,H];x.drawImage(fs.src,-p/2,-o/2,p,o);x.restore();
+      for(const d of det.detect(cx2).detections){const k=d.categories[0],r=d.boundingBox,B=SG_BICHO.has(k.categoryName);if(!B&&k.categoryName!=='person')continue;
+        (B?l:g).push([clamp(r.originX/W,0,1),clamp((r.originX+r.width)/W,0,1),k.score*Math.sqrt(r.width*r.height/(W*H))].map(v=>+v.toFixed(3)));}}
+    if(l.length)bicho=true;q.push(l);gente.push(g);prog((i+1)/n);await vez();}
+  }finally{L.close();}
+  return{a,st,q:bicho?q:gente,bicho,achou:bicho||gente.some(g=>g.length)};} // sem nenhum bicho no vídeo todo, segue a pessoa
+// escolhe o caminho do quadro: a cada ponto ganha por mostrar os animais e paga por se mexer, vendo o trecho inteiro de uma vez
+// (por isso não pula de um animal para outro, não treme e já sai andando junto com o animal). m = correções à mão: o quadro passa ali e fica com o animal daquele lugar
+function sgCaminho(d,m,lw){
+  const N=d.q.length,G=61,c0=lw/2,pos=i=>c0+(1-lw)*i/(G-1),Q=d.q.map(l=>l.map(b=>b.slice())),fica=[],em=t=>clamp(Math.round((t-d.a)/d.st),0,N-1);
+  m.forEach(({t,u})=>{const k=em(t),perto=(l,f)=>{let r=null,rv=0;l.forEach(b=>{const v=f(b);if(v>rv){rv=v;r=b;}});return r;},
+      b0=perto(Q[k],b=>u>b[0]-.05&&u<b[1]+.05?1-Math.abs((b[0]+b[1])/2-u):0);
+    // ninguém reconhecido ali: o quadro fica parado naquele lugar até a próxima correção
+    if(!b0){fica.push([k,Math.min(N,...m.map(o=>em(o.t)).filter(i=>i>k)),u]);return;}b0[2]*=8;
+    for(const s of[1,-1]){let ant=b0,falta=0;const fim=m.filter(o=>(em(o.t)-k)*s>0).map(o=>em(o.t));
+      for(let i=k+s;i>=0&&i<N&&falta*d.st<1.5&&!fim.includes(i);i+=s){
+        const b=perto(Q[i],b=>{const v=(Math.min(b[1],ant[1])-Math.max(b[0],ant[0]))/(Math.max(b[1],ant[1])-Math.min(b[0],ant[0]));return v>.25?v:0;});
+        if(b){b[2]*=8;ant=b;falta=0;}else falta++;}}});
+  const ganho=(k,c)=>{let g=0,tot=0;for(const[a,b,p]of Q[k]){tot+=p;g+=p*(clamp(Math.min(b,c+c0)-Math.max(a,c-c0),0,1)/Math.max(.01,Math.min(b-a,lw))-.6*Math.abs((a+b)/2-c));}
+    g=tot?g/tot*Math.min(1,tot/.08):-.01*Math.abs(c-.5); // sem animal à vista, quase nada: fica onde está
+    for(const o of m){const dt=Math.abs(d.a+k*d.st-o.t);g-=Math.abs(c-o.u)*(k===em(o.t)?400:3*Math.exp(-dt/.8));}
+    for(const[a,b,u]of fica)if(k>a&&k<b)g-=6*Math.abs(c-u);
+    return g;};
+  let v=new Float64Array(G);const vem=[];for(let i=0;i<G;i++)v[i]=ganho(0,pos(i));
+  const passo=(1-lw)/(G-1),custo=Array.from({length:G},(_,j)=>{const x=j*passo;return.5*x+2*x*x/d.st;});
+  for(let k=1;k<N;k++){const n=new Float64Array(G),o=new Uint8Array(G);
+    for(let i=0;i<G;i++){let mv=-1e9,mi=0;for(let j=0;j<G;j++){const z=v[j]-custo[Math.abs(i-j)];if(z>mv){mv=z;mi=j;}}n[i]=mv+ganho(k,pos(i));o[i]=mi;}
+    v=n;vem.push(o);}
+  let i=v.indexOf(Math.max(...v));const c=new Array(N);for(let k=N-1;k>=0;k--){c[k]=pos(i);if(k)i=vem[k-1][i];}
+  // alisa (média com peso, uns 0,5 s para cada lado) para o movimento parecer de câmera
+  const R=Math.ceil(1.2/d.st),u=c.map((_,k)=>{let s=0,t=0;for(let j=-R;j<=R;j++){const w=Math.exp(-((j*d.st/.45)**2)/2);s+=w*c[clamp(k+j,0,N-1)];t+=w;}return+(s/t).toFixed(4);});
+  // o alisado não pode tirar o quadro do lugar que a pessoa escolheu
+  m.forEach(o=>{const e=o.u-sgEm({a:d.a,st:d.st,u},o.t);u.forEach((v,k)=>{u[k]=+clamp(v+e*Math.exp(-(((d.a+k*d.st-o.t)/.6)**2)/2),c0,1-c0).toFixed(4);});});
+  return{a:d.a,st:d.st,u};}
+const sgFaz=(c,d,m)=>({d,m,p:sgCaminho(d,m,sgLarg(c))});
+function sgRefaz(){S.main.forEach(c=>{if(c.sg&&c.sg.d.q.length>1)c.sg=sgFaz(c,c.sg.d,c.sg.m);});}
+const sgRot=p=>p==null?'Deitado → em pé':p<0?'Preparando… ✕':`Procurando ${Math.round(p*100)}% ✕`;
+function sgBotao(p){SG.p=p;$('bEmPe').querySelector('span').textContent=sgRot(p);const i=$('sgIr'),x=$('exSg');if(i)i.disabled=p!=null;if(x)x.textContent='⏳ '+sgRot(p);$('bExp2').disabled=!S.total||!!S.exp||p!=null;}
+// L = trechos a procurar; no fim muda o projeto para em pé, se ainda estiver deitado (fica = não muda: na tela de exportar, só os formatos em pé usam)
+async function sgRoda(L,fica){
+  if(SG.roda){SG.roda.para=true;return;}
+  if(S.exp){msg('Espere a exportação terminar para procurar o animal.',true);return;}
+  pausa();const J=SG.roda={para:false},R=[],tot=L.reduce((s,c)=>s+c.out-c.in,0);let det=null,feito=0,erro=null;
+  SG.aviso='';try{sgBotao(-1);msg('Procurando o animal no vídeo. Na primeira vez demora um pouco mais, porque baixa o detector.');
+    try{det=await sgDetector();}catch(e){console.warn('detector de animais:',e);erro='net';}
+    for(const c of L){if(J.para)break;let d=null;
+      if(det)try{d=await sgMede(c,det,p=>sgBotao((feito+p*(c.out-c.in))/tot),()=>J.para);}catch(e){console.warn('seguir o animal:',c.f.name,e);erro=erro||'ler';}
+      feito+=c.out-c.in;if(!J.para)R.push([c,d]);}
+  }finally{SG.roda=null;sgBotao(null);}
+  if(J.para){msg('Cancelado. Nada mudou no vídeo.');tudo();return;}
+  const V=R.filter(([c])=>S.main.includes(c));if(!V.length){tudo();return;}
+  guardarHist();const[a,b]=S.fmt.split(':').map(Number);if(a>=b&&!fica){S.fmt='9:16';$('tamLb').textContent=S.fmt;}
+  V.forEach(([c,d])=>{c.x=c.y=0;c.s=1;c.sg=sgFaz(c,d?{a:d.a,st:d.st,q:d.q}:sgVazio(c.in,c.out),[]);});
+  if(!S.sel||!S.main.includes(S.sel)){S.multi=[];S.trSel=null;S.sel=V[0][0];}S.aba='tela';
+  const nada=V.filter(([,d])=>!d||!d.achou),so=nada.length&&V.length>1?` em ${nada.length} de ${V.length} vídeos`:'';
+  if(erro==='net')SG.aviso='Não consegui baixar o detector de animais (confira a internet). O quadro em pé ficou no meio do vídeo';
+  else if(nada.length)SG.aviso=`Não achei nenhum animal${so}. O quadro em pé ficou no meio do vídeo`;
+  if(SG.aviso)msg(SG.aviso+': arraste o vídeo na tela para escolher o lugar.',true);
+  else msg('Pronto! O quadro acompanha o animal. Se sair do lugar em algum ponto, pare ali e arraste o vídeo na tela.'+(S.ov.flat().some(o=>o.f.tipo==='img'&&!o.f.txt&&o.f.w>o.f.h)?' O GC deitado ficou pequeno: puxe de novo, que ele vem em pé.':''));
+  formatoMudou();
+}
+$('bEmPe').onclick=()=>{
+  if(SG.roda){SG.roda.para=true;return;}
+  const V=S.main.filter(sgDeitado);if(!V.length){msg('Coloque um vídeo deitado na trilha principal primeiro.',true);return;}
+  const L=V.filter(c=>!c.sg);if(L.length){sgRoda(L);return;}
+  const[a,b]=S.fmt.split(':').map(Number);if(a>=b){S.fmt='9:16';$('tamLb').textContent=S.fmt;formatoMudou();}
+  msg('O quadro já está seguindo o animal. Para refazer, abra a aba Posição e clique em “Procurar de novo”.');};
+// arrastar o vídeo na tela: corrige o quadro naquele ponto
+function sgPuxa(e,it){
+  const g=it.sg,r=rectCheio(it),k=cv.clientWidth/cv.width,x0=e.clientX,t=clamp(fonteT(it,S.t),it.in,it.out),l=cv.width/r.w/2,u0=clamp(sgEm(g.p,t),l,1-l);let u=u0,mov=false;
+  const mv=ev2=>{const dx=(ev2.clientX-x0)/k;if(!mov){if(Math.abs(ev2.clientX-x0)<4)return;mov=true;guardarHist();}
+    u=clamp(u0-dx/r.w*(it.mh?-1:1),l,1-l);it.sg={...g,p:{a:0,st:1,u:[u]}};render();};
+  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);if(!mov)return;SG.aviso='';
+    if(g.d.q.length<2)it.sg=sgParado(u);else it.sg=sgFaz(it,g.d,[...g.m.filter(o=>Math.abs(o.t-t)>=g.d.st),{t:+t.toFixed(3),u:+u.toFixed(4)}].sort((a,b)=>a.t-b.t));
+    tudo();render();};
+  addEventListener('pointermove',mv);addEventListener('pointerup',up);}
+function sgHtml(c){
+  if(!ehMain(c)||!(sgDeitado(c)||c.sg))return'';const g=c.sg,n=g?g.m.length:0,foto=g&&g.d.q.length<2,fora=g&&!foto&&(c.in<g.d.a-.5||c.out>g.d.a+(g.d.q.length-1)*g.d.st+.5);
+  return`<div class="box"><h3>SEGUIR O ANIMAL</h3>${!g?`<div class="row"><button id="sgIr" class="go">📱 Em pé, seguindo o animal</button></div><p class="dica">Passa este vídeo deitado para em pé, com o quadro acompanhando o animal sozinho.</p>`
+    :`${sgVale(c)?`<p class="dica" style="margin:-4px 0 10px">${foto?'Arraste a imagem na tela para escolher a parte que aparece.':'O quadro acompanha o animal. Se em algum ponto ele não ficar bom, pare ali e <b>arraste o vídeo na tela</b>: dali em diante ele segue o animal que você mostrou.'}</p>`:'<p class="dica" style="margin:-4px 0 10px">Neste formato o vídeo aparece inteiro. O quadro segue o animal nos formatos em pé.</p>'}
+    ${fora?'<p class="dica" style="margin:0 0 10px">⚠ O trecho ficou mais longo depois da procura. Clique em “Procurar de novo”.</p>':''}
+    ${n?`<div class="row"><button id="sgLimpa">↺ Tirar ${n===1?'a correção':`as ${n} correções`}</button></div>`:''}
+    <div class="row">${foto?'':'<button id="sgIr">🔎 Procurar de novo</button>'}<button id="sgFora">✕ Parar de seguir</button></div>`}</div>`;}
+function sgLiga(c){
+  if($('sgIr')){$('sgIr').disabled=!!SG.roda;$('sgIr').onclick=()=>sgRoda([c]);}
+  if($('sgLimpa'))$('sgLimpa').onclick=()=>{guardarHist();c.sg=sgFaz(c,c.sg.d,[]);tudo();render();};
+  if($('sgFora'))$('sgFora').onclick=()=>{guardarHist();c.sg=null;tudo();render();};}
 
 /* ================= edição ================= */
 // marcadores: cada marca fica presa ao vídeo (item + tempo no arquivo), então acompanha os cortes e mudanças de lugar
@@ -1368,8 +1495,8 @@ function painel(){
     else if(!mus){const ti=S.ov.indexOf(trilhaDe(c));h+=`<div class="row"><button id="cSobe">⬆ Camada acima</button><button id="cDesce">⬇ ${ti===S.ov.length-1?'Para a principal':'Camada abaixo'}</button></div>`;}
     h+='</div>';
   }else if(aba==='tela'){
-    h=`<div class="box">${h3}${topo}<p class="dica" style="margin:-4px 0 10px">Ou arraste o item na tela: os <b>cantos</b> aumentam ou diminuem e as <b>alças do meio das bordas</b> recortam a imagem ou o vídeo.</p>
-      <div class="row"><label>Horizontal (%)<input type="number" id="pX" step="1" value="${pct(c.x)}"></label><label>Vertical (%)<input type="number" id="pY" step="1" value="${pct(c.y)}"></label></div>
+    h=sgHtml(c)+`<div class="box">${h3}${topo}<p class="dica" style="margin:-4px 0 10px${sgVale(c)?';display:none':''}">Ou arraste o item na tela: os <b>cantos</b> aumentam ou diminuem e as <b>alças do meio das bordas</b> recortam a imagem ou o vídeo.</p>
+      <div class="row"><label ${sgVale(c)?'style="display:none"':''}>Horizontal (%)<input type="number" id="pX" step="1" value="${pct(c.x)}"></label><label>Vertical (%)<input type="number" id="pY" step="1" value="${pct(c.y)}"></label></div>
       <label>Tamanho <span id="pSv">${pct(c.s)}%</span><input type="range" id="pS" min="5" max="300" step="1" value="${pct(c.s)}"></label>
       <label>Opacidade <span id="pOv">${pct(c.o)}%</span><input type="range" id="pO" min="0" max="100" step="1" value="${pct(c.o)}"></label>
       <div class="row"><button id="pFull">⛶ Tela cheia</button><button id="pCen">◎ Centralizar</button></div>
@@ -1483,6 +1610,7 @@ function painel(){
     $('vDeC').onclick=()=>{$('vDe').value=S.t.toFixed(1).replace('.',',');};$('vAteC').onclick=()=>{$('vAte').value=S.t.toFixed(1).replace('.',',');};
     $('vAplica').onclick=()=>{const a=num('vDe'),b=num('vAte');trechoVel(c,Math.min(a,b),Math.max(a,b),vv);};}
   if($('efZd'))$('efZd').onclick=zdNovo;
+  sgLiga(c);
   if($('kbM')){$('kbM').querySelectorAll('button').forEach(b=>b.onclick=()=>{guardarHist();c.kb=b.dataset.k;if(c.kb&&!c.kz)c.kz=1.3;painel();render();});
     if($('cKz')){liga('cKz',v=>c.kz=v/100);$('cKz').dataset.suf='%';}
     if($('kbP'))$('kbP').querySelectorAll('button').forEach(b=>b.onclick=()=>{guardarHist();c.kfx=+b.dataset.x*.3;c.kfy=+b.dataset.y*.3;painel();render();});}
@@ -1504,7 +1632,7 @@ function painel(){
 }
 function verTr(c){if(c.tr.type==='corte')return;pausa();seek(Math.max(0,c.start+len(c)-(c.ovl||c.tr.d/2)-1.2));toca();}
 function tudo(){layout();desenhaTL();painel();renderMedia();caixaSel();prepEq();qcAgenda();
-  $('bExp').disabled=!S.total&&!S.exp;$('bExp2').disabled=!S.total||!!S.exp;$('bUndo').disabled=!S.hist.length;$('bRedo').disabled=!S.fut.length;$('bDel').disabled=!S.sel;$('bSplit').disabled=!S.total;
+  $('bExp').disabled=!S.total&&!S.exp;$('bExp2').disabled=!S.total||!!S.exp||!!SG.roda;$('bUndo').disabled=!S.hist.length;$('bRedo').disabled=!S.fut.length;$('bDel').disabled=!S.sel;$('bSplit').disabled=!S.total;
   const[w,h]=expDims();{const D=destsExp(),t=trecho();$('oInfo').textContent=S.total?`${fmt(t?t.b-t.a:S.total)} · ${S.varios?`${D.length} formato${D.length===1?'':'s'}`:w+'×'+h} · MP4 30 quadros/s`:'';}destUI();}
 // a linha #msg fica na tela de exportação; no editor o aviso aparece num balão embaixo (some sozinho)
 let avisoT=0;
@@ -1784,7 +1912,7 @@ function workerMain(){
   };
 }
 function workerSrc(){
-  const fns={quadroYUV,clamp,vel,len,fonteT,prevOf,ehMain,ativosMain,ativoOv,ativos,brilho,global,natural,caixa,desenha,revela,suave,transicao,preto,corFade,fadeItem,filtroDe,zdT,zoomD,regiaoZ,quadro,marca,lerMoov,mp4DemuxMoov,demuxar,leitorWC,sleep};
+  const fns={quadroYUV,clamp,vel,len,fonteT,prevOf,ehMain,ativosMain,ativoOv,ativos,brilho,global,natural,caixa,desenha,revela,suave,transicao,preto,corFade,fadeItem,filtroDe,zdT,zoomD,regiaoZ,sgEm,quadro,marca,lerMoov,mp4DemuxMoov,demuxar,leitorWC,sleep};
   return 'let P=null;const DEMUX=new Map();const HDR_FIX='+JSON.stringify(HDR_FIX)+';const FILTROS='+JSON.stringify(FILTROS)+';\n'+Object.entries(fns).map(([n,f])=>`const ${n}=(${f.toString()});`).join('\n')+`\n(${workerMain.toString()})();`;
 }
 async function gravarNoWorker(E,W,H,cfg,J,ui){
@@ -1861,7 +1989,7 @@ async function exportar(simples){
   const seg=t=>`${Math.floor(Math.round(t)/60)}m${String(Math.round(t)%60).padStart(2,'0')}s`;
   const base=semBarra($('oNome').value||'VIDEO EDITADO')+(tr?` - TRECHO ${seg(E.a)} a ${seg(E.b)}`:'');
   const fv=S.fitVar,tar=Ds.map(D=>({D,wh:expDims(D),nome:base+(n>1?' - '+(D.arq||S.fmt.replace(':','x')):D.suf||''),
-    E:n>1&&D.fmt&&D.fmt!==S.fmt?Object.assign({},E,{fit:()=>fv,ovInt:true}):E}));
+    E:n>1&&D.fmt&&D.fmt!==S.fmt?Object.assign({},E,{fit:()=>fv,ovInt:true}):n===1&&D.fmt&&D.fmt!==S.fmt&&sgTela(D)?Object.assign({},E,{ovInt:true}):E}));
   const J=S.exp={stop:false,p:0,nome:base,dest:Ds[0].k};S.ults.forEach(u=>URL.revokeObjectURL(u.url));S.ults=[];S.ult=null;tudo();exView('run');
   const pb=$('pb'),t0=performance.now();let k=0;
   const ui=(q,t)=>{const p=(k+q)/n;J.p=p;pb.style.width=Math.round(p*100)+'%';
@@ -1926,7 +2054,7 @@ async function congelar(){
   const tc=document.createElement('canvas'),th=84,tw=Math.max(20,Math.round(th*W/H));tc.width=tw;tc.height=th;tc.getContext('2d').drawImage(im,0,0,tw,th);F.thumbs=[{t:0,u:tc.toDataURL('image/jpeg',.8),w:tw}];
   guardarHist();S.media.push(F);
   const n=novoItem(F);['rcl','rct','rcr','rcb','x','y','s','o','flt','br','ct','sa','hu','bl','mh','mv'].forEach(k=>{if(c[k]!==undefined)n[k]=c[k];});
-  n.out=3;n.mudo=true;n.vol=0;
+  n.out=3;n.mudo=true;n.vol=0;if(c.sg)n.sg=sgParado(sgEm(c.sg.p,st));
   // congelou no meio de um zoom de destaque: a imagem parada fica aproximada do mesmo jeito
   const zq=zoomD(c,S.t),zr=zq&&zq.z>1.01&&rectCheio(c);
   if(zr){const W=$('cv').width,H=$('cv').height,g=regiaoZ(zq.d,zr,W,H),f=zq.d.z*(1-1/zq.z)/(zq.d.z-1),w=W/zq.z,h=H/zq.z;n.zd=[{id:1,a:-3600,b:3600,u:(g.x*f+w/2-zr.x)/zr.w,v:(g.y*f+h/2-zr.y)/zr.h,z:zq.z,r:0}];}
@@ -1963,14 +2091,16 @@ function destUI(){
   const Ds=destsExp();box.classList.toggle('var',S.varios);$('oVar').checked=S.varios;
   box.querySelectorAll('button').forEach(b=>{const on=S.varios?S.dests.has(b.dataset.k):b.dataset.k===S.dest;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
   const D=destAtual();$('lQual').hidden=!Ds.some(d=>d.k==='proj');
-  const hint=$('exHint'),dif=Ds.filter(d=>d.fmt&&d.fmt!==S.fmt);
+  const hint=$('exHint'),dif=Ds.filter(d=>d.fmt&&d.fmt!==S.fmt),seg=dif.filter(sgTela),resto=dif.filter(d=>!sgTela(d)),lista=L=>L.map(d=>`<b>${d.n}</b> (${d.fmt})`).join(', '),
+    bSg=resto.some(sgPode)||SG.roda?`<br><button id="exSg">${SG.roda?'⏳ '+sgRot(SG.p):'📱 Encher a tela seguindo o animal'}</button>`:'',avSg=SG.aviso?`<br>⚠ ${SG.aviso}`:'';
   if(S.varios){hint.hidden=!S.total||!dif.length;
-    if(!hint.hidden){hint.innerHTML=`Seu vídeo está montado em <b>${S.fmt}</b>. Em ${dif.map(d=>`<b>${d.n}</b> (${d.fmt})`).join(', ')}, a tela tem outro formato:<select id="exFit"><option value="ajustar">Mostrar tudo, com bordas pretas</option><option value="preencher">Encher a tela, cortando as bordas</option></select>${S.fitVar==='preencher'?'<br>O GC e os textos continuam inteiros. Confira ao lado.':''}`;
-      $('exFit').value=S.fitVar;$('exFit').onchange=e=>{S.fitVar=e.target.value;destUI();};}}
+    if(!hint.hidden){hint.innerHTML=`Seu vídeo está montado em <b>${S.fmt}</b>.${seg.length?` Em ${lista(seg)}, ele enche a tela seguindo o animal.`:''}${resto.length?` Em ${lista(resto)}, a tela tem outro formato:<select id="exFit"><option value="ajustar">Mostrar tudo, com bordas pretas</option><option value="preencher">Encher a tela, cortando as bordas</option></select>${S.fitVar==='preencher'?'<br>O GC e os textos continuam inteiros. Confira ao lado.':''}`:''}${bSg}${avSg}`;
+      if($('exFit'))$('exFit').value=S.fitVar,$('exFit').onchange=e=>{S.fitVar=e.target.value;destUI();};}}
   else if(D.fmt&&D.fmt!==S.fmt&&S.total){hint.hidden=false;
-    hint.innerHTML=`Seu vídeo está montado em <b>${S.fmt}</b> e ${D.n} usa <b>${D.fmt}</b>: ${$('oFit').value==='preencher'?'as bordas vão ser cortadas':'vão aparecer bordas pretas'}. <button id="exFmt">Mudar o projeto para ${D.fmt}</button>`;
+    hint.innerHTML=`Seu vídeo está montado em <b>${S.fmt}</b> e ${D.n} usa <b>${D.fmt}</b>: ${seg.length?'o vídeo vai encher a tela seguindo o animal':$('oFit').value==='preencher'?'as bordas vão ser cortadas':'vão aparecer bordas pretas'}. <button id="exFmt">Mudar o projeto para ${D.fmt}</button>${bSg}${avSg}`;
     $('exFmt').onclick=()=>{S.fmt=D.fmt;$('tamLb').textContent=S.fmt;formatoMudou();};}
   else hint.hidden=true;
+  if($('exSg'))$('exSg').onclick=()=>sgRoda(S.main.filter(c=>sgDeitado(c)&&!c.sg),true);
   const u=$('exUlt');if(S.ult&&!S.exp){u.hidden=false;u.innerHTML=`Última exportação: <b>${esc(S.ult.nome)}</b>${S.ults.length>1?` e mais ${S.ults.length-1}`:''}<button id="exVerUlt">Ver e compartilhar</button>`;$('exVerUlt').onclick=()=>exView('fim');}else u.hidden=true;
   trechoUI();prevVarios();
 }
@@ -2065,7 +2195,7 @@ function menuTam(){
     return`<button class="op${S.fmt===f[0]?' on':''}" data-f="${f[0]}"><span class="ck">${S.fmt===f[0]?'✓':''}</span><span class="fr"><i style="width:${Math.round(a*k)}px;height:${Math.round(b*k)}px"></i></span><div><b>${f[1]}</b><small>${f[0]}</small>${f[2]?`<span>${f[2]}</span>`:''}</div></button>`;}).join('');
   m.querySelectorAll('.op').forEach(o=>o.onclick=e=>{e.stopPropagation();S.fmt=o.dataset.f;$('tamLb').textContent=S.fmt;m.hidden=true;formatoMudou();});
 }
-function formatoMudou(){const[w,h]=dims(),k=Math.min(1280/w,720/h);cv.width=Math.round(w*k);cv.height=Math.round(h*k);ajustaTela();seek(S.t);tudo();}
+function formatoMudou(){const[w,h]=dims(),k=Math.min(1280/w,720/h);cv.width=Math.round(w*k);cv.height=Math.round(h*k);sgRefaz();ajustaTela();seek(S.t);tudo();}
 S.pz=1;
 function zoomTela(z){S.pz=clamp(Math.round(z*10)/10,.2,5);ajustaTela();$('pzv').textContent=Math.round(S.pz*100)+'%';}
 function ajustaTela(){const v=$('view'),aw=v.clientWidth-40,ah=v.clientHeight-12;if(aw<50||ah<50)return;const k=Math.min(aw/cv.width,ah/cv.height)*(S.pz||1);v.classList.toggle('zoom',(S.pz||1)>1);cv.style.width=Math.floor(cv.width*k)+'px';cv.style.height=Math.floor(cv.height*k)+'px';caixaSel();}
