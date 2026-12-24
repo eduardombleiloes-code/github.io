@@ -226,6 +226,9 @@ new MutationObserver(()=>{if(!$('tutorial').classList.contains('on'))para();}).o
    a entrada no topo da lista abaixo, com o mesmo v. */
 (()=>{
 const NOVIDADES=[
+ {v:'20261224c',d:'24/12',it:[
+   'Editor de vídeo: na tela Exportar, dá para exportar só um trecho, entre dois marcadores (tecla M) ou a partir do cursor.',
+   'Editor de vídeo: exporte vários formatos de uma vez, como YouTube e Reels, vendo antes como fica cada um.']},
  {v:'20261224b',d:'24/12',it:[
    'Editor de fotos: nova aba Borrar. Arraste em cima da placa de um carro ou do rosto de uma pessoa para esconder, desfocando ou com quadradinhos.']},
  {v:'20261224a',d:'24/12',it:[
