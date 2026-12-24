@@ -99,6 +99,7 @@ label{display:block;font-size:12px;color:var(--mut);margin:8px 0 4px}label>input
     <button class="ic" id="bZera" title="Tirar todas as edições desta foto">↺ Original</button>
     <span class="sp"></span>
     <select id="oFmt" style="width:auto"><option value="image/jpeg">JPG</option><option value="image/png">PNG (com transparência)</option><option value="image/webp">WEBP</option></select>
+    <button class="ic" id="bCopiar" title="Copiar esta foto para colar no WhatsApp (Ctrl+C)">📋 Copiar</button>
     <button class="go" id="bBaixa" title="Baixar esta foto (Ctrl+S)">⤓ Baixar</button>
   </div>
   <div class="view" id="view"><div class="cw" id="cw"><canvas id="cv" width="10" height="10"></canvas></div><div class="vazio" id="vazio"><b>Abra ou arraste fotos para começar</b><br>JPG, PNG, WEBP… ou cole uma imagem copiada com <b>Ctrl+V</b></div></div>
@@ -491,6 +492,18 @@ async function canvasBlob(c,tipo){let cc=c;if(tipo==='image/jpeg'){cc=document.c
     const x=n.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(cc,0,0,n.width,n.height);cc=n;}
   return b;}
 const kb=b=>b.size>=1e6?(b.size/1e6).toFixed(1).replace('.',',')+' MB':Math.round(b.size/1000)+' KB';
+// copia a foto editada (ou a colagem) para colar direto no WhatsApp, e-mail etc. O navegador só copia imagem em PNG.
+async function copiarAtual(){
+  if(S.modo==='col'?!S.fotos.length:!cur())return;
+  if(!navigator.clipboard||!window.ClipboardItem){msg('Este navegador não copia imagens. Use Baixar.');return;}
+  msg('Copiando…');
+  const gera=async()=>{await new Promise(r=>setTimeout(r,20));let c;if(S.modo==='col'){CACHE.clear();c=colagem(0);}else c=processa(cur(),0);
+    // foto muito grande fica pesada para colar: limita o lado maior a 2560 px (o Baixar continua no tamanho cheio)
+    const k=Math.min(1,2560/Math.max(c.width,c.height));if(k<1){const d=document.createElement('canvas');d.width=Math.round(c.width*k);d.height=Math.round(c.height*k);const x=d.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(c,0,0,d.width,d.height);c=d;}
+    return await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('png')),'image/png'));};
+  try{await navigator.clipboard.write([new ClipboardItem({'image/png':gera()})]);msg(S.modo==='col'?'Colagem copiada. Agora é só colar (Ctrl+V) no WhatsApp.':'Foto copiada. Agora é só colar (Ctrl+V) no WhatsApp.');}
+  catch(e){console.warn(e);msg('O navegador não deixou copiar. Use Baixar.');}
+}
 async function baixarAtual(){const tipo=$('oFmt').value;
   if(S.modo==='col'){if(!S.fotos.length)return;msg('Preparando a colagem…');CACHE.clear();const c=colagem(0),b=await canvasBlob(c,tipo);baixar(b,'COLAGEM.'+EXT[tipo]);msg('Colagem baixada.');return;}
   const f=cur();if(!f)return;msg('Preparando a foto…');await new Promise(r=>setTimeout(r,30));const c=processa(f,0),b=await canvasBlob(c,tipo);baixar(b,arqNome(f)+'.'+EXT[tipo]);let w=c.width,h=c.height;if(S.maxKB){try{const im=await createImageBitmap(b);w=im.width;h=im.height;im.close();}catch(e){}}msg(`Foto baixada (${w}×${h}, ${kb(b)}).`);}
@@ -535,7 +548,7 @@ $('mCol').onclick=()=>{S.modo='col';$('mCol').classList.add('on');$('mEd').class
 $('bUndo').onclick=desfazer;$('bRedo').onclick=refazer;
 $('bZera').onclick=()=>{const f=cur();if(!f||S.modo==='col')return;hist();const wm=f.st.wm;f.st=PADRAO();f.cropAsp='livre';S.txSel=-1;tudo();msg('Foto voltou ao original (Ctrl+Z desfaz).');};
 $('bAntes').onpointerdown=()=>{S.antes=true;render();};const solta=()=>{if(S.antes){S.antes=false;render();}};$('bAntes').onpointerup=$('bAntes').onpointerleave=solta;
-$('bBaixa').onclick=baixarAtual;$('bZip').onclick=baixarTodas;
+$('bCopiar').onclick=copiarAtual;$('bBaixa').onclick=baixarAtual;$('bZip').onclick=baixarTodas;
 $('bCopia').onclick=()=>{const f=cur();if(!f||S.fotos.length<2)return;const src=copiaSt(f.st);S.fotos.forEach(o=>{if(o===f)return;hist(o);const k=copiaSt(src);k.crop=o.st.crop;k.rot=o.st.rot;k.fh=o.st.fh;k.fv=o.st.fv;k.ang=o.st.ang;k.textos=o.st.textos;k.rs=o.st.rs;o.st=k;});tudo();msg(`Ajustes passados para ${S.fotos.length-1} foto(s).`);};
 $('zP').onclick=()=>{S.zoom=Math.min(4,(S.zoom||1)*1.25);render();};$('zM').onclick=()=>{S.zoom=Math.max(.25,(S.zoom||1)/1.25);if(Math.abs(S.zoom-1)<.05)S.zoom=0;render();};$('zV').onclick=()=>{S.zoom=0;render();};
 $('view').addEventListener('wheel',e=>{const f=cur();
@@ -545,6 +558,7 @@ $('view').addEventListener('wheel',e=>{const f=cur();
 document.addEventListener('keydown',e=>{if(e.target.matches('input,textarea,select')||document.querySelector('.ren'))return;const k=e.key.toLowerCase();
   if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();e.shiftKey?refazer():desfazer();}else if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();refazer();}
   else if((e.ctrlKey||e.metaKey)&&k==='s'){e.preventDefault();e.shiftKey?baixarTodas():baixarAtual();}
+  else if((e.ctrlKey||e.metaKey)&&k==='c'&&!e.shiftKey&&!String(getSelection&&getSelection()||'')){e.preventDefault();copiarAtual();}
   else if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&S.modo==='ed'&&S.fotos.length>1&&(e.key==='ArrowRight'||e.key==='ArrowLeft'||e.key==='PageDown'||e.key==='PageUp')){
     e.preventDefault();const d=e.key==='ArrowRight'||e.key==='PageDown'?1:-1,i=S.fotos.findIndex(f=>f.id===S.cur);S.cur=S.fotos[(i+d+S.fotos.length)%S.fotos.length].id;S.txSel=-1;tudo();}else if((e.key==='Delete'||e.key==='Backspace')&&S.aba==='texto'&&cur()&&S.txSel>=0){hist();cur().st.textos.splice(S.txSel,1);S.txSel=-1;tudo();}});
 new ResizeObserver(()=>render()).observe($('view'));
