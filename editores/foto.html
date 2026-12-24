@@ -45,6 +45,8 @@ label{display:block;font-size:12px;color:var(--mut);margin:8px 0 4px}label>input
 .crop i{position:absolute;width:14px;height:14px;background:#fff;border:1px solid #333;border-radius:3px}
 .crop .g{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,transparent 33%,rgba(255,255,255,.35) 33%,rgba(255,255,255,.35) calc(33% + 1px),transparent calc(33% + 1px),transparent 66%,rgba(255,255,255,.35) 66%,rgba(255,255,255,.35) calc(66% + 1px),transparent calc(66% + 1px)),linear-gradient(transparent 33%,rgba(255,255,255,.35) 33%,rgba(255,255,255,.35) calc(33% + 1px),transparent calc(33% + 1px),transparent 66%,rgba(255,255,255,.35) 66%,rgba(255,255,255,.35) calc(66% + 1px),transparent calc(66% + 1px))}
 .txb{position:absolute;border:1.5px dashed var(--gold);pointer-events:none}.wmb i{position:absolute;right:-7px;bottom:-7px;width:12px;height:12px;background:#fff;border:2px solid var(--gold);border-radius:3px}
+.bob{position:absolute;border:1.5px dashed #fff;box-shadow:0 0 0 1px rgba(0,0,0,.55);cursor:move;touch-action:none}.bob.oval{border-radius:50%}.bob.on{border:2px solid var(--gold)}
+.bob i{position:absolute;width:12px;height:12px;background:#fff;border:2px solid var(--gold);border-radius:3px;touch-action:none}
 .vazio{color:var(--mut);text-align:center;line-height:1.6}
 /* painel */
 .prop{grid-area:prop;background:var(--pn);border-left:1px solid var(--ln);overflow:auto;padding:14px}
@@ -117,8 +119,8 @@ function baixar(blob,nome){try{if(SITE&&SITE.veBaixar){SITE.veBaixar(blob,nome);
 /* ================= estado ================= */
 const PADRAO=()=>({br:100,ct:100,sa:100,ex:0,tp:0,hu:0,nt:0,bl:0,vg:0,gr:0,flt:'',rot:0,fh:false,fv:false,ang:0,crop:null,rs:{on:false,w:0,h:0},
   wm:{on:false,tipo:'logo',src:'mb',img:null,texto:'MB LEILÕES',pos:8,tam:18,op:70,mg:3,rep:false,cor:'#ffffff'},
-  bd:{w:0,cor:'#ffffff',raio:0,somb:false},textos:[]});
-const S={fotos:[],cur:null,aba:'ajustes',modo:'ed',zoom:0,txSel:-1,antes:false,pick:false,
+  bd:{w:0,cor:'#ffffff',raio:0,somb:false},textos:[],bo:[]});
+const S={fotos:[],cur:null,aba:'ajustes',modo:'ed',zoom:0,txSel:-1,boSel:-1,boP:{t:'desf',f:'ret',i:50},antes:false,pick:false,
   col:{lay:'2h',asp:'1:1',larg:1600,esp:2,mg:2,fundo:'#ffffff',raio:0,slots:[]}};
 let uid=0;
 const cur=()=>S.fotos.find(f=>f.id===S.cur)||null;
@@ -147,7 +149,21 @@ function filtroCss(st){const F=FILTROS[st.flt]||FILTROS[''];let f=`brightness(${
 function giro(st,img){const w=img.naturalWidth||img.width,h=img.naturalHeight||img.height,r=((st.rot%360)+360)%360;return{W:r%180?h:w,H:r%180?w:h};}
 function desenhaGirado(x,img,st,W,H,k){ // desenha a foto girada (90°) e espelhada ocupando W×H (escala k)
   const w=(img.naturalWidth||img.width)*k,h=(img.naturalHeight||img.height)*k;x.save();x.translate(W/2,H/2);x.rotate(st.rot*Math.PI/180);x.scale(st.fh?-1:1,st.fv?-1:1);
-  x.drawImage(img,-w/2,-h/2,w,h);x.restore();}
+  x.drawImage(img,-w/2,-h/2,w,h);if(st.bo&&st.bo.length&&!S.antes)st.bo.forEach(b=>borra(x,img,b,w,h));x.restore();}
+// borra uma área. b: {x,y} centro e {w,h} tamanho em px da foto original, contados do meio dela; a: ângulo; t: 'desf' ou 'quad'; f: 'ret' ou 'oval'; i: força.
+// A área vira poucos quadradinhos com a cor média (o detalhe some de verdade) e volta ao tamanho: lisa (desfocar) ou em blocos.
+// Presa à foto original, ela acompanha corte, giro e espelho. Não usa ctx.filter: num navegador sem ele, a placa sairia legível.
+function borra(x,img,b,IW,IH){
+  const cel=Math.max(1,Math.min(b.w,b.h)*b.i/200),nx=clamp(Math.round(b.w/cel),1,200),ny=clamp(Math.round(b.h/cel),1,200),tela=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
+  let c=tela(nx*8,ny*8),y=c.getContext('2d');y.imageSmoothingQuality='high';y.scale(c.width/b.w,c.height/b.h);y.translate(b.w/2,b.h/2);y.rotate(-b.a);y.translate(-b.x,-b.y);y.drawImage(img,-IW/2,-IH/2,IW,IH);
+  const passa=(w,h)=>{const n=tela(w,h),z=n.getContext('2d');z.drawImage(c,0,0,w,h);c=n;return z;};
+  passa(nx*4,ny*4);passa(nx*2,ny*2);y=passa(nx,ny);
+  // sem transparência na borda da foto, senão o original apareceria por baixo
+  const d=y.getImageData(0,0,nx,ny),p=d.data,m=[0,0,0];let n=0;for(let i=0;i<p.length;i+=4)if(p[i+3]){n++;for(let k=0;k<3;k++)m[k]+=p[i+k];}
+  if(!n)return;for(let i=0;i<p.length;i+=4){if(!p[i+3])for(let k=0;k<3;k++)p[i+k]=m[k]/n;p[i+3]=255;}y.putImageData(d,0,0);
+  if(b.t!=='quad'){passa(nx*2,ny*2);passa(nx*4,ny*4);passa(nx*8,ny*8);}
+  x.save();x.beginPath();x.rect(-IW/2,-IH/2,IW,IH);x.clip();x.translate(b.x,b.y);x.rotate(b.a);x.beginPath();if(b.f==='oval')x.ellipse(0,0,b.w/2,b.h/2,0,0,7);else x.rect(-b.w/2,-b.h/2,b.w,b.h);x.clip();
+  x.imageSmoothingEnabled=b.t!=='quad';x.drawImage(c,-b.w/2,-b.h/2,b.w,b.h);x.restore();}
 // aplica tudo e devolve um canvas. max: limite do lado maior (prévia); semCorte: para a tela de cortar
 function processa(f,max,semCorte,semTexto){
   const st=f.st,img=f.img,G0=giro(st,img),r0=((st.rot%360)+360)%360,base={W:r0%180?(img.naturalHeight||img.height):(img.naturalWidth||img.width),H:r0%180?(img.naturalWidth||img.width):(img.naturalHeight||img.height)};
@@ -229,17 +245,46 @@ function info(){if(S.modo==='col'){const[a,b]=dimsCol();$('info').textContent=`C
 function tamFinal(f){const st=f.st,r0=((st.rot%360)+360)%360,W=r0%180?f.img.naturalHeight:f.img.naturalWidth,H=r0%180?f.img.naturalWidth:f.img.naturalHeight,cr=st.crop||{w:1,h:1};
   if(st.rs.on&&st.rs.w&&st.rs.h)return[st.rs.w,st.rs.h];return[Math.round(W*cr.w),Math.round(H*cr.h)];}
 // caixa de corte e caixa do texto selecionado
-function sobreposicao(){const w=$('cw');w.querySelectorAll('.crop,.txb').forEach(e=>e.remove());const f=cur();if(!f||S.modo!=='ed')return;
+function sobreposicao(){const w=$('cw');cv.style.cursor=S.modo==='ed'&&S.aba==='borrar'?'crosshair':'';cv.style.touchAction=cv.style.cursor?'none':'';w.querySelectorAll('.crop,.txb,.bob').forEach(e=>e.remove());const f=cur();if(!f||S.modo!=='ed')return;
   const W=parseFloat(cv.style.width),H=parseFloat(cv.style.height);
   if(S.aba==='cortar'){const c=f.st.crop||{x:0,y:0,w:1,h:1},d=document.createElement('div');d.className='crop';Object.assign(d.style,{left:c.x*W+'px',top:c.y*H+'px',width:c.w*W+'px',height:c.h*H+'px'});
     d.innerHTML='<div class="g"></div>'+['nw','n','ne','e','se','s','sw','w'].map(k=>`<i data-k="${k}" style="${k.includes('n')?'top:-8px;':k.includes('s')?'bottom:-8px;':'top:calc(50% - 7px);'}${k.includes('w')?'left:-8px;':k.includes('e')?'right:-8px;':'left:calc(50% - 7px);'}cursor:${k}-resize"></i>`).join('');
     if(f.st.ang){d.style.transform=`rotate(${f.st.ang}deg)`;}
     if(S.cropImg){d.classList.add('fixo');d.querySelectorAll('i').forEach(i=>i.remove());}
     w.appendChild(d);d.onpointerdown=e=>S.cropImg?mexeImg(e,f):arrastaCorte(e,f,e.target.dataset.k||'');}
+  if(S.aba==='borrar'&&!S.antes){const T=boMatriz(f);f.st.bo.forEach((b,i)=>{const o=boTela(T,b),d=document.createElement('div'),on=i===S.boSel;d.className='bob'+(b.f==='oval'?' oval':'')+(on?' on':'');
+      Object.assign(d.style,{left:o.x-o.w/2+'px',top:o.y-o.h/2+'px',width:o.w+'px',height:o.h+'px',transform:`rotate(${o.a}rad)`});
+      if(on)d.innerHTML=(Math.min(o.w,o.h)<44?['nw','se']:['nw','n','ne','e','se','s','sw','w']).map(k=>`<i data-k="${k}" style="${k.includes('n')?'top:-9px;':k.includes('s')?'bottom:-9px;':'top:calc(50% - 6px);'}${k.includes('w')?'left:-9px;':k.includes('e')?'right:-9px;':'left:calc(50% - 6px);'}cursor:${k}-resize"></i>`).join('');
+      d.onpointerdown=e=>{if(!e.button)arrastaBorrado(e,f,i,e.target.dataset.k||'');};w.appendChild(d);});}
   if(S.aba==='marca'&&f.st.wm.on&&!f.st.wm.rep){const o=f.st.bd.w||f.st.bd.somb?(PREV.width-processaW(f))/2:0,b=wmMede(PREV.getContext('2d'),f.st.wm,PREV.width-2*o,PREV.height-2*o);
     if(b){const k=ESC,d=document.createElement('div');d.className='txb wmb';Object.assign(d.style,{left:(b.x+o)*k-4+'px',top:(b.y+o)*k-4+'px',width:b.w*k+8+'px',height:b.h*k+8+'px'});d.innerHTML='<i></i>';w.appendChild(d);}}
   if(S.aba==='texto'&&S.txSel>=0&&f.st.textos[S.txSel]){const t=f.st.textos[S.txSel],x=PREV.getContext('2d'),o=f.st.bd.w||f.st.bd.somb?(PREV.width-processaW(f))/2:0,b=caixaTexto(x,t,PREV.width-2*o,PREV.height-2*o),k=ESC,d=document.createElement('div');d.className='txb';Object.assign(d.style,{left:(b.x+o)*k-4+'px',top:(b.y+o)*k-4+'px',width:b.w*k+8+'px',height:b.h*k+8+'px'});w.appendChild(d);}}
 function processaW(f){const[w,h]=tamFinal(f),k=Math.min(1,prevMax()/Math.max(w,h));return Math.round(w*k);}
+/* ---- borrar uma parte ---- */
+// matriz que leva da foto original (px, contados do meio dela) para a tela: a mesma conta de processa()
+function boMatriz(f){const st=f.st,G=giro(st,f.img),c=st.crop||{x:0,y:0,w:1,h:1},o=st.bd.w||st.bd.somb?(PREV.width-processaW(f))/2:0,W=PREV.width-2*o,H=PREV.height-2*o;
+  return new DOMMatrix().scale(ESC).translate(o+W/2,o+H/2).rotate(-st.ang).scale(W/(G.W*c.w),H/(G.H*c.h)).translate((.5-c.x-c.w/2)*G.W,(.5-c.y-c.h/2)*G.H).rotate(st.rot).scale(st.fh?-1:1,st.fv?-1:1);}
+// passa uma área de um lado para o outro (da foto para a tela; com a matriz invertida, da tela para a foto)
+function boTela(M,b){const co=Math.cos(b.a),si=Math.sin(b.a),ux=M.a*co+M.c*si,uy=M.b*co+M.d*si,vx=-M.a*si+M.c*co,vy=-M.b*si+M.d*co;
+  return{x:M.a*b.x+M.c*b.y+M.e,y:M.b*b.x+M.d*b.y+M.f,w:b.w*Math.hypot(ux,uy),h:b.h*Math.hypot(vx,vy),a:Math.atan2(uy,ux)};}
+const boGrau=a=>{let g=Math.round(a*180/Math.PI)%180;if(g>90)g-=180;if(g<=-90)g+=180;return g;};
+// o meio da área não sai da foto, para ela não sumir
+function boPoe(f,b,I,o){Object.assign(b,boTela(I,o));const W=f.img.naturalWidth/2,H=f.img.naturalHeight/2;b.x=clamp(b.x,-W,W);b.y=clamp(b.y,-H,H);}
+function boSegue(mv,fim){const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);fim();};addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up);}
+// arrastar a área (k vazio) ou puxar um canto/lado
+function arrastaBorrado(e,f,i,k){e.preventDefault();e.stopPropagation();if(S.boSel!==i){S.boSel=i;painel();sobreposicao();}
+  const b=f.st.bo[i],T=boMatriz(f),I=T.inverse(),o0=boTela(T,b),x0=e.clientX,y0=e.clientY,co=Math.cos(o0.a),si=Math.sin(o0.a),mn=8;let mexeu=false;
+  boSegue(ev=>{const dx=ev.clientX-x0,dy=ev.clientY-y0;if(!mexeu){if(Math.hypot(dx,dy)<3)return;mexeu=true;hist(f);}
+    const o={...o0};if(!k){o.x+=dx;o.y+=dy;}
+    else{const lx=dx*co+dy*si,ly=-dx*si+dy*co;let L=-o.w/2,R=o.w/2,C=-o.h/2,B=o.h/2;
+      if(k.includes('e'))R=Math.max(L+mn,R+lx);if(k.includes('w'))L=Math.min(R-mn,L+lx);if(k.includes('s'))B=Math.max(C+mn,B+ly);if(k.includes('n'))C=Math.min(B-mn,C+ly);
+      const mx=(L+R)/2,my=(C+B)/2;o.w=R-L;o.h=B-C;o.x+=mx*co-my*si;o.y+=mx*si+my*co;}
+    boPoe(f,b,I,o);render();},()=>{if(mexeu)tudo();});}
+// arrastar num lugar livre da foto cria uma área nova; só clicar tira a seleção
+function novoBorrado(e,f){e.preventDefault();const r=cv.getBoundingClientRect(),I=boMatriz(f).inverse(),lim=ev=>[clamp(ev.clientX-r.left,0,r.width),clamp(ev.clientY-r.top,0,r.height)],[x0,y0]=lim(e);let b=null;
+  boSegue(ev=>{const[x,y]=lim(ev),w=Math.abs(x-x0),h=Math.abs(y-y0);if(!b){if(w<6||h<6)return;hist(f);b={...S.boP};f.st.bo.push(b);S.boSel=f.st.bo.length-1;}
+    boPoe(f,b,I,{x:(x+x0)/2,y:(y+y0)/2,w:Math.max(6,w),h:Math.max(6,h),a:0});render();},()=>{if(b)tudo();else if(S.boSel>=0){S.boSel=-1;painel();sobreposicao();}});}
+function tiraBorrado(f,i){hist(f);f.st.bo.splice(i,1);S.boSel=-1;tudo();}
 // arrastar a caixa de corte
 function arrastaCorte(e,f,k){e.preventDefault();e.stopPropagation();hist();const st=f.st,c0={...(st.crop||{x:0,y:0,w:1,h:1})},x0=e.clientX,y0=e.clientY,W=parseFloat(cv.style.width),H=parseFloat(cv.style.height),ar=proporcao(f),a=st.ang*Math.PI/180,co=Math.cos(a),si=Math.sin(a);
   const cx0=(c0.x+c0.w/2)*W,cy0=(c0.y+c0.h/2)*H,bw0=c0.w*W,bh0=c0.h*H,mn=20;
@@ -265,7 +310,7 @@ function zoomCorte(f,z){const c=f.st.crop||{x:0,y:0,w:1,h:1},rr=c.h/c.w,wm=Math.
   f.st.crop=f.st.ang?{x:cx-w/2,y:cy-h/2,w,h}:{x:clamp(cx-w/2,0,1-w),y:clamp(cy-h/2,0,1-h),w,h};if(S.cropImg)render();else{sobreposicao();info();}}
 function aplicaProporcao(f,a){f.cropAsp=a;const r=proporcao(f);if(!r){render();return;}hist();const G=giro({...f.st,ang:0},f.img),R=r*G.W/G.H;let w=1,h=R;if(h>1){h=1;w=1/R;}f.st.crop={x:(1-w)/2,y:(1-h)/2,w,h};tudo();}
 // clicar/arrastar na foto: corte, marca d'água e texto
-cv.onpointerdown=e=>{const f=cur();if(!f||S.modo!=='ed')return;if(S.aba==='cortar'){S.cropImg?mexeImg(e,f):arrastaCorte(e,f,'');return;}const r=cv.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*PREV.width,py=(e.clientY-r.top)/r.height*PREV.height;
+cv.onpointerdown=e=>{const f=cur();if(!f||S.modo!=='ed')return;if(S.aba==='cortar'){S.cropImg?mexeImg(e,f):arrastaCorte(e,f,'');return;}if(S.aba==='borrar'){if(!e.button)novoBorrado(e,f);return;}const r=cv.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*PREV.width,py=(e.clientY-r.top)/r.height*PREV.height;
 
   if(S.aba==='marca'&&f.st.wm.on&&!f.st.wm.rep){const w=f.st.wm,x=PREV.getContext('2d'),ob=(f.st.bd.w||f.st.bd.somb)?(PREV.width-processaW(f))/2:0,iw=PREV.width-2*ob,ih=PREV.height-2*ob,b=wmMede(x,w,iw,ih);
     if(!b)return;const qx=px-ob,qy=py-ob,canto=Math.hypot(qx-(b.x+b.w),qy-(b.y+b.h))<Math.max(14,Math.min(b.w,b.h)*.25)/1;
@@ -314,9 +359,10 @@ const ICO={ajustes:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12
   filtros:'<circle cx="9" cy="9" r="5.5"/><circle cx="15" cy="9" r="5.5"/><circle cx="12" cy="15" r="5.5"/>',
   cortar:'<path d="M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14"/>',tamanho:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M3 9h18" opacity=".5"/>',
   texto:'<path d="M5 6V4h14v2M12 4v16M9 20h6"/>',marca:'<path d="M12 2l3 6 6 .9-4.5 4.4 1 6.2L12 16.6 6.5 19.5l1-6.2L3 8.9 9 8z"/>',
+borrar:'<path d="M12 3s6.5 7 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 10 12 3 12 3z"/><path d="M9 15a3 3 0 0 0 3 3"/>',
 moldura:'<rect x="3" y="3" width="18" height="18" rx="3"/><rect x="7" y="7" width="10" height="10" rx="1"/>',
   colagem:'<rect x="3" y="3" width="8" height="18" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/>'};
-const ABAS=[['ajustes','Ajustes'],['filtros','Filtros'],['cortar','Cortar e girar'],['tamanho','Tamanho'],['texto','Texto'],['marca','Marca d\'água'],['moldura','Moldura']];
+const ABAS=[['ajustes','Ajustes'],['filtros','Filtros'],['cortar','Cortar e girar'],['tamanho','Tamanho'],['borrar','Borrar'],['texto','Texto'],['marca','Marca d\'água'],['moldura','Moldura']];
 function rail(){const r=$('rail');const L=S.modo==='col'?[['colagem','Colagem']]:ABAS;
   r.innerHTML=L.map(([k,n])=>`<button data-k="${k}" class="${(S.modo==='col'||S.aba===k)?'on':''}" ${S.modo==='ed'&&!cur()?'disabled':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICO[k]}</svg>${n}</button>`).join('');
   r.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(S.modo==='col')return;S.aba=b.dataset.k;cv.style.cursor='';tudo();});}
@@ -352,6 +398,11 @@ function painel(){rail();const P=$('prop'),f=cur();
     <div class="grade" style="margin-top:8px">${[[3840,'4K'],[1920,'Full HD'],[1280,'HD'],[1080,'Instagram'],[800,'Leve'],[50,'50%']].map(([v,n])=>`<button data-v="${v}" class="rP">${n}<br><small>${v===50?'metade':v+' px'}</small></button>`).join('')}</div>
     <label>Qualidade ao baixar (JPG/WEBP)</label>${sl('rQ','Qualidade',S.q||92,50,100,1,'%')}<p class="dica">Quanto menor, mais leve o arquivo.</p>
     <label>Tamanho máximo do arquivo<select id="rMax">${[[0,'Sem limite'],[300,'Até 300 KB'],[500,'Até 500 KB'],[1000,'Até 1 MB (WhatsApp, e-mail)'],[2000,'Até 2 MB'],[5000,'Até 5 MB']].map(([v,n])=>`<option value="${v}" ${(S.maxKB||0)===v?'selected':''}>${n}</option>`).join('')}</select></label><p class="dica">Ao baixar, o editor baixa a qualidade (e, se precisar, o tamanho) só o necessário para o arquivo caber. Vale para JPG e WEBP; PNG não tem limite.</p></div>`;}
+  else if(a==='borrar'){const b=st.bo[S.boSel],q=b||S.boP;h=`<div class="box"><h3>BORRAR UMA PARTE</h3><p class="dica" style="margin-top:0">Arraste na foto em cima do que quer esconder, como a placa de um carro ou um rosto. Dá para borrar quantas partes quiser.</p><div class="row"><button id="bNovo" class="go">+ Borrar uma parte</button></div>
+    ${st.bo.length?`<div class="tl" style="margin-top:10px">${st.bo.map((_,i)=>`<button data-i="${i}" class="${i===S.boSel?'on':''}">Parte ${i+1}</button>`).join('')}</div>`:''}</div>
+    <div class="box"><h3>${b?`PARTE ${S.boSel+1}`:'COMO BORRAR'}</h3><div class="row" style="margin-top:0"><button class="bT ${q.t==='desf'?'on':''}" data-v="desf">Desfocar</button><button class="bT ${q.t==='quad'?'on':''}" data-v="quad">Quadradinhos</button></div>
+    <div class="row" style="margin-bottom:8px"><button class="bF ${q.f==='ret'?'on':''}" data-v="ret">▭ Retângulo</button><button class="bF ${q.f==='oval'?'on':''}" data-v="oval">⬭ Oval</button></div>
+    ${sl('bI','Força',q.i,30,100,1,'%')}${b?sl('bA','Inclinar',boGrau(boTela(boMatriz(f),b).a),-90,90,1,'°')+'<div class="row"><button id="bDel">🗑 Apagar</button></div><p class="dica">Arraste para mudar o lugar e puxe os quadradinhos brancos para mudar o tamanho.</p>':''}</div>`;}
   else if(a==='texto'){const t=st.textos[S.txSel];h=`<div class="box"><h3>TEXTOS</h3><div class="tl">${st.textos.map((t,i)=>`<button data-i="${i}" class="${i===S.txSel?'on':''}">T · ${esc(String(t.t).split('\n')[0].slice(0,30))}</button>`).join('')}</div><div class="row"><button id="tNovo" class="go">+ Adicionar texto</button></div></div>`+
     (t?`<div class="box"><h3>TEXTO SELECIONADO</h3><textarea id="tT" rows="3">${esc(t.t)}</textarea>
     <label>Fonte<select id="tFo">${FONTES.map(([v,n])=>`<option value="${v}" ${t.fo===v?'selected':''}>${n}</option>`).join('')}</select></label>
@@ -391,6 +442,11 @@ function ligacoes(f,P){const st=f.st;
     $('rW').onfocus=$('rH').onfocus=()=>hist();
     P.querySelectorAll('.rP').forEach(b=>b.onclick=()=>{hist();const v=+b.dataset.v;st.rs.on=true;if(v===50){st.rs.w=Math.round(w0/2);st.rs.h=Math.round(h0/2);}else if(w0>=h0){st.rs.w=v;st.rs.h=Math.round(v*r);}else{st.rs.h=v;st.rs.w=Math.round(v/r);}tudo();});
     $('rQ').oninput=e=>{S.q=+e.target.value;};ligaNum('rQ',v=>{S.q=v;});$('rMax').onchange=e=>{S.maxKB=+e.target.value;try{localStorage.setItem('fe_maxkb',S.maxKB);}catch(x){}};}
+  if($('bNovo')){const b=st.bo[S.boSel];P.querySelectorAll('.tl button').forEach(e=>e.onclick=()=>{S.boSel=+e.dataset.i;tudo();});
+    $('bNovo').onclick=()=>{hist();const T=boMatriz(f),W=parseFloat(cv.style.width),H=parseFloat(cv.style.height),n={...S.boP},l=Math.min(W,H)*.25;boPoe(f,n,T.inverse(),{x:W/2,y:H/2,w:n.f==='oval'?l*.8:l*1.6,h:n.f==='oval'?l:l*.6,a:0});st.bo.push(n);S.boSel=st.bo.length-1;tudo();};
+    const troca=(c,k)=>P.querySelectorAll(c).forEach(e=>e.onclick=()=>{if(b){hist();b[k]=e.dataset.v;}S.boP[k]=e.dataset.v;tudo();});troca('.bT','t');troca('.bF','f');
+    if(b){liga('bI',v=>{b.i=S.boP.i=v;});liga('bA',v=>{const T=boMatriz(f);boPoe(f,b,T.inverse(),{...boTela(T,b),a:v*Math.PI/180});});$('bDel').onclick=()=>tiraBorrado(f,S.boSel);}
+    else{$('bI').oninput=e=>{S.boP.i=+e.target.value;};ligaNum('bI',v=>{S.boP.i=v;});}}
   if($('tNovo')){P.querySelectorAll('.tl button').forEach(b=>b.onclick=()=>{S.txSel=+b.dataset.i;tudo();});
     $('tNovo').onclick=()=>{hist();st.textos.push({t:'SEU TEXTO',x:.5,y:.85,tam:8,fo:'PopB',cor:'#ffffff',neg:true,ita:false,al:'center',sm:true,ct:false,cc:'#000000',fu:false,cf:'#000000',fo2:70,op:100});S.txSel=st.textos.length-1;tudo();setTimeout(()=>{const t=$('tT');if(t){t.focus();t.select();}},30);};
     const t=st.textos[S.txSel];if(t){
@@ -475,7 +531,7 @@ function lista(){const L=$('plist');
   L.innerHTML=S.fotos.map(f=>`<div class="pi ${f.id===S.cur&&S.modo==='ed'?'on':''}" data-id="${f.id}"><img src="${f.th}"><div class="n">${esc(f.nome)}</div>${f.hist.length?'<span class="ck">editada</span>':''}<button class="x" title="Fechar esta foto">✕</button></div>`).join('')+
     `<div class="pdrop" id="pdrop"><b>Arraste fotos aqui</b>ou clique para escolher<br><small>ou cole com Ctrl+V</small></div>`;
   L.querySelectorAll('.pi').forEach(d=>{d.onclick=e=>{const id=+d.dataset.id;if(e.target.classList.contains('x')){S.fotos=S.fotos.filter(f=>f.id!==id);S.col.slots=S.col.slots.map(s=>s===id?undefined:s);if(S.cur===id)S.cur=S.fotos[0]?S.fotos[0].id:null;tudo();return;}
-    if(S.modo==='col'){S.col.slots[SLOT]=id;if(S.col.off)delete S.col.off[SLOT];if(SLOT<LAYS[S.col.lay].length-1)SLOT++;tudo();return;}S.cur=id;S.txSel=-1;tudo();};});
+    if(S.modo==='col'){S.col.slots[SLOT]=id;if(S.col.off)delete S.col.off[SLOT];if(SLOT<LAYS[S.col.lay].length-1)SLOT++;tudo();return;}S.cur=id;S.txSel=S.boSel=-1;tudo();};});
   $('pdrop').onclick=()=>$('fIn').click();}
 /* ================= baixar ================= */
 const EXT={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
@@ -546,10 +602,10 @@ document.addEventListener('drop',e=>{e.preventDefault();const d=$('pdrop');if(d)
 $('mEd').onclick=()=>{S.modo='ed';$('mEd').classList.add('on');$('mCol').classList.remove('on');tudo();};
 $('mCol').onclick=()=>{S.modo='col';$('mCol').classList.add('on');$('mEd').classList.remove('on');if(S.fotos.length<2)msg('Abra 2 ou mais fotos para montar a colagem.');tudo();};
 $('bUndo').onclick=desfazer;$('bRedo').onclick=refazer;
-$('bZera').onclick=()=>{const f=cur();if(!f||S.modo==='col')return;hist();const wm=f.st.wm;f.st=PADRAO();f.cropAsp='livre';S.txSel=-1;tudo();msg('Foto voltou ao original (Ctrl+Z desfaz).');};
+$('bZera').onclick=()=>{const f=cur();if(!f||S.modo==='col')return;hist();const wm=f.st.wm;f.st=PADRAO();f.cropAsp='livre';S.txSel=S.boSel=-1;tudo();msg('Foto voltou ao original (Ctrl+Z desfaz).');};
 $('bAntes').onpointerdown=()=>{S.antes=true;render();};const solta=()=>{if(S.antes){S.antes=false;render();}};$('bAntes').onpointerup=$('bAntes').onpointerleave=solta;
 $('bCopiar').onclick=copiarAtual;$('bBaixa').onclick=baixarAtual;$('bZip').onclick=baixarTodas;
-$('bCopia').onclick=()=>{const f=cur();if(!f||S.fotos.length<2)return;const src=copiaSt(f.st);S.fotos.forEach(o=>{if(o===f)return;hist(o);const k=copiaSt(src);k.crop=o.st.crop;k.rot=o.st.rot;k.fh=o.st.fh;k.fv=o.st.fv;k.ang=o.st.ang;k.textos=o.st.textos;k.rs=o.st.rs;o.st=k;});tudo();msg(`Ajustes passados para ${S.fotos.length-1} foto(s).`);};
+$('bCopia').onclick=()=>{const f=cur();if(!f||S.fotos.length<2)return;const src=copiaSt(f.st);S.fotos.forEach(o=>{if(o===f)return;hist(o);const k=copiaSt(src);k.crop=o.st.crop;k.rot=o.st.rot;k.fh=o.st.fh;k.fv=o.st.fv;k.ang=o.st.ang;k.textos=o.st.textos;k.bo=o.st.bo;k.rs=o.st.rs;o.st=k;});tudo();msg(`Ajustes passados para ${S.fotos.length-1} foto(s).`);};
 $('zP').onclick=()=>{S.zoom=Math.min(4,(S.zoom||1)*1.25);render();};$('zM').onclick=()=>{S.zoom=Math.max(.25,(S.zoom||1)/1.25);if(Math.abs(S.zoom-1)<.05)S.zoom=0;render();};$('zV').onclick=()=>{S.zoom=0;render();};
 $('view').addEventListener('wheel',e=>{const f=cur();
   if(S.modo==='ed'&&S.aba==='cortar'&&f&&!e.ctrlKey&&!e.metaKey){e.preventDefault();if(!wheelH){hist();wheelH=1;}clearTimeout(wheelT);wheelT=setTimeout(()=>{wheelH=0;},600);
@@ -560,14 +616,14 @@ document.addEventListener('keydown',e=>{if(e.target.matches('input,textarea,sele
   else if((e.ctrlKey||e.metaKey)&&k==='s'){e.preventDefault();e.shiftKey?baixarTodas():baixarAtual();}
   else if((e.ctrlKey||e.metaKey)&&k==='c'&&!e.shiftKey&&!String(getSelection&&getSelection()||'')){e.preventDefault();copiarAtual();}
   else if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&S.modo==='ed'&&S.fotos.length>1&&(e.key==='ArrowRight'||e.key==='ArrowLeft'||e.key==='PageDown'||e.key==='PageUp')){
-    e.preventDefault();const d=e.key==='ArrowRight'||e.key==='PageDown'?1:-1,i=S.fotos.findIndex(f=>f.id===S.cur);S.cur=S.fotos[(i+d+S.fotos.length)%S.fotos.length].id;S.txSel=-1;tudo();}else if((e.key==='Delete'||e.key==='Backspace')&&S.aba==='texto'&&cur()&&S.txSel>=0){hist();cur().st.textos.splice(S.txSel,1);S.txSel=-1;tudo();}});
+    e.preventDefault();const d=e.key==='ArrowRight'||e.key==='PageDown'?1:-1,i=S.fotos.findIndex(f=>f.id===S.cur);S.cur=S.fotos[(i+d+S.fotos.length)%S.fotos.length].id;S.txSel=S.boSel=-1;tudo();}else if((e.key==='Delete'||e.key==='Backspace')&&S.aba==='texto'&&cur()&&S.txSel>=0){hist();cur().st.textos.splice(S.txSel,1);S.txSel=-1;tudo();}else if((e.key==='Delete'||e.key==='Backspace')&&S.modo==='ed'&&S.aba==='borrar'&&cur()&&cur().st.bo[S.boSel])tiraBorrado(cur(),S.boSel);});
 new ResizeObserver(()=>render()).observe($('view'));
 
 // Ctrl+V: cola a imagem copiada (print, imagem copiada do navegador, do WhatsApp etc.) como uma foto nova
 let nCola=0;
 window.temTrabalho=()=>S.fotos.length>0; // usado pelo site para avisar antes de fechar a aba
 window.colarFotos=fs=>{const L=[...fs].filter(f=>f&&f.type&&f.type.startsWith('image/')).map(f=>new File([f],`IMAGEM COLADA ${++nCola}.${(f.type.split('/')[1]||'png').replace('jpeg','jpg')}`,{type:f.type}));
-  if(!L.length)return false;const antes=S.fotos.length;abrir(L).then(()=>{if(S.modo==='ed'){const nv=S.fotos[antes];if(nv){S.cur=nv.id;S.txSel=-1;tudo();}}msg(L.length>1?`${L.length} imagens coladas.`:'Imagem colada.');});return true;};
+  if(!L.length)return false;const antes=S.fotos.length;abrir(L).then(()=>{if(S.modo==='ed'){const nv=S.fotos[antes];if(nv){S.cur=nv.id;S.txSel=S.boSel=-1;tudo();}}msg(L.length>1?`${L.length} imagens coladas.`:'Imagem colada.');});return true;};
 document.addEventListener('paste',e=>{if(e.target.matches&&e.target.matches('input,textarea'))return;const fs=[...(e.clipboardData&&e.clipboardData.items||[])].filter(i=>i.kind==='file').map(i=>i.getAsFile());
   if(colarFotos(fs))e.preventDefault();else if(e.clipboardData&&e.clipboardData.getData('text'))msg('O que está copiado é texto, não imagem.');});
 
