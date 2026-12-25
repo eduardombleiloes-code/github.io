@@ -119,7 +119,7 @@ function baixar(blob,nome){try{if(SITE&&SITE.veBaixar){SITE.veBaixar(blob,nome);
 /* ================= estado ================= */
 const PADRAO=()=>({br:100,ct:100,sa:100,ex:0,tp:0,hu:0,nt:0,bl:0,vg:0,gr:0,flt:'',rot:0,fh:false,fv:false,ang:0,crop:null,rs:{on:false,w:0,h:0},
   wm:{on:false,tipo:'logo',src:'mb',img:null,texto:'MB LEILÕES',pos:8,tam:18,op:70,mg:3,rep:false,cor:'#ffffff'},
-  bd:{w:0,cor:'#ffffff',raio:0,somb:false},textos:[],bo:[]});
+  bd:{w:0,cor:'#ffffff',raio:0,somb:false},textos:[],bo:[],wb:null});
 const S={fotos:[],cur:null,aba:'ajustes',modo:'ed',zoom:0,txSel:-1,boSel:-1,boP:{t:'desf',f:'ret',i:50},antes:false,pick:false,
   col:{lay:'2h',asp:'1:1',larg:1600,esp:2,mg:2,fundo:'#ffffff',raio:0,slots:[]}};
 let uid=0;
@@ -164,6 +164,26 @@ function borra(x,img,b,IW,IH){
   if(b.t!=='quad'){passa(nx*2,ny*2);passa(nx*4,ny*4);passa(nx*8,ny*8);}
   x.save();x.beginPath();x.rect(-IW/2,-IH/2,IW,IH);x.clip();x.translate(b.x,b.y);x.rotate(b.a);x.beginPath();if(b.f==='oval')x.ellipse(0,0,b.w/2,b.h/2,0,0,7);else x.rect(-b.w/2,-b.h/2,b.w,b.h);x.clip();
   x.imageSmoothingEnabled=b.t!=='quad';x.drawImage(c,-b.w/2,-b.h/2,b.w,b.h);x.restore();}
+/* ---- cor pelo branco ---- */
+// st.wb guarda o ganho [r,g,b] que deixa o ponto clicado sem cor. A conta é feita em luz linear, como na câmera, para acertar também os tons escuros.
+const LIN=Float32Array.from({length:256},(_,i)=>{const v=i/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;});
+function corBranco(x,W,H,wb){const d=x.getImageData(0,0,W,H),p=d.data,T=wb.map(g=>Float32Array.from(LIN,v=>{v=Math.min(1,v*g);return 255*(v<=.0031308?v*12.92:1.055*v**(1/2.4)-.055);})),[R,G,B]=T;
+  // branco estourado não tem mais cor para corrigir: perto dele a correção some aos poucos, senão o céu claro ficaria colorido
+  for(let i=0;i<p.length;i+=4){const r=p[i],g=p[i+1],b=p[i+2],m=Math.min(r,g,b);if(m<235){p[i]=R[r];p[i+1]=G[g];p[i+2]=B[b];}else{const k=(255-m)/20;p[i]=r+(R[r]-r)*k;p[i+1]=g+(G[g]-g)*k;p[i+2]=b+(B[b]-b)*k;}}
+  x.putImageData(d,0,0);}
+// lê a cor média da foto original em volta do ponto (px,py da prévia) e calcula a correção
+function pegaBranco(f,px,py){
+  const st=f.st,ob=(st.bd.w||st.bd.somb)?(PREV.width-processaW(f))/2:0,W=PREV.width-2*ob,H=PREV.height-2*ob,X=Math.round(px-ob),Y=Math.round(py-ob);if(X<0||Y<0||X>=W||Y>=H)return;
+  const c=processa({...f,st:{...copiaSt(st),wb:null,flt:'',br:100,ct:100,sa:100,ex:0,tp:0,hu:0,nt:0,bl:0,vg:0,gr:0,textos:[],bo:[],wm:{...st.wm,on:false},bd:{w:0,raio:0}}},prevMax(),false,true);
+  const R=Math.max(2,Math.round(5/ESC)),x0=clamp(X-R,0,c.width-1),y0=clamp(Y-R,0,c.height-1),p=c.getContext('2d').getImageData(x0,y0,Math.min(c.width-x0,2*R+1),Math.min(c.height-y0,2*R+1)).data,m=[0,0,0];let n=0,tem=0;
+  for(let i=0;i<p.length;i+=4){if(p[i+3]<250)continue;tem++;if(Math.max(p[i],p[i+1],p[i+2])>253)continue;n++;for(let k=0;k<3;k++)m[k]+=LIN[p[i+k]];}
+  if(!tem)return;
+  if(n<tem*.3){msg('Esse ponto está claro demais e perdeu a cor. Clique num branco menos estourado ou num cinza.');return;}
+  for(let k=0;k<3;k++)m[k]=Math.max(m[k]/n,.002);const l=m[0]*.2126+m[1]*.7152+m[2]*.0722;
+  if(l<.02){msg('Esse ponto está escuro demais. Clique em algo branco ou cinza claro.');return;}
+  const g=m.map(v=>clamp(l/v,.2,5)),verde=m[1]/Math.sqrt(m[0]*m[2]),colorido=verde>1.5||verde<.67||Math.max(...m)/Math.min(...m)>6;
+  hist();st.wb=g.map(v=>+v.toFixed(4));tudo();
+  msg(colorido?'Esse ponto parece colorido, não branco. Se a foto ficou estranha, clique em outro ponto.':'Cor corrigida. Se não ficou boa, clique em outro ponto branco.');}
 // aplica tudo e devolve um canvas. max: limite do lado maior (prévia); semCorte: para a tela de cortar
 function processa(f,max,semCorte,semTexto){
   const st=f.st,img=f.img,G0=giro(st,img),r0=((st.rot%360)+360)%360,base={W:r0%180?(img.naturalHeight||img.height):(img.naturalWidth||img.width),H:r0%180?(img.naturalWidth||img.width):(img.naturalHeight||img.height)};
@@ -176,6 +196,7 @@ function processa(f,max,semCorte,semTexto){
   const sx=W/(G.W*cr.w),sy=H/(G.H*cr.h),c1=document.createElement('canvas');c1.width=W;c1.height=H;const x1=c1.getContext('2d');x1.imageSmoothingQuality='high';
   x1.save();x1.translate(W/2,H/2);if(!semCorte&&st.ang)x1.rotate(-st.ang*Math.PI/180);x1.scale(sx,sy);x1.translate(-(cr.x+cr.w/2)*G.W,-(cr.y+cr.h/2)*G.H);desenhaGirado(x1,img,st,G.W,G.H,1);x1.restore();
   if(S.antes)return c1;
+  if(st.wb)corBranco(x1,W,H,st.wb);
   // 3) cores (filtro do navegador) + temperatura/nitidez/granulado (pixel a pixel)
   const c2=document.createElement('canvas');c2.width=W;c2.height=H;const x2=c2.getContext('2d');x2.filter=filtroCss({...st,bl:st.bl*k});x2.drawImage(c1,0,0);x2.filter='none';
   const tp=st.tp+((FILTROS[st.flt]||[])[2]||0);
@@ -245,7 +266,7 @@ function info(){if(S.modo==='col'){const[a,b]=dimsCol();$('info').textContent=`C
 function tamFinal(f){const st=f.st,r0=((st.rot%360)+360)%360,W=r0%180?f.img.naturalHeight:f.img.naturalWidth,H=r0%180?f.img.naturalWidth:f.img.naturalHeight,cr=st.crop||{w:1,h:1};
   if(st.rs.on&&st.rs.w&&st.rs.h)return[st.rs.w,st.rs.h];return[Math.round(W*cr.w),Math.round(H*cr.h)];}
 // caixa de corte e caixa do texto selecionado
-function sobreposicao(){const w=$('cw');cv.style.cursor=S.modo==='ed'&&S.aba==='borrar'?'crosshair':'';cv.style.touchAction=cv.style.cursor?'none':'';w.querySelectorAll('.crop,.txb,.bob').forEach(e=>e.remove());const f=cur();if(!f||S.modo!=='ed')return;
+function sobreposicao(){const w=$('cw');cv.style.cursor=S.modo==='ed'&&(S.aba==='borrar'||S.aba==='ajustes'&&S.pick)?'crosshair':'';cv.style.touchAction=cv.style.cursor?'none':'';w.querySelectorAll('.crop,.txb,.bob').forEach(e=>e.remove());const f=cur();if(!f||S.modo!=='ed')return;
   const W=parseFloat(cv.style.width),H=parseFloat(cv.style.height);
   if(S.aba==='cortar'){const c=f.st.crop||{x:0,y:0,w:1,h:1},d=document.createElement('div');d.className='crop';Object.assign(d.style,{left:c.x*W+'px',top:c.y*H+'px',width:c.w*W+'px',height:c.h*H+'px'});
     d.innerHTML='<div class="g"></div>'+['nw','n','ne','e','se','s','sw','w'].map(k=>`<i data-k="${k}" style="${k.includes('n')?'top:-8px;':k.includes('s')?'bottom:-8px;':'top:calc(50% - 7px);'}${k.includes('w')?'left:-8px;':k.includes('e')?'right:-8px;':'left:calc(50% - 7px);'}cursor:${k}-resize"></i>`).join('');
@@ -311,7 +332,7 @@ function zoomCorte(f,z){const c=f.st.crop||{x:0,y:0,w:1,h:1},rr=c.h/c.w,wm=Math.
 function aplicaProporcao(f,a){f.cropAsp=a;const r=proporcao(f);if(!r){render();return;}hist();const G=giro({...f.st,ang:0},f.img),R=r*G.W/G.H;let w=1,h=R;if(h>1){h=1;w=1/R;}f.st.crop={x:(1-w)/2,y:(1-h)/2,w,h};tudo();}
 // clicar/arrastar na foto: corte, marca d'água e texto
 cv.onpointerdown=e=>{const f=cur();if(!f||S.modo!=='ed')return;if(S.aba==='cortar'){S.cropImg?mexeImg(e,f):arrastaCorte(e,f,'');return;}if(S.aba==='borrar'){if(!e.button)novoBorrado(e,f);return;}const r=cv.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*PREV.width,py=(e.clientY-r.top)/r.height*PREV.height;
-
+  if(S.aba==='ajustes'){if(S.pick&&!e.button){e.preventDefault();pegaBranco(f,px,py);}return;}
   if(S.aba==='marca'&&f.st.wm.on&&!f.st.wm.rep){const w=f.st.wm,x=PREV.getContext('2d'),ob=(f.st.bd.w||f.st.bd.somb)?(PREV.width-processaW(f))/2:0,iw=PREV.width-2*ob,ih=PREV.height-2*ob,b=wmMede(x,w,iw,ih);
     if(!b)return;const qx=px-ob,qy=py-ob,canto=Math.hypot(qx-(b.x+b.w),qy-(b.y+b.h))<Math.max(14,Math.min(b.w,b.h)*.25)/1;
     if(!canto&&!(qx>=b.x&&qx<=b.x+b.w&&qy>=b.y&&qy<=b.y+b.h))return;e.preventDefault();hist();
@@ -365,7 +386,7 @@ moldura:'<rect x="3" y="3" width="18" height="18" rx="3"/><rect x="7" y="7" widt
 const ABAS=[['ajustes','Ajustes'],['filtros','Filtros'],['cortar','Cortar e girar'],['tamanho','Tamanho'],['borrar','Borrar'],['texto','Texto'],['marca','Marca d\'água'],['moldura','Moldura']];
 function rail(){const r=$('rail');const L=S.modo==='col'?[['colagem','Colagem']]:ABAS;
   r.innerHTML=L.map(([k,n])=>`<button data-k="${k}" class="${(S.modo==='col'||S.aba===k)?'on':''}" ${S.modo==='ed'&&!cur()?'disabled':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICO[k]}</svg>${n}</button>`).join('');
-  r.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(S.modo==='col')return;S.aba=b.dataset.k;cv.style.cursor='';tudo();});}
+  r.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(S.modo==='col')return;S.aba=b.dataset.k;S.pick=false;cv.style.cursor='';tudo();});}
 const fmtN=(v,step)=>{const d=String(step||1).includes('.')?String(step).split('.')[1].length:0;return(+(+v).toFixed(d)).toString().replace('.',',');};
 const sl=(id,rot,v,min,max,step,suf)=>`<div class="sl"><span>${rot}</span><input type="range" id="${id}" min="${min}" max="${max}" step="${step||1}" value="${v}"><input type="text" inputmode="decimal" class="nv" id="${id}n" value="${fmtN(v,step)}" title="Digite o número (de ${fmtN(min)} a ${fmtN(max)})"><em>${suf||''}</em></div>`;
 function atualizaNum(id,v){const n=$(id+'n'),r=$(id);if(r)r.value=v;if(n&&document.activeElement!==n)n.value=fmtN(v,r?r.step:1);}
@@ -382,7 +403,9 @@ function painel(){rail();const P=$('prop'),f=cur();
   if(S.modo==='col'){painelCol(P);return;}
   if(!f){P.innerHTML='<div class="box"><p class="nada">Abra uma ou mais fotos para editar.</p></div>';return;}
   const st=f.st,a=S.aba;let h='';
-  if(a==='ajustes'){h=`<div class="box"><h3>LUZ E COR</h3>${sl('aBr','Brilho',st.br,0,200,1,'%')}${sl('aEx','Exposição',st.ex,-100,100)}${sl('aCt','Contraste',st.ct,0,200,1,'%')}${sl('aSa','Saturação',st.sa,0,200,1,'%')}${sl('aTp','Temperatura',st.tp,-50,50)}${sl('aHu','Matiz',st.hu,-180,180,1,'°')}</div>
+  if(a==='ajustes'){h=`<div class="box"><h3>COR PELO BRANCO</h3><p class="dica" style="margin-top:0">${S.pick?'Agora clique na foto em algo que deveria ser branco ou cinza: pelo branco, parede, camisa, papel.':'Tira o tom amarelado ou azulado da foto.'}</p>
+    <div class="row"><button id="aWb" class="${S.pick?'on':'go'}">${S.pick?'✓ Pronto':'◎ Clicar no branco'}</button>${st.wb?'<button id="aWbT">↺ Tirar</button>':''}</div></div>
+    <div class="box"><h3>LUZ E COR</h3>${sl('aBr','Brilho',st.br,0,200,1,'%')}${sl('aEx','Exposição',st.ex,-100,100)}${sl('aCt','Contraste',st.ct,0,200,1,'%')}${sl('aSa','Saturação',st.sa,0,200,1,'%')}${sl('aTp','Temperatura',st.tp,-50,50)}${sl('aHu','Matiz',st.hu,-180,180,1,'°')}</div>
     <div class="box"><h3>DETALHES</h3>${sl('aNt','Nitidez',st.nt,0,100)}${sl('aBl','Desfoque',st.bl,0,20,.5,' px')}${sl('aVg','Vinheta',st.vg,0,90)}${sl('aGr','Granulado',st.gr,0,60)}
     <div class="row"><button id="aAuto">✨ Melhorar automático</button><button id="aZera">↺ Zerar ajustes</button></div></div>`;}
   else if(a==='filtros'){h=`<div class="box"><h3>FILTROS</h3><div class="fgr" id="fGr">${Object.entries(FILTROS).map(([k,[n]])=>`<button data-k="${k}" class="${st.flt===k?'on':''}"><canvas width="90" height="64" data-k="${k}"></canvas>${n}</button>`).join('')}</div></div>`;}
@@ -425,7 +448,8 @@ function painel(){rail();const P=$('prop'),f=cur();
   P.innerHTML=h;ligacoes(f,P);}
 function ligacoes(f,P){const st=f.st;
   liga('aBr',v=>st.br=v,'%');liga('aEx',v=>st.ex=v);liga('aCt',v=>st.ct=v,'%');liga('aSa',v=>st.sa=v,'%');liga('aTp',v=>st.tp=v);liga('aHu',v=>st.hu=v,'°');liga('aNt',v=>st.nt=v);liga('aBl',v=>st.bl=v,' px');liga('aVg',v=>st.vg=v);liga('aGr',v=>st.gr=v);
-  if($('aZera'))$('aZera').onclick=()=>{hist();Object.assign(st,{br:100,ct:100,sa:100,ex:0,tp:0,hu:0,nt:0,bl:0,vg:0,gr:0});tudo();};
+  if($('aWb'))$('aWb').onclick=()=>{S.pick=!S.pick;painel();sobreposicao();};if($('aWbT'))$('aWbT').onclick=()=>{hist();st.wb=null;tudo();};
+  if($('aZera'))$('aZera').onclick=()=>{hist();Object.assign(st,{br:100,ct:100,sa:100,ex:0,tp:0,hu:0,nt:0,bl:0,vg:0,gr:0,wb:null});tudo();};
   if($('aAuto'))$('aAuto').onclick=()=>{hist();autoMelhora(f);tudo();msg('Ajustes automáticos aplicados.');};
   if($('fGr')){P.querySelectorAll('#fGr button').forEach(b=>b.onclick=()=>{hist();st.flt=b.dataset.k;tudo();});
     const base=processa({...f,st:{...copiaSt(st),flt:'',textos:[],wm:{...st.wm,on:false},bd:{w:0,raio:0}}},140,false,true);
@@ -469,7 +493,7 @@ function ligacoes(f,P){const st=f.st;
     P.querySelectorAll('.dC').forEach(b=>b.onclick=()=>{hist();d.cor=b.dataset.c;if(!d.w)d.w=3;tudo();});$('dSo').onchange=e=>{hist();d.somb=e.target.checked;render();if(d.somb)sugerePNG();};}}
 function sugerePNG(){if($('oFmt').value==='image/jpeg'){$('oFmt').value='image/png';msg('Mudei para PNG para manter a transparência.');}}
 // melhorar automático: estica o histograma (brilho/contraste) e dá um pouco de cor e nitidez
-function autoMelhora(f){const c=processa({...f,st:{...PADRAO(),rot:f.st.rot,fh:f.st.fh,fv:f.st.fv,ang:f.st.ang,crop:f.st.crop}},300,false,true),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,hs=new Uint32Array(256);let n=0,sum=0;
+function autoMelhora(f){const c=processa({...f,st:{...PADRAO(),rot:f.st.rot,fh:f.st.fh,fv:f.st.fv,ang:f.st.ang,crop:f.st.crop,wb:f.st.wb}},300,false,true),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,hs=new Uint32Array(256);let n=0,sum=0;
   for(let i=0;i<d.length;i+=4){const l=(d[i]*.3+d[i+1]*.59+d[i+2]*.11)|0;hs[l]++;n++;sum+=l;}let a=0,lo=0,hi=255;for(let i=0;i<256;i++){a+=hs[i];if(a>n*.01){lo=i;break;}}a=0;for(let i=255;i>=0;i--){a+=hs[i];if(a>n*.01){hi=i;break;}}
   const med=sum/n,ct=clamp(255/Math.max(40,hi-lo),1,1.6);Object.assign(f.st,{ct:Math.round(ct*100),br:Math.round(clamp(128/Math.max(40,med),.8,1.35)*100),sa:115,nt:20,ex:0});}
 /* ---- endireitar sozinho ---- */
@@ -613,6 +637,7 @@ $('view').addEventListener('wheel',e=>{const f=cur();
   if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();S.zoom=clamp((S.zoom||1)*(e.deltaY<0?1.1:1/1.1),.25,4);render();},{passive:false});
 document.addEventListener('keydown',e=>{if(e.target.matches('input,textarea,select')||document.querySelector('.ren'))return;const k=e.key.toLowerCase();
   if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();e.shiftKey?refazer():desfazer();}else if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();refazer();}
+  else if(e.key==='Escape'&&S.pick){S.pick=false;painel();sobreposicao();}
   else if((e.ctrlKey||e.metaKey)&&k==='s'){e.preventDefault();e.shiftKey?baixarTodas():baixarAtual();}
   else if((e.ctrlKey||e.metaKey)&&k==='c'&&!e.shiftKey&&!String(getSelection&&getSelection()||'')){e.preventDefault();copiarAtual();}
   else if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&S.modo==='ed'&&S.fotos.length>1&&(e.key==='ArrowRight'||e.key==='ArrowLeft'||e.key==='PageDown'||e.key==='PageUp')){
