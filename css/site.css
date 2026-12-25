@@ -326,6 +326,7 @@ a.card.cat .pv{background:#3b2414;background-image:none}
 #catalogo .pdl>b{font-family:'PopB',sans-serif;font-weight:400;min-width:74px}
 #catalogo .pdl button{font-size:12px;padding:4px 10px;border-radius:99px;border-color:#d0603a;color:#b4471f}
 #catalogo .pdl button:hover{background:rgba(208,96,58,.08)}
+#catalogo .pdl button.pdac{border-color:var(--line);color:var(--mut);margin-left:-4px}
 #catalogo .pdok{color:#2f8f4e;font-family:'PopB',sans-serif}
 #catalogo .lote.pisca{outline:3px solid var(--gold);outline-offset:2px}
 #catalogo #ccpendBox.alerta{outline:3px solid #d0603a;outline-offset:2px}

@@ -54,7 +54,7 @@ const TUT=[
      ['cat_fotos2','Troque a foto se quiser','O site mostra vários frames de cada vídeo. Clique no frame que você preferir e ele vira a foto do lote.'],
      ['cat_links','Aba Links: cole os links do YouTube','Cole a lista de links (um por linha) ou a página da playlist copiada (Ctrl+A, Ctrl+V) e clique em <b>Distribuir pelos lotes</b>. Também dá para colar lote por lote embaixo.'],
      ['cat_modelos','Aba Modelos: confira cada página','Clique num lote à esquerda para ver a página. Ajuste localização e zoom da foto, troque a foto e clique num campo para mover ou ajustar.'],
-     ['cat_conf','Aba Gerar: veja o que falta','A <b>Conferência dos lotes</b> mostra o que cada lote ainda precisa (modelo, foto, vídeo, dados). Clique num × para ir direto onde resolve.'],
+     ['cat_conf','Aba Gerar: veja o que falta','A <b>Conferência dos lotes</b> mostra o que cada lote ainda precisa (modelo, foto, vídeo, dados). Clique num × para ir direto onde resolve. Se a <b>mesma foto</b> estiver em dois lotes, o site avisa quais são, aqui e na aba Fotos. Se for de propósito, clique em <b>É assim mesmo</b> nas Pendências e o aviso some. Um vídeo só para vários lotes (“BAT 01 02 03.mp4”) não gera aviso.'],
      ['cat_yt','Capas do YouTube (opcional)','Na aba Gerar, marque <b>Gerar também a capa (miniatura) do YouTube de cada lote</b>. Cada capa (1280×720) usa a foto do lote, o número, a categoria e o logo. Dá para pôr um texto em cima (ex.: 577° LEILÃO VIRTUAL), ver lote por lote com ◀ ▶ e baixar uma ou todas num .zip. Vem desligado.'],
      ['cat_gerar','Gere o PDF','Confira tamanho da página, resolução e qualidade, dê um nome e clique em <b>Gerar PDF</b>. Também dá para baixar as páginas em PNG ou um PDF por página.']],
   d:['O PDF sai na ordem: capa, lotes na ordem da planilha e contracapa.','Touro e Matriz viram uma página por animal.']},
@@ -226,6 +226,8 @@ new MutationObserver(()=>{if(!$('tutorial').classList.contains('on'))para();}).o
    a entrada no topo da lista abaixo, com o mesmo v. */
 (()=>{
 const NOVIDADES=[
+ {v:'VVV',d:'25/12',it:[
+   'Catálogos: o site avisa quando a mesma foto está em dois lotes, nas abas Fotos e Gerar. Se for de propósito, clique em “É assim mesmo”.']},
  {v:'20261225a',d:'25/12',it:[
    'Editor de vídeo: botão 📋 (Shift+F) ao lado do 📷 copia a foto do quadro, com GC e texto, para colar direto no WhatsApp.']},
  {v:'20261224d',d:'24/12',it:[
