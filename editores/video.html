@@ -253,7 +253,7 @@ button.big{padding:12px;font-size:15px;font-weight:800}
 <aside class="prop" id="pBody"></aside>
 <nav class="rail" id="rail"></nav>
 <div class="tl"><div class="tlres" id="tlres" title="Arraste para aumentar ou diminuir a linha do tempo (dois cliques volta ao normal)"></div>
-  <div class="tlh"><button class="ic" id="bSplit" title="Dividir no cursor (S)">✂</button><button class="ic" id="bDel" title="Remover trecho (Delete)">🗑</button><button class="ic" id="bFoto" title="Baixar a foto deste quadro, do jeito que aparece na prévia, no tamanho do vídeo (F)">📷</button><button class="ic" id="bCong" title="Congelar quadro: para a imagem do vídeo neste ponto por alguns segundos (C)">⏸</button><button class="ic" id="bZd" title="Zoom de destaque: aproxima uma parte da tela por alguns segundos e volta (Z)">🎯</button><button class="ic" id="bMk" title="Marcar este ponto, mesmo com o vídeo tocando (M). Em cima de uma marca, tira a marca">🚩</button><button class="ic" id="bMkA" title="Ir para a marca anterior (tecla ,)" disabled>⇤</button><button class="ic" id="bMkP" title="Ir para a próxima marca (tecla .)" disabled>⇥</button><span id="tinfo"></span><span class="sp"></span>🔍<input type="range" id="zoom" min="8" max="240" value="60"></div>
+  <div class="tlh"><button class="ic" id="bSplit" title="Dividir no cursor (S)">✂</button><button class="ic" id="bDel" title="Remover trecho (Delete)">🗑</button><button class="ic" id="bFoto" title="Baixar a foto deste quadro, do jeito que aparece na prévia, no tamanho do vídeo (F)">📷</button><button class="ic" id="bCopQ" title="Copiar a foto deste quadro para colar no WhatsApp (Shift+F)">📋</button><button class="ic" id="bCong" title="Congelar quadro: para a imagem do vídeo neste ponto por alguns segundos (C)">⏸</button><button class="ic" id="bZd" title="Zoom de destaque: aproxima uma parte da tela por alguns segundos e volta (Z)">🎯</button><button class="ic" id="bMk" title="Marcar este ponto, mesmo com o vídeo tocando (M). Em cima de uma marca, tira a marca">🚩</button><button class="ic" id="bMkA" title="Ir para a marca anterior (tecla ,)" disabled>⇤</button><button class="ic" id="bMkP" title="Ir para a próxima marca (tecla .)" disabled>⇥</button><span id="tinfo"></span><span class="sp"></span>🔍<input type="range" id="zoom" min="8" max="240" value="60"></div>
   <div class="scroll" id="scroll"><div class="track" id="track"><div class="ruler" id="ruler"></div><div class="rows" id="rows"></div><div id="mks"></div><div class="ph" id="ph"></div></div></div>
 </div>
 <div class="ctx" id="ctx" hidden></div>
@@ -1475,7 +1475,7 @@ function painel(){
   rail();const zq=zdSel();if(zq){zdPainel($('pBody'),zq);return;}
   const c=S.sel,B=$('pBody'),aba=S.aba,nomeAba=(ABAS.find(a=>a&&a[0]===aba)||[])[1]||'';
   const h3=`<h3>${nomeAba.toUpperCase()}</h3>`;
-  if(aba==='ajuda'){B.innerHTML=`<div class="box">${h3}<p class="dica" style="margin:0;font-size:12px;line-height:1.9"><kbd>Espaço</kbd> tocar/pausar<br><kbd>S</kbd> dividir no cursor<br><kbd>F</kbd> baixar a foto do quadro · <kbd>C</kbd> congelar o quadro (3 s)<br><kbd>Z</kbd> zoom de destaque numa parte da tela<br><kbd>M</kbd> marcar o ponto, mesmo tocando (de novo na marca: tira) · <kbd>,</kbd> <kbd>.</kbd> marca anterior / próxima<br><kbd>Delete</kbd> remover o item (ou os selecionados)<br><kbd>Ctrl</kbd>/<kbd>Shift</kbd> + clique: selecionar vários · arrastar no vazio da linha do tempo: laço<br><kbd>Ctrl+A</kbd> selecionar tudo · <kbd>Ctrl+D</kbd> duplicar os selecionados<br><kbd>←</kbd><kbd>→</kbd> 1 quadro · com <kbd>Shift</kbd>: 1 s<br><kbd>I</kbd>/<kbd>O</kbd> começo/fim no cursor<br><kbd>Ctrl+Z</kbd> desfazer · <kbd>Ctrl+Y</kbd> refazer<br><kbd>Ctrl+C</kbd>/<kbd>Ctrl+V</kbd> copiar e colar<br>Botão direito na linha do tempo: mais opções<br>Na tela: arraste o item e puxe os cantos para redimensionar</p></div>`;return;}
+  if(aba==='ajuda'){B.innerHTML=`<div class="box">${h3}<p class="dica" style="margin:0;font-size:12px;line-height:1.9"><kbd>Espaço</kbd> tocar/pausar<br><kbd>S</kbd> dividir no cursor<br><kbd>F</kbd> baixar a foto do quadro · <kbd>Shift+F</kbd> copiar a foto do quadro · <kbd>C</kbd> congelar o quadro (3 s)<br><kbd>Z</kbd> zoom de destaque numa parte da tela<br><kbd>M</kbd> marcar o ponto, mesmo tocando (de novo na marca: tira) · <kbd>,</kbd> <kbd>.</kbd> marca anterior / próxima<br><kbd>Delete</kbd> remover o item (ou os selecionados)<br><kbd>Ctrl</kbd>/<kbd>Shift</kbd> + clique: selecionar vários · arrastar no vazio da linha do tempo: laço<br><kbd>Ctrl+A</kbd> selecionar tudo · <kbd>Ctrl+D</kbd> duplicar os selecionados<br><kbd>←</kbd><kbd>→</kbd> 1 quadro · com <kbd>Shift</kbd>: 1 s<br><kbd>I</kbd>/<kbd>O</kbd> começo/fim no cursor<br><kbd>Ctrl+Z</kbd> desfazer · <kbd>Ctrl+Y</kbd> refazer<br><kbd>Ctrl+C</kbd>/<kbd>Ctrl+V</kbd> copiar e colar<br>Botão direito na linha do tempo: mais opções<br>Na tela: arraste o item e puxe os cantos para redimensionar</p></div>`;return;}
   if(S.multi.length>1&&aba!=='ajuda'){painelVarios(B);return;}
   if(!c){B.innerHTML=`<div class="box">${h3}<p class="nada">Selecione um item na linha do tempo ou clique nele na tela.</p></div>`;return;}
   const main=ehMain(c),img=c.f.tipo==='img',i=S.main.indexOf(c),mus=ehMus(c);
@@ -2036,6 +2036,16 @@ async function fotoQuadro(){
   const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.95));if(!b){msg('Não consegui pegar este quadro.',true);return;}
   const seg=Math.floor(S.t),nome=(($('oNome').value||'VIDEO').replace(/[\\/:*?"<>|]+/g,' ').trim()||'VIDEO')+` - QUADRO ${Math.floor(seg/60)}m${String(seg%60).padStart(2,'0')}s.jpg`;
   baixar(b,nome);msg(`Foto do quadro baixada: “${nome}” (${W}×${H}).`);}
+// copiar o quadro: igual ao 📷, mas vai para a área de transferência (colar com Ctrl+V no WhatsApp). O navegador só copia PNG.
+async function copiarQuadro(){
+  if(!todos().length){msg('Coloque um vídeo ou imagem na linha do tempo primeiro.',true);return;}
+  if(!navigator.clipboard||!window.ClipboardItem){msg('Este navegador não copia imagens. Use o 📷 para baixar.',true);return;}
+  pausa();const[W,H]=dims();
+  const gera=(async()=>{await new Promise(r=>setTimeout(r,250));const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.imageSmoothingQuality='high';
+    quadro(x,W,H,S.t,fontePrev);return await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('png')),'image/png'));})();
+  try{await navigator.clipboard.write([new ClipboardItem({'image/png':gera})]);msg(`Quadro copiado (${W}×${H}). Agora é só colar (Ctrl+V) no WhatsApp.`);}
+  catch(e){console.warn(e);msg('O navegador não deixou copiar. Use o 📷 para baixar a foto.',true);}
+}
 // congelar quadro: divide o vídeo no cursor e coloca entre as partes uma imagem parada daquele quadro (3 s)
 async function congelar(){
   let c=S.sel&&ehMain(S.sel)&&ativosMain(S.t).includes(S.sel)?S.sel:null;if(!c){const a=ativosMain(S.t);c=a[a.length-1];}
@@ -2413,7 +2423,7 @@ document.addEventListener('drop',e=>{e.preventDefault();if(ehArq(e)&&e.dataTrans
 document.addEventListener('dragover',e=>e.preventDefault());
 $('bPlay').onclick=()=>S.playing?pausa():toca();
 $('bIni').onclick=()=>{pausa();seek(0);};$('bFim').onclick=()=>{pausa();seek(S.total);};
-$('bSplit').onclick=dividir;$('bFoto').onclick=fotoQuadro;$('bCong').onclick=congelar;$('bUndo').onclick=desfazer;$('bRedo').onclick=refazer;$('bDel').onclick=()=>{const z=zdSel();z?zdTira(z.c,z.d.id):remover(S.sel);};
+$('bSplit').onclick=dividir;$('bFoto').onclick=fotoQuadro;$('bCong').onclick=congelar;$('bCopQ').onclick=copiarQuadro;$('bUndo').onclick=desfazer;$('bRedo').onclick=refazer;$('bDel').onclick=()=>{const z=zdSel();z?zdTira(z.c,z.d.id):remover(S.sel);};
 $('bMenos').onclick=()=>{const p=S.playing;pausa();seek(S.t-5);if(p)toca();};$('bMais').onclick=()=>{const p=S.playing;pausa();seek(S.t+5);if(p)toca();};
 $('bExp').onclick=()=>{pausa();$('expo').hidden=false;exView(S.exp?'run':S.ult&&!S.ult.visto?'fim':'cfg');tudo();};window.temTrabalho=()=>S.main.length+S.ov.flat().length+S.mus.length>0; // usado pelo site para avisar antes de fechar a aba
 window.veCancelar=()=>{if(S.exp){S.exp.stop=true;if(S.exp.stopW)S.exp.stopW();msg('Cancelando…');}};
@@ -2463,7 +2473,7 @@ document.addEventListener('keydown',e=>{
   else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='c'){if(S.multi.length>1){e.preventDefault();msg('Para copiar vários itens, use “Duplicar todos” no painel.');}else if(S.sel){e.preventDefault();copiar(S.sel);msg('Copiado. Ctrl+V cola depois do item selecionado.');}}
   else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='v'){if(S.copia){e.preventDefault();colar();}}
   else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();pausa();seek(S.t+(e.key==='ArrowLeft'?-1:1)*(e.shiftKey?1:FD));}
-  else if((e.key==='f'||e.key==='F')&&!e.ctrlKey&&!e.metaKey){e.preventDefault();fotoQuadro();}
+  else if((e.key==='f'||e.key==='F')&&!e.ctrlKey&&!e.metaKey){e.preventDefault();e.shiftKey?copiarQuadro():fotoQuadro();}
   else if((e.key==='c'||e.key==='C')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();congelar();}
   else if((e.key==='z'||e.key==='Z')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();if(!e.repeat)zdNovo();}
   else if((e.key==='m'||e.key==='M')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();if(!e.repeat)marcaAqui();}
