@@ -8,6 +8,7 @@ const TUT=[
   s:['Todas as páginas'],
   p:[['site_abas','Use as abas lá em cima','<b>MB</b>, <b>Capão de Angico</b>, <b>Nelore Sesmarias</b>, <b>Nelore Aurora</b> e <b>APAE</b> têm os geradores de GC de cada marca. <b>Catálogos</b> tem os catálogos em PDF. <b>Outros</b> tem as ferramentas (editor de vídeo, editor de fotos, extrator de frames, texto dos lotes, foto do lote, companheiros, backup e este tutorial).'],
      ['site_cards','Escolha o que quer fazer','Dentro de cada aba aparecem cartões com uma prévia. Clique em <b>Abrir gerador</b> (ou Abrir catálogo / Abrir) para entrar.'],
+     ['site_bt','Ache qualquer coisa pela busca','Clique em <b>🔍 Buscar</b> lá em cima (ou aperte <b>Ctrl+K</b>) e escreva o que procura: <b>corte apae</b>, <b>catálogo aurora</b>… Escolha com as setas ↑ ↓ e aperte <b>Enter</b>, ou clique no resultado. Também funciona dentro dos editores de vídeo e de fotos, e não precisa de acento.'],
      ['site_bt','Tela cheia e modo escuro','<b>Tela cheia</b> esconde a barra do navegador. <b>Dark mode</b> deixa o site escuro (fica salvo). Para voltar de qualquer página, use o link <b>← Voltar</b> no topo.']],
   d:['Quando sai uma versão nova, o site avisa com <b>Atualizar agora</b>, e depois mostra em <b>🆕 Novidades no site</b> o que mudou.','Use o Backup (em Outros) para levar seus catálogos em andamento para outro computador.','No celular, as telas mais usadas (geradores de GC, catálogo, texto dos lotes e tutorial) se ajustam à tela. Arraste a barra de abas para o lado para ver todas. Os editores de vídeo e fotos funcionam melhor no computador.']}]},
 {g:'GCs',it:[
@@ -54,7 +55,7 @@ const TUT=[
      ['cat_fotos2','Troque a foto se quiser','O site mostra vários frames de cada vídeo. Clique no frame que você preferir e ele vira a foto do lote.'],
      ['cat_links','Aba Links: cole os links do YouTube','Cole a lista de links (um por linha) ou a página da playlist copiada (Ctrl+A, Ctrl+V) e clique em <b>Distribuir pelos lotes</b>. Também dá para colar lote por lote embaixo.'],
      ['cat_modelos','Aba Modelos: confira cada página','Clique num lote à esquerda para ver a página. Ajuste localização e zoom da foto, troque a foto e clique num campo para mover ou ajustar.'],
-     ['cat_conf','Aba Gerar: veja o que falta','A <b>Conferência dos lotes</b> mostra o que cada lote ainda precisa (modelo, foto, vídeo, dados). Clique num × para ir direto onde resolve.'],
+     ['cat_conf','Aba Gerar: veja o que falta','A <b>Conferência dos lotes</b> mostra o que cada lote ainda precisa (modelo, foto, vídeo, dados). Clique num × para ir direto onde resolve. Se a <b>mesma foto</b> estiver em dois lotes, o site avisa quais são, aqui e na aba Fotos. Se for de propósito, clique em <b>É assim mesmo</b> nas Pendências e o aviso some. Um vídeo só para vários lotes (“BAT 01 02 03.mp4”) não gera aviso.'],
      ['cat_yt','Capas do YouTube (opcional)','Na aba Gerar, marque <b>Gerar também a capa (miniatura) do YouTube de cada lote</b>. Cada capa (1280×720) usa a foto do lote, o número, a categoria e o logo. Dá para pôr um texto em cima (ex.: 577° LEILÃO VIRTUAL), ver lote por lote com ◀ ▶ e baixar uma ou todas num .zip. Vem desligado.'],
      ['cat_gerar','Gere o PDF','Confira tamanho da página, resolução e qualidade, dê um nome e clique em <b>Gerar PDF</b>. Também dá para baixar as páginas em PNG ou um PDF por página.']],
   d:['O PDF sai na ordem: capa, lotes na ordem da planilha e contracapa.','Touro e Matriz viram uma página por animal.']},
@@ -131,7 +132,7 @@ const TUT=[
   p:[['bk','Baixar e restaurar','<b>Baixar backup</b> gera o arquivo .mbbackup. No outro computador, <b>Restaurar backup</b> e escolha o arquivo; a página recarrega com tudo de volta.']]},
  {id:'atalhos',ic:'⌨️',t:'Atalhos e dicas',ab:'',
   o:'Atalhos que funcionam no site.',s:['Geral'],p:[],
-  tb:[['Ctrl + V','Cola linhas do Excel nos geradores e imagens no editor de fotos'],['Espaço','Toca/pausa no editor de vídeo'],['F','Baixa a foto do quadro no editor de vídeo'],['Shift + F','Copia a foto do quadro para colar no WhatsApp (editor de vídeo)'],['C','Congela o quadro do cursor por 3 s no editor de vídeo'],['Z','Zoom de destaque: aproxima uma parte da tela por alguns segundos no editor de vídeo'],['M','Marca o ponto na linha do tempo do editor de vídeo, mesmo tocando'],[', e .','Vai para a marca anterior / próxima no editor de vídeo'],['Ctrl + Z / Ctrl + Y','Desfaz / refaz nos editores'],['Ctrl + S','Baixa a foto (editor de fotos)'],['Ctrl + C','Copia a foto editada para colar no WhatsApp (editor de fotos)'],['Ctrl + Shift + S','Baixa todas as fotos num .zip (editor de fotos)'],['← / →','Foto anterior / próxima no editor de fotos'],['Delete','Apaga o item selecionado no editor de vídeo e a parte borrada ou o texto selecionado no editor de fotos'],['Ctrl + D','Duplica o item no editor de vídeo'],['Ctrl + A','Seleciona tudo na linha do tempo'],['Ctrl + roda do mouse','Zoom na prévia do editor de vídeo'],['Setas do teclado','Movem o GC (Colocar GC no vídeo) e navegam na Dex dos companheiros'],['Esc','Fecha janelas e limpa a seleção']]}]}];
+  tb:[['Ctrl + K','Abre a busca rápida em qualquer página, também dentro dos editores'],['Ctrl + V','Cola linhas do Excel nos geradores e imagens no editor de fotos'],['Espaço','Toca/pausa no editor de vídeo'],['F','Baixa a foto do quadro no editor de vídeo'],['Shift + F','Copia a foto do quadro para colar no WhatsApp (editor de vídeo)'],['C','Congela o quadro do cursor por 3 s no editor de vídeo'],['Z','Zoom de destaque: aproxima uma parte da tela por alguns segundos no editor de vídeo'],['M','Marca o ponto na linha do tempo do editor de vídeo, mesmo tocando'],[', e .','Vai para a marca anterior / próxima no editor de vídeo'],['Ctrl + Z / Ctrl + Y','Desfaz / refaz nos editores'],['Ctrl + S','Baixa a foto (editor de fotos)'],['Ctrl + C','Copia a foto editada para colar no WhatsApp (editor de fotos)'],['Ctrl + Shift + S','Baixa todas as fotos num .zip (editor de fotos)'],['← / →','Foto anterior / próxima no editor de fotos'],['Delete','Apaga o item selecionado no editor de vídeo e a parte borrada ou o texto selecionado no editor de fotos'],['Ctrl + D','Duplica o item no editor de vídeo'],['Ctrl + A','Seleciona tudo na linha do tempo'],['Ctrl + roda do mouse','Zoom na prévia do editor de vídeo'],['Setas do teclado','Movem o GC (Colocar GC no vídeo) e navegam na Dex dos companheiros'],['Esc','Fecha janelas e limpa a seleção']]}]}];
 const css=document.createElement('style');css.textContent=`
 #tutorial .tutwrap{max-width:1240px;margin:0 auto;padding:22px 18px 120px;display:grid;grid-template-columns:280px 1fr;gap:22px;align-items:start}
 #tutorial .tside{position:sticky;top:12px;background:var(--card,#fff);border:1px solid #e6dccb;border-radius:14px;padding:12px;max-height:calc(100vh - 40px);overflow:auto}
@@ -217,7 +218,91 @@ function abre(id,rolar){para();atual=id;const t=todos.find(x=>x.id===id);monta(b
     main.querySelectorAll('.passo').forEach((b,k)=>b.onclick=()=>{para();mostra(k);main.querySelector('.player').scrollIntoView({behavior:'smooth',block:'start'});});mostra(0);}
   if(rolar){if(innerWidth<860)main.scrollIntoView({behavior:'smooth',block:'start'});else window.scrollTo({top:0,behavior:'smooth'});}}
 monta('');abre('inicio');
+window.mbTut={itens:todos,abre:id=>{busca.value='';abre(id);}}; // usado pela busca rápida
 new MutationObserver(()=>{if(!$('tutorial').classList.contains('on'))para();}).observe($('tutorial'),{attributes:true,attributeFilter:['class']});
+})();
+
+
+/* ===== Busca rápida (Ctrl+K): acha qualquer gerador, catálogo, ferramenta ou assunto do tutorial =====
+   A lista sai sozinha dos cartões das abas e do tutorial: ferramenta nova com cartão já aparece aqui. */
+(()=>{
+const $=id=>document.getElementById(id),bt=$('btnBusca');if(!bt)return;
+const css=document.createElement('style');css.textContent=`
+.busca{width:min(620px,calc(100vw - 24px));max-width:none;margin:9vh auto auto;padding:0;border:2px solid var(--gold);border-radius:14px;background:var(--panel);color:var(--txt);box-shadow:0 18px 50px rgba(0,0,0,.4);overflow:hidden}
+.busca::backdrop{background:rgba(20,12,6,.55)}
+.busca .bqt{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.busca input{flex:1;min-width:0;width:auto;border:0;outline:0;background:transparent;color:var(--txt);font:inherit;font-size:17px;padding:8px 6px}
+.busca .bqx{border:1px solid var(--line);background:var(--sub);color:var(--txt);border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer}
+.busca .bql{max-height:min(56vh,460px);overflow:auto;padding:6px}
+.busca .bqg{font-size:12px;font-weight:700;color:var(--mut);padding:10px 10px 4px}
+.busca .bqi{display:flex;align-items:center;gap:12px;padding:9px 10px;border-radius:9px;cursor:pointer}
+.busca .bqi>div{flex:1;min-width:0}.busca .bqi b,.busca .bqi small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.busca .bqi b{font-size:15px}.busca .bqi small{font-size:12.5px;color:var(--mut)}
+.busca .bqi>span{flex:0 0 auto;font-size:12px;font-weight:700;background:var(--sub);color:var(--txt);border-radius:999px;padding:3px 10px}
+.busca .bqi[aria-selected=true]{background:var(--on);box-shadow:inset 0 0 0 1.5px var(--gold)}
+.busca .bqv{padding:22px 14px;text-align:center;color:var(--mut)}
+@media(max-width:600px){.busca{margin-top:10px}.busca .bqi>span{padding:3px 8px;font-size:11px}}`;document.head.appendChild(css);
+// sem acento, sem ponto (P.O = PO) e tudo minúsculo
+const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f.]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const FORA=new Set('de do da dos das o a os as e em no na para pra com um uma'.split(' '));
+const raiz=w=>w.length>3?w.replace(/([rz])es$/,'$1').replace(/s$/,''):w; // matrizes = matriz, fotos = foto
+const palavras=q=>{const w=norm(q).split(' ').filter(Boolean),u=w.filter(x=>!FORA.has(x));return(u.length?u:w).map(raiz);};
+const puro=h=>{const d=document.createElement('div');d.innerHTML=h;return d.textContent;};
+let ITENS=null;
+function lista(){
+  if(ITENS)return ITENS;
+  const tut=(window.mbTut||{itens:[]}).itens,texto=t=>[t.o,...t.s,...t.p.map(p=>p[1]+' '+p[2]),...(t.d||[])].map(puro).join(' ');
+  const L=[],novo=(t,d,marca,extra,ir,como)=>L.push({t,d,marca,ir,como,nt:' '+norm(t),nm:' '+norm(marca),nd:' '+norm(d),nx:' '+norm(extra)});
+  const vistos=new Set();
+  document.querySelectorAll('section .cards a.card[href^="#"]').forEach(c=>{
+    const h=c.getAttribute('href'),aba=$('tabbtn-'+c.closest('section').id);if(vistos.has(h))return;vistos.add(h);
+    novo(c.querySelector('h3').textContent,c.querySelector('p').textContent,aba?aba.textContent:'',(/^#gc-/.test(h)?'gerador ':'')+tut.filter(t=>t.ab===h).map(texto).join(' '),()=>vai(h));});
+  // o que está no tutorial e não tem cartão próprio
+  tut.filter(t=>/^#/.test(t.ab)&&!['#home','#outros'].includes(t.ab)&&!vistos.has(t.ab)).forEach(t=>{vistos.add(t.ab);novo(t.t,puro(t.o),'Outros',texto(t),()=>vai(t.ab));});
+  const bk=document.querySelector('#outros .bkp');
+  if(bk)novo('Backup do site','Baixar ou restaurar o que o site guarda neste navegador.','Outros','salvar computador',()=>{vai('#outros');bk.scrollIntoView({block:'center'});});
+  tut.forEach(t=>novo(t.t,puro(t.o),'Tutorial',texto(t)+' '+(t.tb||[]).map(x=>x.join(' ')).join(' '),()=>{vai('#tutorial');window.mbTut.abre(t.id);},true));
+  return ITENS=L;
+}
+function vai(h){
+  document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'})); // fecha foto ampliada que esteja por cima
+  if(location.hash===h)dispatchEvent(new HashChangeEvent('hashchange'));else location.hash=h;
+}
+// toda palavra digitada precisa aparecer; vale mais no nome, depois na marca, na descrição e no texto do tutorial
+function pontos(x,ws){let s=0;for(const w of ws){const n=x.nt.includes(' '+w)?10:x.nm.includes(' '+w)?8:x.nt.includes(w)?5:x.nd.includes(' '+w)?3:x.nx.includes(' '+w)?1:0;if(!n)return 0;s+=n;}return s;}
+
+const dlg=document.createElement('dialog');dlg.className='busca';dlg.setAttribute('aria-label','Busca rápida');
+dlg.innerHTML='<div class="bqt"><span aria-hidden="true">🔍</span><input type="text" role="combobox" aria-expanded="true" aria-controls="bqLista" aria-autocomplete="list" aria-label="O que você procura?" placeholder="Buscar gerador, catálogo ou ferramenta…" autocomplete="off" spellcheck="false" enterkeyhint="go"><button type="button" class="bqx">Fechar</button></div><div class="bql" id="bqLista" role="listbox" aria-label="Resultados"></div>';
+document.body.appendChild(dlg);
+const inp=dlg.querySelector('input'),box=dlg.querySelector('.bql');let res=[],sel=0;
+function marca(i,rola){sel=i;box.querySelectorAll('.bqi').forEach((e,k)=>{const on=k===i;e.setAttribute('aria-selected',on);if(on){inp.setAttribute('aria-activedescendant',e.id);if(rola)e.scrollIntoView({block:'nearest'});}});}
+function mostra(){
+  const ws=palavras(inp.value),L=lista();
+  const acha=como=>L.filter(x=>!!x.como===como).map((x,i)=>({x,i,p:pontos(x,ws)})).filter(r=>r.p).sort((a,b)=>b.p-a.p||a.i-b.i).map(r=>r.x);
+  const tools=ws.length?acha(false):L.filter(x=>!x.como),como=ws.length?acha(true).slice(0,4):[];
+  res=[...tools,...como];box.innerHTML='';inp.removeAttribute('aria-activedescendant');
+  if(!res.length){const v=document.createElement('div');v.className='bqv';v.textContent='Nada encontrado. Tente outra palavra, como “corte”, “matriz” ou “vídeo”.';box.appendChild(v);return;}
+  let g=null;res.forEach((x,i)=>{
+    const t=x.como?'Como fazer':ws.length?'Abrir':x.marca;
+    if(t!==g){g=t;const h=document.createElement('div');h.className='bqg';h.setAttribute('role','presentation');h.textContent=t;box.appendChild(h);}
+    const e=document.createElement('div'),d=document.createElement('div'),b=document.createElement('b'),s=document.createElement('small'),m=document.createElement('span');
+    e.className='bqi';e.id='bq'+i;e.setAttribute('role','option');b.textContent=x.t;s.textContent=x.d;m.textContent=x.marca;d.append(b,s);e.append(d,m);
+    e.onmousemove=()=>{if(sel!==i)marca(i);};e.onclick=()=>abre(i);box.appendChild(e);});
+  box.scrollTop=0;marca(0);
+}
+function abre(i){const x=res[i];if(!x)return;dlg.close();x.ir();}
+function busca(){if(dlg.open){dlg.close();return;}inp.value='';dlg.showModal();mostra();inp.focus();}
+inp.oninput=mostra;bt.onclick=busca;dlg.querySelector('.bqx').onclick=()=>dlg.close();
+dlg.onclick=e=>{if(e.target===dlg)dlg.close();};
+dlg.addEventListener('keydown',e=>{
+  e.stopPropagation();if(e.isComposing)return;
+  const n=res.length;
+  if(e.key==='ArrowDown'&&n){e.preventDefault();marca((sel+1)%n,true);}
+  else if(e.key==='ArrowUp'&&n){e.preventDefault();marca((sel+n-1)%n,true);}
+  else if(e.key==='Enter'&&e.target===inp){e.preventDefault();abre(sel);}});
+const atalho=e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='k'){e.preventDefault();e.stopPropagation();if(!e.repeat)busca();}};
+addEventListener('keydown',atalho,true);
+['feFrame','veFrame'].forEach(id=>{const f=$(id);if(f)f.addEventListener('load',()=>{try{f.contentWindow.addEventListener('keydown',atalho,true);}catch(e){}});}); // o atalho também vale dentro dos editores
 })();
 
 
@@ -226,8 +311,12 @@ new MutationObserver(()=>{if(!$('tutorial').classList.contains('on'))para();}).o
    a entrada no topo da lista abaixo, com o mesmo v. */
 (()=>{
 const NOVIDADES=[
- {v:'20261225c',d:'25/12',it:[
+ {v:'20261225e',d:'25/12',it:[
    'Editor de vídeo: na aba Áudio, “Tirar barulho de fundo” abaixa o vento, o motor e o chiado e deixa a voz e o som do animal. Tem Leve, Médio e Forte (também no GC por lote).']},
+ {v:'20261225d',d:'25/12',it:[
+   'Catálogos: o site avisa quando a mesma foto está em dois lotes, nas abas Fotos e Gerar. Se for de propósito, clique em “É assim mesmo”.']},
+ {v:'20261225c',d:'25/12',it:[
+   '🔍 Busca rápida: clique em Buscar no alto do site (ou aperte Ctrl+K) e escreva o nome do gerador, catálogo ou ferramenta. Enter abre na hora.']},
  {v:'20261225b',d:'25/12',it:[
    'Editor de fotos: ◎ Clicar no branco (em Ajustes) tira o tom amarelado ou azulado. É só clicar em algo que deveria ser branco na foto.']},
  {v:'20261225a',d:'25/12',it:[

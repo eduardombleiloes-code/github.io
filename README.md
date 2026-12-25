@@ -15,7 +15,7 @@ Site de ferramentas da MB Leilões (geradores de GC, catálogos, editores de fot
 | `js/extrator-frames.js` | Extrator de frames. |
 | `js/backup.js` | Backup e restauração do que fica salvo no navegador. |
 | `js/companheiros.js` | Os bichinhos que andam pela tela. |
-| `js/tutorial.js` | Página de tutorial. |
+| `js/tutorial.js` | Página de tutorial, busca rápida (Ctrl+K) e aviso de novidades. |
 | `js/vendor/jszip.min.js` | Biblioteca JSZip (ler e gerar arquivos .zip e .xlsx). |
 | `editores/foto.html` | Editor de fotos (abre dentro da aba Outros). |
 | `editores/video.html` | Editor de vídeo (abre dentro da aba Outros). |
