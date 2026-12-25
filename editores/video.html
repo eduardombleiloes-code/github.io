@@ -371,7 +371,7 @@ const ICON=Object.fromEntries(Object.entries(TR).map(([k,v])=>[k,v[1]]));
 const SEM_SOBRA=['corte','preto','branco']; // essas não sobrepõem os dois trechos
 const FPS=30,FD=1/FPS,IMG_DUR=5;
 // propriedades de cada item que entram no desfazer e na cópia
-const CAMPOS=['trava','rcl','rct','rcr','rcb','in','out','start','vol','mudo','x','y','s','o','sp','hdrfix','fi','fo','flt','br','ct','sa','hu','bl','mh','mv','afi','afo','anim','and','ans','duck','dk','kb','kz','kfx','kfy','zd','sg'];
+const CAMPOS=['trava','rcl','rct','rcr','rcb','in','out','start','vol','mudo','x','y','s','o','sp','hdrfix','fi','fo','flt','br','ct','sa','hu','bl','mh','mv','afi','afo','anim','and','ans','duck','dk','kb','kz','kfx','kfy','zd','sg','es'];
 let INTERNO=false;
 const SITE=(()=>{try{return parent!==window&&parent.veGCs?parent:null;}catch(e){return null;}})();
 // imagens e a tela não podem ser arrastadas como arquivo (isso criava cópias “download”)
@@ -487,7 +487,9 @@ function desenha(x,W,H,it,fs,dx,alpha,fx){
   if(it.kb&&P.T!=null){const L=len(it),q=clamp((P.T-it.start)/(L||1),0,1),Z=it.kz||1.3,z=it.kb==='out'?Z-(Z-1)*q:1+(Z-1)*q,
       px=r.sg?W*(.5+(it.kfx||0)):r.x+r.w*(.5+(it.kfx||0)),py=r.y+r.h*(.5+(it.kfy||0));
     x.beginPath();x.rect(r.x,r.y,r.w,r.h);x.clip();x.translate(px,py);x.scale(z,z);x.translate(-px,-py);}
-  if(rot||it.mh||it.mv){x.translate(r.x+r.w/2,r.y+r.h/2);x.scale(it.mh?-1:1,it.mv?-1:1);x.rotate(rot*Math.PI/180);const[a,b]=rot%180?[r.h,r.w]:[r.w,r.h];x.drawImage(fs.src,-a/2,-b/2,a,b);}
+  // estabilizado: cada quadro entra deslocado e girado ao contrário da tremida
+  const es=it.es?esEm(it.es.p,fs.t!=null?fs.t:fonteT(it,P.T!=null?P.T:P.t||0)):null;if(es){x.beginPath();x.rect(r.x,r.y,r.w,r.h);x.clip();}
+  if(rot||it.mh||it.mv||es){x.translate(r.x+r.w/2,r.y+r.h/2);x.scale(it.mh?-1:1,it.mv?-1:1);if(es){x.translate(es[0]*r.w,es[1]*r.w);x.rotate(es[2]);x.scale(it.es.p.z,it.es.p.z);}x.rotate(rot*Math.PI/180);const[a,b]=rot%180?[r.h,r.w]:[r.w,r.h];x.drawImage(fs.src,-a/2,-b/2,a,b);}
   else x.drawImage(fs.src,r.x,r.y,r.w,r.h);
   x.restore();
 }
@@ -554,7 +556,9 @@ function marca(x,W,H,m){
   const mg=Math.min(W,H)*.03,px=m.pos[1]==='d'?W-mg-w:mg,py=m.pos[0]==='i'?H-mg-h:mg;
   x.save();x.globalAlpha=m.op;x.imageSmoothingQuality='high';x.drawImage(m.img,px,py,w,h);x.restore();
 }
-const fontePrev=it=>it.f.tipo==='img'?{src:it.f.img}:{src:it.el};
+// tempo exato do quadro que o vídeo está mostrando (o relógio dele passa um pouco), para o estabilizar
+function quadroT(v){try{const f=new VideoFrame(v),t=f.timestamp/1e6;f.close();return t;}catch(e){return null;}}
+const fontePrev=it=>it.f.tipo==='img'?{src:it.f.img}:{src:it.el,t:it.es?quadroT(it.el):null};
 // com um zoom de destaque selecionado e o vídeo parado, a prévia mostra a tela inteira, para escolher a parte
 function render(){S.semZd=!S.playing&&!!zdSel();quadro(cx,cv.width,cv.height,S.t,fontePrev);S.semZd=false;caixaSel();}
 
@@ -1137,6 +1141,136 @@ function sgLiga(c){
   if($('sgLimpa'))$('sgLimpa').onclick=()=>{guardarHist();c.sg=sgFaz(c,c.sg.d,[]);tudo();render();};
   if($('sgFora'))$('sgFora').onclick=()=>{guardarHist();c.sg=null;tudo();render();};}
 
+/* ================= estabilizar vídeo tremido =================
+   Mede, quadro a quadro, quanto a câmera andou e girou (esMede), alisa esse caminho (esCaminho) e desenha cada quadro com a diferença, um pouco aproximado
+   para as bordas não aparecerem. it.es = {d (medida: t = tempo de cada quadro, m = quanto andou [x, y em larguras do quadro, giro] ×1e5, q = trocas de cena, r = altura/largura),
+   n (força), p (correção: z = quanto aproxima, c = [x, y, giro] de cada quadro ×1e5)}. Nunca é alterado no lugar, igual ao zd. A correção é do quadro, não do relógio: precisa do tempo exato dele */
+const ES_NIV={leve:['Leve',.25,1.06],media:['Média',.6,1.12],forte:['Forte',1.2,1.22]},ES={roda:null,p:0}; // nome, quanto alisa (s), quanto pode aproximar
+// correção do quadro que aparece no tempo t (fora do pedaço medido, fica a da ponta)
+function esEm(p,t){
+  const T=p.t,N=T.length,f=i=>[p.c[i*3]/1e5,p.c[i*3+1]/1e5,p.c[i*3+2]/1e5];if(t<=T[0])return f(0);if(t>=T[N-1])return f(N-1);
+  let a=0,b=N-1;while(b-a>1){const m=(a+b)>>1;if(T[m]<=t)a=m;else b=m;}
+  const k=(t-T[a])/(T[b]-T[a]),u=f(a),v=f(b);return k<.1?u:k>.9?v:u.map((x,i)=>x+(v[i]-x)*k);}
+// quadro em cinza, levemente borrado, e uma cópia 4 vezes menor para achar movimento grande
+function esCinza(x,W,H){
+  const d=x.getImageData(0,0,W,H).data,g=new Float32Array(W*H),b=new Float32Array(W*H);for(let i=0,p=0;i<g.length;i++,p+=4)g[i]=d[p]*.21+d[p+1]*.72+d[p+2]*.07;
+  for(let y=1;y<H-1;y++)for(let i=y*W+1,f=i+W-2;i<f;i++)b[i]=(g[i]*4+(g[i-1]+g[i+1]+g[i-W]+g[i+W])*2+g[i-W-1]+g[i-W+1]+g[i+W-1]+g[i+W+1])/16;
+  const w=W>>2,h=H>>2,s=new Float32Array(w*h);for(let y=0;y<h;y++)for(let i=0;i<w;i++){let t=0;for(let v=0;v<4;v++)for(let u=0;u<4;u++)t+=g[(y*4+v)*W+i*4+u];s[y*w+i]=t/16;}
+  return{b,s,W,H,w,h};}
+// diferença entre o pedaço em volta de (x,y) de p e o de (x+i,y+j) de q
+function esDif(p,q,W,x,y,i,j,R,lim){let s=0;for(let v=-R;v<=R;v++){const a=(y+v)*W+x,b=a+j*W+i;for(let u=-R;u<=R;u++)s+=Math.abs(p[a+u]-q[b+u]);if(s>lim)break;}return s;}
+// para onde foi cada ponto com detalhe (um por quadradinho da grade), com precisão de fração de pixel: [x, y, dx, dy, peso]
+function esPontos(A,B){
+  const{W,H,w,h}=A,R=7,M=14,P=[],GX=W>H?9:6,GY=W>H?6:9;
+  for(let gy=0;gy<GY;gy++)for(let gx=0;gx<GX;gx++){
+    let bx=0,by=0,bv=0;const cw=(W-2*M)/GX,ch=(H-2*M)/GY;
+    for(let k=0;k<9;k++){const x=Math.round(M+cw*(gx+(k%3+.5)/3)),y=Math.round(M+ch*(gy+((k/3|0)+.5)/3));let xx=0,yy=0,xy=0;
+      for(let v=-R;v<=R;v+=2)for(let u=-R;u<=R;u+=2){const i=(y+v)*W+x+u,a=A.b[i+1]-A.b[i-1],c=A.b[i+W]-A.b[i-W];xx+=a*a;yy+=c*c;xy+=a*c;}
+      const e=(xx+yy)/2-Math.sqrt((xx-yy)**2/4+xy*xy);if(e>bv){bv=e;bx=x;by=y;}}
+    if(bv<250)continue; // liso (céu, parede): não serve para medir
+    // procura no quadro menor, depois acerta no maior
+    const r=4,sx=clamp(bx>>2,r,w-r-1),sy=clamp(by>>2,r,h-r-1);let m=1e9,mi=0,mj=0;
+    for(let j=Math.max(-10,r-sy);j<=Math.min(10,h-r-1-sy);j++)for(let i=Math.max(-10,r-sx);i<=Math.min(10,w-r-1-sx);i++){const s=esDif(A.s,B.s,w,sx,sy,i,j,r,m)+(Math.abs(i)+Math.abs(j))*.5;if(s<m){m=s;mi=i;mj=j;}}
+    const ci=mi*4,cj=mj*4;m=1e9;let di=0,dj=0;
+    for(let j=cj-3;j<=cj+3;j++)for(let i=ci-3;i<=ci+3;i++){if(bx+i<R+2||by+j<R+2||bx+i>W-R-3||by+j>H-R-3)continue;const s=esDif(A.b,B.b,W,bx,by,i,j,R,m);if(s<m){m=s;di=i;dj=j;}}
+    if(m>1e8)continue;
+    // Lucas-Kanade: acerta a fração de pixel
+    let xx=0,yy=0,xy=0;for(let v=-R;v<=R;v++)for(let u=-R;u<=R;u++){const i=(by+v)*W+bx+u,a=(A.b[i+1]-A.b[i-1])/2,c=(A.b[i+W]-A.b[i-W])/2;xx+=a*a;yy+=c*c;xy+=a*c;}
+    const D=xx*yy-xy*xy;if(D<1)continue;let fx=di,fy=dj,ok=true;
+    for(let n=0;n<8;n++){const x0=Math.floor(fx),y0=Math.floor(fy),a=fx-x0,c=fy-y0;if(bx+x0<R+1||by+y0<R+1||bx+x0>W-R-3||by+y0>H-R-3){ok=false;break;}
+      let ex=0,ey=0;for(let v=-R;v<=R;v++)for(let u=-R;u<=R;u++){const i=(by+v)*W+bx+u,j=i+y0*W+x0,q=(B.b[j]*(1-a)+B.b[j+1]*a)*(1-c)+(B.b[j+W]*(1-a)+B.b[j+W+1]*a)*c,e=A.b[i]-q;ex+=e*(A.b[i+1]-A.b[i-1])/2;ey+=e*(A.b[i+W]-A.b[i-W])/2;}
+      const ux=(yy*ex-xy*ey)/D,uy=(xx*ey-xy*ex)/D;fx+=ux;fy+=uy;if(Math.abs(ux)+Math.abs(uy)<.01)break;}
+    if(!ok||Math.hypot(fx-di,fy-dj)>2)continue;
+    // o animal costuma ficar no meio: os pontos da beirada (fundo) valem mais
+    const X=bx-W/2,Y=by-H/2;P.push([X,Y,fx,fy,Math.max(Math.abs(X)/W,Math.abs(Y)/H)>.3?1:.6]);}
+  return P;}
+// movimento da câmera (anda, gira, aproxima) com que mais pontos concordam; o animal andando fica de fora. Devolve [x, y, giro] ou null
+function esCamera(P){
+  const n=P.length;if(n<6)return null;let tot=0;P.forEach(p=>tot+=p[4]);
+  const vale=(M,l)=>P.filter(p=>Math.hypot(M[0]*p[0]-M[1]*p[1]+M[2]-p[0]-p[2],M[1]*p[0]+M[0]*p[1]+M[3]-p[1]-p[3])<l),peso=L=>L.reduce((s,p)=>s+p[4],0);
+  let best=null,bv=0;
+  for(let i=0;i<n;i++)for(let j=i+1;j<n;j+=1+(n>24)){const p=P[i],q=P[j],ax=q[0]-p[0],ay=q[1]-p[1],l=ax*ax+ay*ay;if(l<900)continue;
+    const bx=ax+q[2]-p[2],by=ay+q[3]-p[3],a=(ax*bx+ay*by)/l,b=(ax*by-ay*bx)/l;if(Math.abs(a-1)>.12||Math.abs(b)>.15)continue;
+    const M=[a,b,p[0]+p[2]-a*p[0]+b*p[1],p[1]+p[3]-b*p[0]-a*p[1]];let v=0;for(const o of P)if(Math.abs(M[0]*o[0]-M[1]*o[1]+M[2]-o[0]-o[2])<.8&&Math.abs(M[1]*o[0]+M[0]*o[1]+M[3]-o[1]-o[3])<.8)v+=o[4];
+    if(v>bv){bv=v;best=M;}}
+  if(!best||bv<tot*.3)return null;
+  for(let k=0;k<3;k++){const L=vale(best,k?.6:1);if(L.length<5)return null;let s=0,mx=0,my=0,nx=0,ny=0;
+    for(const p of L){s+=p[4];mx+=p[4]*p[0];my+=p[4]*p[1];nx+=p[4]*(p[0]+p[2]);ny+=p[4]*(p[1]+p[3]);}mx/=s;my/=s;nx/=s;ny/=s;
+    let l=0,a=0,b=0;for(const p of L){const x=p[0]-mx,y=p[1]-my,u=p[0]+p[2]-nx,v=p[1]+p[3]-ny;l+=p[4]*(x*x+y*y);a+=p[4]*(x*u+y*v);b+=p[4]*(x*v-y*u);}
+    if(!l)return null;a/=l;b/=l;best=[a,b,nx-a*mx+b*my,ny-b*mx-a*my];}
+  return peso(vale(best,1))<tot*.3?null:[best[2],best[3],Math.atan2(best[1],best[0])];}
+// passa por todos os quadros do trecho (com uma sobra, para dar para esticar um pouco depois)
+async function esMede(c,prog,para){
+  const F=c.f,a=Math.max(0,c.in-1),b=Math.min(F.dur,c.out+1),t=[],m=[],q=[],cz=document.createElement('canvas'),x=cz.getContext('2d',{willReadFrequently:true});let ant=null,r=1,falha=0;
+  const ve=(src,rot,tq)=>{if(!src||t.length&&tq<=t[t.length-1]+5e-4)return;
+    const[w,h]=natural(src,rot);if(!w||!h)return;const k=384/Math.max(w,h),W=Math.round(w*k/4)*4,H=Math.round(h*k/4)*4;if(cz.width!==W||cz.height!==H){cz.width=W;cz.height=H;x.imageSmoothingQuality='high';}
+    r=h/w;x.save();x.translate(W/2,H/2);x.rotate(rot*Math.PI/180);const[p,o]=rot%180?[H,W]:[W,H];x.drawImage(src,-p/2,-o/2,p,o);x.restore();
+    const g=esCinza(x,W,H);let v=null;
+    if(ant&&ant.W===W&&ant.H===H){v=esCamera(esPontos(ant,g));
+      if(!v){falha++;let s=0;for(let i=0;i<g.s.length;i++)s+=Math.abs(g.s[i]-ant.s[i]);if(s/g.s.length>22)q.push(t.length);}} // imagem toda diferente: trocou de cena
+    v=v||[0,0,0];t.push(+tq.toFixed(4));m.push(Math.round(v[0]/W*1e5),Math.round(v[1]/W*1e5),Math.round(v[2]*1e5));ant=g;};
+  let feito=false;
+  try{const V=(await demuxar(F)).video,L=await leitorWC({f:F,in:a});
+    try{const Q=V.samples.map(s=>s.cts/V.ts).filter(s=>s>=a-1e-3&&s<=b+1e-3).sort((x,y)=>x-y);
+      for(let i=0;i<Q.length;i++){if(para())return null;const f=await L.at(Q[i]);ve(f.src,f.rot||0,f.t);prog((i+1)/Q.length);await vez();}
+      feito=t.length>1;}finally{L.close();}
+  }catch(e){console.warn('estabilizar: lendo pelo vídeo da página',e);}
+  if(!feito){t.length=m.length=q.length=0;ant=null;falha=0;const v=novoVideo(F.url);v.muted=true; // formato que o decodificador não abre: anda de quadro em quadro no vídeo (mais lento)
+    try{await ev(v,'loadeddata');for(let s=a;s<b-.02;s+=1/30){if(para())return null;const z=await qcVai(v,s+.002);if(z!=null)ve(v,0,quadroT(v)??z);prog((s-a)/(b-a));}}
+    finally{v.removeAttribute('src');v.load();}}
+  if(t.length<2)throw new Error('sem quadros');
+  return{t,m,q,r:+r.toFixed(5),ruim:falha>t.length*.5};}
+// quanto precisa aproximar para a borda não aparecer com esta correção
+function esZoom(x,y,g,r){const c=Math.cos(g),s=Math.sin(g);let z=1;for(const i of[-.5,.5])for(const j of[-r/2,r/2]){const u=i-x,v=j-y;z=Math.max(z,2*Math.abs(c*u+s*v),2*Math.abs(c*v-s*u)/r);}return z;}
+// caminho alisado menos o caminho medido. Onde a câmera se mexe demais (não caberia na sobra da imagem), alisa menos
+function esCaminho(d,n){
+  const[,sg,zm]=ES_NIV[n],N=d.t.length,C=new Float64Array(N*3),FR=[1,.7,.5,.35,.24,.16,.1,.06,0],pontas=[0,...d.q.filter(i=>i>0&&i<N),N];
+  for(let k=0;k+1<pontas.length;k++){const i0=pontas[k],n=pontas[k+1]-i0;if(n<3)continue;const dt=Math.max(.005,(d.t[i0+n-1]-d.t[i0])/(n-1)),T=[0,1,2].map(e=>{const o=new Float64Array(n);for(let i=1;i<n;i++)o[i]=o[i-1]+d.m[(i0+i)*3+e]/1e5;return o;});
+    // média com peso; nas pontas continua o movimento, para não puxar a imagem
+    const alisa=(o,s,espelho)=>{const S=Math.max(.01,s/dt),R=Math.ceil(S*3),K=Array.from({length:R+1},(_,i)=>Math.exp(-i*i/2/S/S));
+      const em=i=>{if(i>=0&&i<n)return o[i];if(espelho)return o[clamp(i,0,n-1)];const e=i<0?0:n-1;return 2*o[e]-o[clamp(2*e-i,0,n-1)];};
+      return Float64Array.from(o,(_,i)=>{let a=K[0]*o[i],w=K[0];for(let j=1;j<=R;j++){a+=K[j]*(em(i-j)+em(i+j));w+=2*K[j];}return a/w;});};
+    const NV=FR.map(f=>f?T.map(o=>{const s=alisa(o,sg*f);return s.map((v,i)=>v-o[i]);}):T.map(()=>new Float64Array(n)));
+    let nv=new Float64Array(n);for(let i=0;i<n;i++){let j=0;while(j<FR.length-1&&esZoom(NV[j][0][i],NV[j][1][i],NV[j][2][i],d.r)>zm)j++;nv[i]=j;}
+    const J=Math.ceil(.5/dt);nv=alisa(nv.map((_,i)=>{let v=0;for(let j=Math.max(0,i-J);j<=Math.min(n-1,i+J);j++)v=Math.max(v,nv[j]);return v;}),.17,true);
+    for(let i=0;i<n;i++){const j=Math.min(FR.length-2,Math.floor(nv[i])),f=nv[i]-j,v=[0,1,2].map(e=>NV[j][e][i]*(1-f)+NV[j+1][e][i]*f);
+      let l=1;for(let z;(z=esZoom(v[0]*l,v[1]*l,v[2]*l,d.r))>zm&&l>.01;)l*=Math.min(.98,(zm-1)/(z-1));
+      for(let e=0;e<3;e++)C[(i0+i)*3+e]=v[e]*l;}}
+  let z=1;for(let i=0;i<N;i++)z=Math.max(z,esZoom(C[i*3],C[i*3+1],C[i*3+2],d.r));
+  return{z:+(z+.001).toFixed(4),t:d.t,c:Array.from(C,v=>Math.round(v*1e5))};}
+const esFaz=(d,n)=>({d,n,p:esCaminho(d,n)});
+// imagem parada de um quadro do vídeo (congelar quadro): fica no mesmo lugar que ele tinha
+const esParado=(p,t)=>({p:{z:p.z,t:[0],c:esEm(p,t).map(v=>Math.round(v*1e5))}});
+const esRot=()=>`Estabilizando… ${Math.round(ES.p*100)}% ✕`;
+function esProg(p){ES.p=p;document.querySelectorAll('.esb').forEach(b=>b.textContent=esRot());}
+// L = itens de vídeo a estabilizar. Clicar de novo enquanto trabalha cancela
+async function esRoda(L){
+  if(ES.roda){ES.roda.para=true;return;}
+  if(S.exp||LT.rodando){msg('Espere a exportação terminar para estabilizar.',true);return;}
+  L=L.filter(c=>c.f.tipo==='video');if(!L.length)return;
+  pausa();const J=ES.roda={para:false},R=[],tot=L.reduce((s,c)=>s+c.out-c.in,0);let feito=0,erros=0;ES.p=0;tudo();msg('Vendo quanto a câmera treme. Pode continuar editando.');
+  try{for(const c of L){const l=c.out-c.in;let d=null;
+      try{d=await esMede(c,p=>esProg((feito+p*l)/tot),()=>J.para);}catch(e){console.warn('estabilizar:',c.f.name,e);}
+      if(J.para)break;feito+=l;if(d&&!d.ruim)R.push([c,d]);else erros++;}
+  }finally{ES.roda=null;}
+  if(J.para){msg('Cancelado. Nada mudou no vídeo.');tudo();return;}
+  const V=R.filter(([c])=>todos().includes(c));
+  if(V.length){guardarHist();V.forEach(([c,d])=>{c.es=esFaz(d,c.es&&c.es.n||'media');});}
+  tudo();render();
+  if(erros)msg(`Não consegui estabilizar ${erros===1?'um vídeo':erros+' vídeos'}: a imagem não tem detalhe suficiente para medir o movimento da câmera, ou o arquivo não abriu.`,true);
+  else if(V.length)msg(V.length>1?`Pronto! ${V.length} vídeos estabilizados.`:'Pronto! Toque o vídeo para ver. Se ainda tremer, escolha a força “Forte”.');
+}
+function esHtml(c){
+  if(c.f.tipo!=='video')return'';const e=c.es,T=e&&e.d.t,fora=e&&(c.in<T[0]-.2||c.out>T[T.length-1]+.2),pz=e?Math.round((e.p.z-1)*100):0;
+  return`<div class="box"><h3>ESTABILIZAR</h3>${ES.roda?`<div class="row"><button id="esIr" class="esb">${esRot()}</button></div>`:!e?'<div class="row"><button id="esIr" class="go">🎥 Estabilizar vídeo tremido</button></div>'
+    :`<div class="ex-lb" style="margin:0 0 4px">Força</div><div class="seg" id="esN" style="margin-bottom:8px">${Object.entries(ES_NIV).map(([k,[n]])=>`<button data-k="${k}" class="${e.n===k?'on':''}">${n}</button>`).join('')}</div>
+      ${fora?'<p class="dica" style="margin:0 0 8px">⚠ O trecho ficou mais longo depois de estabilizar. Clique em “Refazer”.</p><div class="row"><button id="esIr">↻ Refazer</button></div>':''}<div class="row"><button id="esFora">✕ Tirar a estabilização</button></div>`}
+    <p class="dica">${e?(pz?`A imagem aproxima ${pz}% para as bordas não aparecerem. Mais força treme menos, mas pode aproximar mais.`:'Este vídeo quase não treme.'):'Tira a tremida da mão. A imagem aproxima um pouco para as bordas não aparecerem.'}</p></div>`;}
+function esLiga(c){
+  if($('esIr'))$('esIr').onclick=()=>esRoda([c]);
+  if($('esN'))$('esN').querySelectorAll('button').forEach(b=>b.onclick=()=>{guardarHist();c.es=esFaz(c.es.d,b.dataset.k);tudo();render();});
+  if($('esFora'))$('esFora').onclick=()=>{guardarHist();c.es=null;tudo();render();};}
+
 /* ================= edição ================= */
 // marcadores: cada marca fica presa ao vídeo (item + tempo no arquivo), então acompanha os cortes e mudanças de lugar
 const naFaixa=(c,st)=>st>=c.in-1e-3&&st<=c.out+1e-3;
@@ -1456,6 +1590,7 @@ function painelVarios(B){
     ${som.length?`<div class="row"><button id="mMudo">${todosMudos?'🔊 Ativar o som':'🔇 Tirar o som'}</button></div>${sl('mVol','Volume',pct(v0.vol),0,200,1,'%')}${som.some(x=>x.f.tipo==='video')?eqHtml():''}`:''}
     ${vis.length?`${sl('mOp','Opacidade',pct(o0.o),0,100,1,'%')}${sl('mFi','Fade de entrada',(o0.fi||0).toFixed(1),0,5,.1,' s')}${sl('mFo','Fade de saída',(o0.fo||0).toFixed(1),0,5,.1,' s')}
       <label>Filtro<select id="mFlt">${Object.entries(FILTROS).map(([k,[n]])=>`<option value="${k}" ${(o0.flt||'')===k?'selected':''}>${n}</option>`).join('')}</select></label>`:''}
+    ${som.some(x=>x.f.tipo==='video')?`<div class="row"><button id="mEs"${ES.roda?' class="esb"':''}>${ES.roda?esRot():'🎥 Estabilizar os vídeos tremidos'}</button></div>`:''}
     ${ovs.length?`<label>Animação (itens por cima)<select id="mAn">${[['','Nenhuma'],['fade','Aparecer'],['subir','Subir'],['descer','Descer'],['esq','Da esquerda'],['dir','Da direita'],['zoom','Crescer'],['pulo','Saltar'],['revelar','Revelar']].map(([k,n])=>`<option value="${k}" ${(ovs[0].anim||'')===k?'selected':''}>${n}</option>`).join('')}</select></label>`:''}
     <div class="row" style="margin-top:8px"><button id="mLimpa">✕ Desmarcar</button></div>
     <p class="dica">Ctrl ou Shift + clique junta/tira itens · arraste no espaço vazio da linha do tempo para laçar vários · Ctrl+A seleciona tudo · Delete apaga · arraste um deles para mover o grupo (os da trilha principal não andam em grupo).</p></div>`;
@@ -1468,6 +1603,7 @@ function painelVarios(B){
   lg('mVol',v=>som.forEach(x=>x.vol=v/100),'%');lg('mOp',v=>vis.forEach(x=>x.o=v/100),'%');lg('mFi',v=>vis.forEach(x=>x.fi=v),' s');lg('mFo',v=>vis.forEach(x=>x.fo=v),' s');
   if($('mFlt'))$('mFlt').onchange=e=>{guardarHist();vis.forEach(x=>x.flt=e.target.value);render();};
   if($('mAn'))$('mAn').onchange=e=>{guardarHist();ovs.forEach(x=>{x.anim=e.target.value;if(!x.and)x.and=.6;});render();};
+  if($('mEs'))$('mEs').onclick=()=>esRoda(L);
   ligaEq();numeros(B);
 }
 function painel(){
@@ -1539,7 +1675,7 @@ function painel(){
   }else if(aba==='filtros'){
     h=`<div class="box">${h3}${topo}<div class="flg" id="fGrade">${Object.entries(FILTROS).map(([k,[n,f]])=>`<button data-k="${k}" class="${(c.flt||'')===k?'on':''}"><canvas width="96" height="54" data-f="${esc(f)}"></canvas><span>${n}</span></button>`).join('')}</div></div>`;
   }else if(aba==='efeitos'){
-    h=`<div class="box">${h3}${topo}${sl('cBl','Desfocar',c.bl||0,0,40,1,' px')}
+    h=esHtml(c)+`<div class="box">${h3}${topo}${sl('cBl','Desfocar',c.bl||0,0,40,1,' px')}
       <label class="chk"><input type="checkbox" id="cMh" ${c.mh?'checked':''}> Espelhar na horizontal</label>
       <label class="chk"><input type="checkbox" id="cMv" ${c.mv?'checked':''}> Espelhar na vertical</label></div>
       <div class="box"><h3>ZOOM ANIMADO</h3>
@@ -1610,7 +1746,7 @@ function painel(){
     $('vDeC').onclick=()=>{$('vDe').value=S.t.toFixed(1).replace('.',',');};$('vAteC').onclick=()=>{$('vAte').value=S.t.toFixed(1).replace('.',',');};
     $('vAplica').onclick=()=>{const a=num('vDe'),b=num('vAte');trechoVel(c,Math.min(a,b),Math.max(a,b),vv);};}
   if($('efZd'))$('efZd').onclick=zdNovo;
-  sgLiga(c);
+  sgLiga(c);esLiga(c);
   if($('kbM')){$('kbM').querySelectorAll('button').forEach(b=>b.onclick=()=>{guardarHist();c.kb=b.dataset.k;if(c.kb&&!c.kz)c.kz=1.3;painel();render();});
     if($('cKz')){liga('cKz',v=>c.kz=v/100);$('cKz').dataset.suf='%';}
     if($('kbP'))$('kbP').querySelectorAll('button').forEach(b=>b.onclick=()=>{guardarHist();c.kfx=+b.dataset.x*.3;c.kfy=+b.dataset.y*.3;painel();render();});}
@@ -1858,12 +1994,12 @@ async function leitorWC(it,desde){
           const esp=performance.now()-t0;if(esp>2500&&fr.length)break;if(esp>8000)throw new Error('trava');}}
       if(err)throw err;
       while(fr.length>=2&&fr[1].timestamp<=alvo+500)fr.shift().close();
-      return{src:fr[0]||null,rot:V.rot||0};},
+      return{src:fr[0]||null,rot:V.rot||0,t:fr[0]?fr[0].timestamp/1e6:null};},
     close(){try{dec.close();}catch(e){}fr.forEach(f=>f.close());fr.length=0;}};
 }
 async function leitorEl(it){
   const v=novoVideo(it.f.url);v.muted=true;await ev(v,'loadeddata').catch(()=>{});
-  return{async at(t){t=clamp(t,0,(v.duration||1)-.001);if(Math.abs(v.currentTime-t)>1e-3){v.currentTime=t;await ev(v,'seeked').catch(()=>{});}return{src:v,rot:0};},
+  return{async at(t){t=clamp(t,0,(v.duration||1)-.001);if(it.es){const q=await qcVai(v,t+5e-4);return{src:v,rot:0,t:quadroT(v)??q};}if(Math.abs(v.currentTime-t)>1e-3){v.currentTime=t;await ev(v,'seeked').catch(()=>{});}return{src:v,rot:0};},
     close(){v.pause();v.removeAttribute('src');v.load();}};
 }
 async function leitor(it,desde){try{return await leitorWC(it,desde);}catch(e){return leitorEl(it);}}
@@ -1912,7 +2048,7 @@ function workerMain(){
   };
 }
 function workerSrc(){
-  const fns={quadroYUV,clamp,vel,len,fonteT,prevOf,ehMain,ativosMain,ativoOv,ativos,brilho,global,natural,caixa,desenha,revela,suave,transicao,preto,corFade,fadeItem,filtroDe,zdT,zoomD,regiaoZ,sgEm,quadro,marca,lerMoov,mp4DemuxMoov,demuxar,leitorWC,sleep};
+  const fns={quadroYUV,clamp,vel,len,fonteT,prevOf,ehMain,ativosMain,ativoOv,ativos,brilho,global,natural,caixa,desenha,revela,suave,transicao,preto,corFade,fadeItem,filtroDe,zdT,zoomD,regiaoZ,sgEm,esEm,quadro,marca,lerMoov,mp4DemuxMoov,demuxar,leitorWC,sleep};
   return 'let P=null;const DEMUX=new Map();const HDR_FIX='+JSON.stringify(HDR_FIX)+';const FILTROS='+JSON.stringify(FILTROS)+';\n'+Object.entries(fns).map(([n,f])=>`const ${n}=(${f.toString()});`).join('\n')+`\n(${workerMain.toString()})();`;
 }
 async function gravarNoWorker(E,W,H,cfg,J,ui){
@@ -2064,7 +2200,7 @@ async function congelar(){
   const tc=document.createElement('canvas'),th=84,tw=Math.max(20,Math.round(th*W/H));tc.width=tw;tc.height=th;tc.getContext('2d').drawImage(im,0,0,tw,th);F.thumbs=[{t:0,u:tc.toDataURL('image/jpeg',.8),w:tw}];
   guardarHist();S.media.push(F);
   const n=novoItem(F);['rcl','rct','rcr','rcb','x','y','s','o','flt','br','ct','sa','hu','bl','mh','mv'].forEach(k=>{if(c[k]!==undefined)n[k]=c[k];});
-  n.out=3;n.mudo=true;n.vol=0;if(c.sg)n.sg=sgParado(sgEm(c.sg.p,st));
+  n.out=3;n.mudo=true;n.vol=0;if(c.sg)n.sg=sgParado(sgEm(c.sg.p,st));if(c.es)n.es=esParado(c.es.p,fontePrev(c).t??st);
   // congelou no meio de um zoom de destaque: a imagem parada fica aproximada do mesmo jeito
   const zq=zoomD(c,S.t),zr=zq&&zq.z>1.01&&rectCheio(c);
   if(zr){const W=$('cv').width,H=$('cv').height,g=regiaoZ(zq.d,zr,W,H),f=zq.d.z*(1-1/zq.z)/(zq.d.z-1),w=W/zq.z,h=H/zq.z;n.zd=[{id:1,a:-3600,b:3600,u:(g.x*f+w/2-zr.x)/zr.w,v:(g.y*f+h/2-zr.y)/zr.h,z:zq.z,r:0}];}
@@ -2309,7 +2445,7 @@ const qcNome=x=>x.esc!=null&&x.tre!=null?'escuro e tremido':x.esc!=null?'escuro'
 function qcAvisos(){ // um aviso por vídeo, mesmo que ele esteja cortado em vários pedaços
   const R=new Map(),tr=trecho();if(!QC.on)return[];
   qcItens().forEach(c=>{if(tr&&(c.start>=tr.b||c.start+len(c)<=tr.a))return; // fora do trecho que vai ser exportado
-    const l=qcLaudo(c.f,c.in,c.out,c.br);if(l.esc==null&&l.tre==null)return;const t=l.esc!=null?l.esc:l.tre,o=R.get(c.f);
+    const l=qcLaudo(c.f,c.in,c.out,c.br);if(c.es)l.tre=null;if(l.esc==null&&l.tre==null)return;const t=l.esc!=null?l.esc:l.tre,o=R.get(c.f);
     if(!o)R.set(c.f,{F:c.f,c,T:c.start+(t-c.in)/vel(c),...l});else{if(o.esc==null)o.esc=l.esc;if(o.tre==null)o.tre=l.tre;}});
   return[...R.values()].sort((a,b)=>a.T-b.T);
 }
@@ -2322,9 +2458,10 @@ function qcRoda(){
   return QC.roda;}
 function qcDesenha(){
   const B=$('qcBox'),L=qcAvisos(),pend=QC.on&&S.total>0&&qcPend();B.innerHTML='';
-  L.forEach(a=>{const d=document.createElement('div');d.className='av';const dica=a.esc!=null?'Dá para clarear em “Ajustar cores”.':'Se puder, corte essa parte ou use outro vídeo.';
-    d.innerHTML=`<span>⚠ <b>${esc(a.F.name)}</b> está ${qcNome(a)} (perto de ${fmt(a.T)}). ${dica}</span><button>Ver</button>`;
-    d.querySelector('button').onclick=()=>{$('exVolta').onclick();S.multi=[];S.sel=a.c;S.aba=a.esc!=null?'cores':'item';S.recolhe=false;document.body.classList.remove('semprop');tudo();vaiMarca(a.T);};B.appendChild(d);});
+  L.forEach(a=>{const d=document.createElement('div');d.className='av';const dica=a.esc!=null?'Dá para clarear em “Ajustar cores”.':'';
+    d.innerHTML=`<span>⚠ <b>${esc(a.F.name)}</b> está ${qcNome(a)} (perto de ${fmt(a.T)}). ${dica}</span>${a.tre!=null?`<button class="es${ES.roda?' esb':''}">${ES.roda?esRot():'🎥 Estabilizar'}</button>`:''}<button>Ver</button>`;
+    if(a.tre!=null)d.querySelector('.es').onclick=()=>esRoda(qcItens().filter(c=>c.f===a.F&&!c.es));
+    d.querySelector('button:last-child').onclick=()=>{$('exVolta').onclick();S.multi=[];S.sel=a.c;S.aba=a.esc!=null?'cores':'efeitos';S.recolhe=false;document.body.classList.remove('semprop');tudo();vaiMarca(a.T);};B.appendChild(d);});
   if(pend){const d=document.createElement('div');d.textContent='Conferindo se tem vídeo escuro ou tremido…';B.appendChild(d);}
   if(!$('expo').hidden&&!$('exCfg').hidden)QC.visto=qcChave(L);
   $('bExp2').textContent=QC.esp?'Conferindo os vídeos…':L.length?'⤓ Exportar assim mesmo':S.varios&&S.dests.size>1?`⤓ Exportar ${S.dests.size} vídeos`:'⤓ Exportar MP4';
@@ -2333,6 +2470,7 @@ const qcChave=L=>L.map(a=>a.F.id+qcNome(a)).join();
 // botão Exportar: se a conferência ainda não acabou, espera um pouco; se aparecer aviso novo, mostra antes de gravar
 async function exportarConferindo(){
   if(QC.esp||S.exp)return;
+  if(ES.roda){msg('Espere terminar de estabilizar o vídeo para exportar.',true);return;}
   if(QC.on&&qcPend()){const antes=qcChave(qcAvisos());QC.esp=true;qcDesenha();await Promise.race([qcRoda(),sleep(12000)]);QC.esp=false;qcDesenha();
     if($('expo').hidden)return;if(qcChave(qcAvisos())!==antes){msg('Tem aviso sobre os vídeos. Confira e clique em “Exportar assim mesmo” para continuar.');return;}}
   exportar();
@@ -2371,6 +2509,7 @@ function ltLista(){const g=ltGeradores().find(x=>x.id===LT.gen);
 async function ltExportar(){
   if(LT.rodando){LT.parar=true;if(S.exp)S.exp.stop=true;return;}
   if(!window.VideoEncoder){msg('Este navegador não grava vídeo. Use o Chrome ou o Edge atualizado no computador.',true);return;}
+  if(ES.roda){msg('Espere terminar de estabilizar o vídeo para exportar.',true);return;}
   if(LT.esp)return;const g=ltGeradores().find(x=>x.id===LT.gen);if(!g)return;const fila=LT.vids.filter(v=>v.gc!=null);if(!fila.length)return;
   // ainda conferindo os vídeos: espera um pouco e, se aparecer aviso novo, mostra antes de começar a fila
   if(QC.on&&fila.some(v=>v.av==null)){const n=()=>fila.filter(v=>v.av).length,antes=n();LT.esp=true;ltLista();await Promise.race([ltConfere(),sleep(12000)]);LT.esp=false;LT.aviso=n()>antes;ltLista();if(LT.aviso||$('ltm').hidden)return;}
