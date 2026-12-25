@@ -88,7 +88,7 @@ body.semprop{grid-template-columns:270px 1fr 0 76px}body.semprop .prop{display:n
 .rail button.off{opacity:.4}.rail hr{border:0;border-top:1px solid var(--ln);margin:6px 8px}
 .flg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.flg button{padding:4px;display:flex;flex-direction:column;gap:3px;align-items:center;font-size:10.5px;background:var(--bg)}
 .flg canvas{width:100%;border-radius:5px;background:#000}.flg button.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
-.vlg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}.vlg button{padding:8px 0;font-weight:600}.vlg button.on{border-color:var(--gold);background:var(--gold);color:#2a160b}
+.vlg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}.vlg.lrg{grid-template-columns:repeat(4,1fr)}.vlg button{padding:8px 0;font-weight:600}.vlg button.on{border-color:var(--gold);background:var(--gold);color:#2a160b}
 .rrow{display:flex;align-items:center;gap:8px}.rrow input[type=range]{flex:1;min-width:0}
 .rnum{width:62px;flex:0 0 62px;background:var(--bg);border:1px solid var(--ln);border-radius:7px;padding:4px 6px;color:var(--tx);font:inherit;font-size:12px;text-align:right}
 .box label:has(.rnum)>span{display:none}.tlh .rrow{width:200px}.tlh .rnum{width:52px;flex-basis:52px}
@@ -268,6 +268,7 @@ button.big{padding:12px;font-size:15px;font-weight:800}
   <div style="padding:12px 16px;display:flex;flex-direction:column;gap:10px;overflow:auto;min-height:0">
     <div class="row" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label style="flex:1;min-width:220px">Gerador de GC<select id="ltG" style="width:100%"></select></label><button id="ltEsc" class="go">+ Escolher vídeos dos lotes</button><input type="file" id="ltIn" accept="video/*" multiple hidden></div>
     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="ltEq"> Volume igual entre os vídeos (todos os lotes saem com o som na mesma altura)</label>
+    <label style="display:flex;gap:8px;align-items:center">Tirar barulho de fundo (vento, motor, chiado)<select id="ltLr" style="width:auto"><option value="0">Não</option><option value="1">Leve</option><option value="2">Médio</option><option value="3">Forte</option></select></label>
     <div id="ltL" style="display:flex;flex-direction:column;gap:6px"></div>
     <p class="dica" style="margin:0;color:var(--mut);font-size:12px">O número do lote vem do nome do arquivo (ex.: “LOTE 05.mp4”, “lote_5 garrotes.mp4”). Confira e troque o GC na lista se precisar. A exportação usa o formato, a qualidade, o destino, a abertura/encerramento e a marca d’água escolhidos em <b>Exportar</b>. Cada vídeo é baixado ao terminar. O que está na linha do tempo agora não é mexido.</p>
   </div>
@@ -371,7 +372,7 @@ const ICON=Object.fromEntries(Object.entries(TR).map(([k,v])=>[k,v[1]]));
 const SEM_SOBRA=['corte','preto','branco']; // essas não sobrepõem os dois trechos
 const FPS=30,FD=1/FPS,IMG_DUR=5;
 // propriedades de cada item que entram no desfazer e na cópia
-const CAMPOS=['trava','rcl','rct','rcr','rcb','in','out','start','vol','mudo','x','y','s','o','sp','hdrfix','fi','fo','flt','br','ct','sa','hu','bl','mh','mv','afi','afo','anim','and','ans','duck','dk','kb','kz','kfx','kfy','zd','sg'];
+const CAMPOS=['trava','rcl','rct','rcr','rcb','in','out','start','vol','mudo','x','y','s','o','sp','hdrfix','fi','fo','flt','br','ct','sa','hu','bl','mh','mv','afi','afo','anim','and','ans','duck','dk','kb','kz','kfx','kfy','zd','sg','lr'];
 let INTERNO=false;
 const SITE=(()=>{try{return parent!==window&&parent.veGCs?parent:null;}catch(e){return null;}})();
 // imagens e a tela não podem ser arrastadas como arquivo (isso criava cópias “download”)
@@ -418,7 +419,7 @@ function brilho(c,T){
 // (na exportação de um trecho, P.a e P.b são o começo e o fim dele: os fades do vídeo ficam nas pontas do trecho)
 function global(T){let g=1;const F=.8,a=P.a||0,b=P.b??P.total;if(P.fi()&&T<a+F)g=Math.min(g,(T-a)/F);if(P.fo()&&T>b-F)g=Math.min(g,(b-T)/F);return Math.max(0,g);}
 function ganho(c,T){
-  const base=(c.mudo?0:c.vol)*(P.eq&&c.f.tipo==='video'?c.f.eqG||1:1)*global(T)*fadeItem(c,T,Math.max(c.fi||0,c.afi||0),Math.max(c.fo||0,c.afo||0));
+  const base=(c.mudo?0:c.vol)*(P.eq&&c.f.tipo==='video'?eqDe(c):1)*global(T)*fadeItem(c,T,Math.max(c.fi||0,c.afi||0),Math.max(c.fo||0,c.afo||0));
   if(!ehMain(c))return base;
   const l=T-c.start,L=len(c),p=prevOf(c);let g=brilho(c,T);
   if(p&&p.ovl>0&&l<p.ovl)g=Math.min(g,l/p.ovl);
@@ -747,7 +748,7 @@ function excluirMidia(F){
   const usos=todos().filter(it=>it.f===F);
   if(usos.length&&!confirm(`“${F.name}” está em ${usos.length} item(ns) na linha do tempo. Excluir da mídia e da linha do tempo?`))return;
   pausa();if(usos.length)guardarHist();
-  usos.forEach(it=>{if(it.el)it.el.pause();});
+  usos.forEach(it=>{if(it.el)it.el.pause();});lrPara();
   S.main=S.main.filter(it=>it.f!==F);S.ov=S.ov.map(t=>t.filter(it=>it.f!==F));S.mus=S.mus.filter(it=>it.f!==F);limpaTrilhas();
   S.media=S.media.filter(m=>m!==F);if(S.sel&&S.sel.f===F)S.sel=null;
   layout();tudo();seek(S.t);
@@ -831,23 +832,23 @@ function refazer(){const h=S.fut.pop();if(!h)return;S.hist.push(foto());aplica(h
 const srcT=(it,T)=>Math.min(it.out-.001,fonteT(it,T));
 function seek(T){
   S.t=clamp(T,0,S.total);
-  if(S.playing){S.t0=S.t;S.n0=performance.now();todos().forEach(c=>{if(c.el&&!c.el.paused)c.el.pause();});}
+  if(S.playing){S.t0=S.t;S.n0=performance.now();todos().forEach(c=>{if(c.el&&!c.el.paused)c.el.pause();});lrPara();}
   let pend=0;
   [...ativos(S.t),...S.mus.filter(m=>ativoOv(m,S.t))].forEach(c=>{if(!c.el)return;const st=srcT(c,S.t);
     if(Math.abs(c.el.currentTime-st)>.01){pend++;c.el.currentTime=st;c.el.addEventListener('seeked',()=>{if(--pend<=0)render();},{once:true});}});
   render();atualizaTempo();
 }
 function toca(){if(!S.total)return;if(S.t>=S.total-.05)S.t=0;S.playing=true;S.t0=S.t;S.n0=performance.now();$('bPlay').textContent='❚❚';requestAnimationFrame(loop);}
-function pausa(){if(!S.playing)return;S.playing=false;$('bPlay').textContent='▶';todos().forEach(c=>{if(c.el&&!c.el.paused)c.el.pause();});if(zdSel())render();}
+function pausa(){if(!S.playing)return;S.playing=false;$('bPlay').textContent='▶';todos().forEach(c=>{if(c.el&&!c.el.paused)c.el.pause();});lrPara();if(zdSel())render();}
 function loop(now){
   if(!S.playing)return;
   S.t=S.t0+(now-S.n0)/1000;
   if(S.t>=S.total){S.t=S.total;pausa();seek(S.t);return;}
   const a=[...ativos(S.t),...S.mus.filter(m=>ativoOv(m,S.t))];
-  todos().forEach(c=>{if(c.el&&!a.includes(c)&&!c.el.paused)c.el.pause();});
+  todos().forEach(c=>{if(c.el&&!a.includes(c)&&!c.el.paused)c.el.pause();});lrPara(a);
   // música abaixa sozinha quando tem som/fala no vídeo
   const voz=S.mus.some(m=>m.duck)&&vozEm(S.t),dtq=Math.min(.1,(now-(S.nq||now))/1000);S.nq=now;S.dq=S.dq==null?1:S.dq+((voz?0:1)-S.dq)*Math.min(1,dtq/(voz?.15:.5));
-  a.forEach(c=>{if(!c.el)return;const st=fonteT(c,S.t);somPrev(c.el,ganho(c,S.t)*(ehMus(c)&&c.duck?(c.dk??.25)+(1-(c.dk??.25))*S.dq:1));c.el.muted=false;if(c.el.playbackRate!==vel(c))c.el.playbackRate=vel(c);
+  a.forEach(c=>{if(!c.el)return;const st=fonteT(c,S.t),g=ganho(c,S.t)*(ehMus(c)&&c.duck?(c.dk??.25)+(1-(c.dk??.25))*S.dq:1),lp=lrEl(c);somPrev(c.el,lp?0:g);if(lp)lrToca(c,lp,g,st);c.el.muted=false;if(c.el.playbackRate!==vel(c))c.el.playbackRate=vel(c);
     if(c.el.paused){c.el.currentTime=st;c.el.play().catch(()=>{});}else if(Math.abs(c.el.currentTime-st)>.3)c.el.currentTime=st;});
   render();atualizaTempo();requestAnimationFrame(loop);
 }
@@ -863,6 +864,17 @@ function somPrev(el,g){
   if(AC.state==='suspended')AC.resume().catch(()=>{});
   el.volume=1;el._g.gain.value=g;
 }
+// som sem barulho na prévia: um áudio à parte toca junto com o vídeo, que fica mudo
+const LRE=new Set();
+function lrPara(a){LRE.forEach(L=>{if(!L.paused&&!(a&&a.includes(L._c)&&L._c.elL===L&&L._c.lr===L._nv))L.pause();});}
+function lrEl(c){const l=lrDe(c);if(!l||!l.url)return null;
+  if(!c.elL||c.elL._l!==l){if(c.elL){c.elL.pause();LRE.delete(c.elL);}const L=new Audio(l.url);L.preload='auto';L._l=l;L._c=c;L._nv=c.lr;c.elL=L;LRE.add(L);}
+  return c.elL;}
+function lrToca(c,L,g,st){somPrev(L,g);L.muted=false;const v=vel(c);
+  if(L.paused){L.currentTime=st;L.playbackRate=v;L.play().catch(()=>{});return;}
+  // acompanha o vídeo: diferença pequena acerta pela velocidade (não dá para ouvir), grande pula para o ponto certo
+  const d=(c.el.paused||c.el.seeking?st:c.el.currentTime)-L.currentTime;
+  if(Math.abs(d)>.25){if(!L.seeking)L.currentTime+=d;}else{const k=Math.abs(d)>.02?v*(1+clamp(d*.6,-.06,.06)):v;if(Math.abs(L.playbackRate-k)>.004)L.playbackRate=k;}}
 function atualizaTempo(){$('tm').innerHTML=fmt(S.t)+' <span>/ '+fmt(S.total)+'</span>';$('ph').style.left=(S.t*S.zoom)+'px';}
 
 /* ================= caixa de seleção na tela (mover e redimensionar) ================= */
@@ -1435,12 +1447,29 @@ function numeros(root){
 }
 const um=v=>Math.round(v*10)/10; // tempos digitados: 1 casa decimal
 const sl=(id,rot,v,min,max,step,suf)=>`<label>${rot} <span id="${id}v">${v}${suf||''}</span><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${v}"></label>`;
+/* ---- tirar barulho de fundo ---- */
+const LRN=['Não','Leve','Médio','Forte'],lrOk=c=>c.f.tipo==='video';
+function lrHtml(L){const v=L[0].lr||0,igual=L.every(c=>(c.lr||0)===v),fora=[...S.main,...S.ov.flat()].some(c=>lrOk(c)&&!L.includes(c));
+  return`<label style="margin-top:6px">Tirar barulho de fundo (vento, motor, chiado)</label><div class="vlg lrg" id="cLr">${LRN.map((n,i)=>`<button data-v="${i}" class="${igual&&v===i?'on':''}">${n}</button>`).join('')}</div><p class="dica" style="margin:-4px 0 10px" id="cLrT">${lrTexto(L)}</p>${fora&&igual?`<div class="row"><button id="cLrTds">${v?'Usar em todos os vídeos':'Desligar em todos os vídeos'}</button></div>`:''}`;}
+function lrTexto(L){const U=L.filter(c=>c.lr);
+  if(!U.length)return'Abaixa o barulho e deixa a voz e o som do animal. Comece pelo Médio.';
+  const E=U.map(lrDe);
+  if(E.some(e=>e&&e.falha))return'Não consegui limpar o som deste vídeo. Ele continua com o som original.';
+  if(E.every(e=>e&&e.mudo))return'Este vídeo não tem som para limpar.';
+  const f=E.filter(e=>!e||!e.fim);if(f.length){const e=f.find(e=>e&&e.p>0);return`Limpando o som${e?` ${Math.round(e.p*100)}%`:''}… Enquanto isso, toca o som original.`;}
+  return'Som limpo pronto: aperte ▶ para ouvir. Troque para “Não” para comparar. Se a voz ficar abafada, use o Leve.';}
+function lrMostra(){const t=$('cLrT');if(!t||!S.sel)return;const L=(S.multi.length>1?selecao():[S.sel]).filter(lrOk);if(L.length)t.textContent=lrTexto(L);}
+function ligaLr(L){if(!$('cLr'))return;
+  $('cLr').querySelectorAll('button').forEach(b=>b.onclick=()=>{guardarHist();L.forEach(c=>c.lr=+b.dataset.v);tudo();});
+  if($('cLrTds'))$('cLrTds').onclick=()=>{guardarHist();const v=L[0].lr||0;[...S.main,...S.ov.flat()].forEach(c=>{if(lrOk(c))c.lr=v;});tudo();msg(v?`Tirar barulho de fundo (${LRN[v]}) ligado em todos os vídeos.`:'Tirar barulho de fundo desligado em todos os vídeos.');};}
+function prepLr(){const T=todos();LRE.forEach(L=>{if(!T.includes(L._c)){L.pause();if(L._c.elL===L)L._c.elL=null;LRE.delete(L);}});
+  if(LT.rodando)return;T.forEach(c=>{if(c.lr&&lrOk(c)&&!lrDe(c))limpaF(c.f,c.lr).then(lrMostra);});lrMostra();}
 /* ---- volume igual entre os vídeos ---- */
 function eqHtml(c){return`<label class="chk"><input type="checkbox" id="cEq" ${S.eq?'checked':''}> Volume igual entre os vídeos</label><p class="dica" style="margin:-4px 0 10px" id="cEqT">${eqTexto(c)}</p>`;}
 function eqTexto(c){
   if(!S.eq)return'Ligado, todos os vídeos ficam com o som na mesma altura: o baixo sobe e o alto desce.';
   if(!c)return'Ligado para todos os vídeos. A música de fundo não muda.';
-  const g=c.f.eqG;if(g==null)return'Medindo o som deste vídeo…';if(c.f.eqMudo)return'Este vídeo não tem som para acertar.';
+  const g=c.f.eqG==null?null:eqDe(c);if(g==null)return'Medindo o som deste vídeo…';if(c.f.eqMudo)return'Este vídeo não tem som para acertar.';
   const p=Math.round(g*100);return`${p>105?`Este vídeo estava baixo: o som sobe para ${p}%.`:p<95?`Este vídeo estava alto: o som desce para ${p}%.`:'Este vídeo já está na altura certa.'} O controle de volume acima continua valendo por cima disso.`;}
 function ligaEq(){const e=$('cEq');if(e)e.onchange=()=>{guardarHist();mudaEq(e.checked);};}
 function mudaEq(v){S.eq=v;try{localStorage.setItem('ve_eq',v?'1':'');}catch(e){}tudo();}
@@ -1453,7 +1482,7 @@ function painelVarios(B){
   B.innerHTML=`<div class="box"><h3>${L.length} ITENS SELECIONADOS</h3><div class="sub" style="margin-bottom:10px">${conta}</div>
     <div class="row"><button id="mApaga">🗑 Apagar todos</button><button id="mDup">⧉ Duplicar todos</button></div>
     <div class="row"><button id="mVolta">◀ 0,5 s</button><button id="mVai">0,5 s ▶</button></div>
-    ${som.length?`<div class="row"><button id="mMudo">${todosMudos?'🔊 Ativar o som':'🔇 Tirar o som'}</button></div>${sl('mVol','Volume',pct(v0.vol),0,200,1,'%')}${som.some(x=>x.f.tipo==='video')?eqHtml():''}`:''}
+    ${som.length?`<div class="row"><button id="mMudo">${todosMudos?'🔊 Ativar o som':'🔇 Tirar o som'}</button></div>${sl('mVol','Volume',pct(v0.vol),0,200,1,'%')}${som.some(x=>x.f.tipo==='video')?lrHtml(som.filter(lrOk))+eqHtml():''}`:''}
     ${vis.length?`${sl('mOp','Opacidade',pct(o0.o),0,100,1,'%')}${sl('mFi','Fade de entrada',(o0.fi||0).toFixed(1),0,5,.1,' s')}${sl('mFo','Fade de saída',(o0.fo||0).toFixed(1),0,5,.1,' s')}
       <label>Filtro<select id="mFlt">${Object.entries(FILTROS).map(([k,[n]])=>`<option value="${k}" ${(o0.flt||'')===k?'selected':''}>${n}</option>`).join('')}</select></label>`:''}
     ${ovs.length?`<label>Animação (itens por cima)<select id="mAn">${[['','Nenhuma'],['fade','Aparecer'],['subir','Subir'],['descer','Descer'],['esq','Da esquerda'],['dir','Da direita'],['zoom','Crescer'],['pulo','Saltar'],['revelar','Revelar']].map(([k,n])=>`<option value="${k}" ${(ovs[0].anim||'')===k?'selected':''}>${n}</option>`).join('')}</select></label>`:''}
@@ -1468,7 +1497,7 @@ function painelVarios(B){
   lg('mVol',v=>som.forEach(x=>x.vol=v/100),'%');lg('mOp',v=>vis.forEach(x=>x.o=v/100),'%');lg('mFi',v=>vis.forEach(x=>x.fi=v),' s');lg('mFo',v=>vis.forEach(x=>x.fo=v),' s');
   if($('mFlt'))$('mFlt').onchange=e=>{guardarHist();vis.forEach(x=>x.flt=e.target.value);render();};
   if($('mAn'))$('mAn').onchange=e=>{guardarHist();ovs.forEach(x=>{x.anim=e.target.value;if(!x.and)x.and=.6;});render();};
-  ligaEq();numeros(B);
+  ligaEq();ligaLr(som.filter(lrOk));numeros(B);
 }
 function painel(){
   if(S.sel&&abaOff(S.aba,S.sel)&&S.aba!=='trans')S.aba=S.sel.f.txt?'texto':'item';
@@ -1505,7 +1534,7 @@ function painel(){
   }else if(aba==='audio'){
     h=`<div class="box">${h3}${topo}${sl('cVol','Volume',pct(c.vol),0,200,1,'%')}
       <label class="chk"><input type="checkbox" id="cMu" ${c.mudo?'checked':''}> Sem som neste item</label>
-      ${mus?'':eqHtml(c)}
+      ${mus?'':lrHtml([c])+eqHtml(c)}
       <div class="row" style="margin-top:8px">${sl('cAfi','Som aumentando no começo',(c.afi||0).toFixed(1),0,5,.1,' s')}</div>
       <div class="row">${sl('cAfo','Som diminuindo no fim',(c.afo||0).toFixed(1),0,5,.1,' s')}</div>
       ${mus?`<label class="chk" style="margin-top:6px"><input type="checkbox" id="cDuck" ${c.duck?'checked':''}> Abaixar a música quando tiver som/fala no vídeo</label>${sl('cDk','Volume da música durante a fala',pct(c.dk??.25),0,100,1,'%')}<p class="dica">A música baixa sozinha nos trechos em que o vídeo tem som alto (fala, narração, leiloeiro) e volta depois.</p>`:''}
@@ -1591,7 +1620,7 @@ function painel(){
   [['cVol',v=>c.vol=v/100,'%'],['cAfi',v=>c.afi=v,' s'],['cAfo',v=>c.afo=v,' s'],['cFi',v=>c.fi=v,' s'],['cFo',v=>c.fo=v,' s'],['cBl',v=>c.bl=v,' px'],
    ['cBr',v=>c.br=v,'%'],['cCt',v=>c.ct=v,'%'],['cSa',v=>c.sa=v,'%'],['cHu',v=>c.hu=v,'°']].forEach(([id,fn,suf])=>{const el=$(id);if(el){el.dataset.suf=suf;liga(id,fn);}});
   if($('cMu'))$('cMu').onchange=e=>{guardarHist();c.mudo=e.target.checked;desenhaTL();};
-  ligaEq();
+  ligaEq();ligaLr([c]);
   if($('cMh')){$('cMh').onchange=e=>{guardarHist();c.mh=e.target.checked;if(c.zd)c.zd=c.zd.map(d=>({...d,u:1-d.u}));render();};$('cMv').onchange=e=>{guardarHist();c.mv=e.target.checked;if(c.zd)c.zd=c.zd.map(d=>({...d,v:1-d.v}));render();};}
   if($('cHdr'))$('cHdr').onchange=e=>{guardarHist();c.hdrfix=e.target.checked;render();};
   if($('cRz'))$('cRz').onclick=()=>{guardarHist();c.br=100;c.ct=100;c.sa=100;c.hu=0;painel();render();};
@@ -1631,7 +1660,7 @@ function painel(){
   numeros(B);
 }
 function verTr(c){if(c.tr.type==='corte')return;pausa();seek(Math.max(0,c.start+len(c)-(c.ovl||c.tr.d/2)-1.2));toca();}
-function tudo(){layout();desenhaTL();painel();renderMedia();caixaSel();prepEq();qcAgenda();
+function tudo(){layout();desenhaTL();painel();renderMedia();caixaSel();prepEq();prepLr();qcAgenda();
   $('bExp').disabled=!S.total&&!S.exp;$('bExp2').disabled=!S.total||!!S.exp||!!SG.roda;$('bUndo').disabled=!S.hist.length;$('bRedo').disabled=!S.fut.length;$('bDel').disabled=!S.sel;$('bSplit').disabled=!S.total;
   const[w,h]=expDims();{const D=destsExp(),t=trecho();$('oInfo').textContent=S.total?`${fmt(t?t.b-t.a:S.total)} · ${S.varios?`${D.length} formato${D.length===1?'':'s'}`:w+'×'+h} · MP4 30 quadros/s`:'';}destUI();}
 // a linha #msg fica na tela de exportação; no editor o aviso aparece num balão embaixo (some sozinho)
@@ -1757,6 +1786,79 @@ async function audioDe(F){
   if(!F.ab)F.ab=(async()=>{try{const buf=await F.file.arrayBuffer();const ac=new AudioContext({sampleRate:48000});try{return await ac.decodeAudioData(buf);}finally{ac.close().catch(()=>{});}}catch(e){return null;}})();
   return F.ab;
 }
+/* ---- tirar barulho de fundo: a conta roda fora da página (Worker), para o editor não travar ---- */
+// tira o barulho de fundo de um som. cs = canais (Float32Array), R = amostras por segundo, nv = força (1 leve, 2 médio, 3 forte)
+function limpaSom(cs,R,nv,avisa){
+  const N=2048,H=512,M=N/2+1,n=cs[0].length,nf=Math.ceil(n/H)+3,DOIS=cs.length>1,hz=R/N;
+  const PISO=[0,.32,.13,.05][nv],MAIS=[0,1,1.4,2][nv];
+  // FFT (os dois canais vão juntos, um na parte real e outro na imaginária)
+  const co=new Float64Array(N/2),se=new Float64Array(N/2),rv=new Uint16Array(N),jan=new Float64Array(N),re=new Float64Array(N),im=new Float64Array(N);
+  for(let i=0;i<N/2;i++){co[i]=Math.cos(2*Math.PI*i/N);se[i]=Math.sin(2*Math.PI*i/N);}
+  for(let i=0,b=Math.log2(N);i<N;i++){let r=0;for(let k=0;k<b;k++)if(i>>k&1)r|=1<<(b-1-k);rv[i]=r;jan[i]=Math.sqrt(.5-.5*Math.cos(2*Math.PI*i/N));}
+  const fft=s=>{for(let i=0;i<N;i++){const j=rv[i];if(j>i){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t;}}
+    for(let L=2;L<=N;L*=2){const m=L/2,p=N/L;for(let a=0;a<m;a++){const c=co[a*p],d=s*se[a*p];for(let i=a;i<N;i+=L){const j=i+m,x=re[j]*c-im[j]*d,y=re[j]*d+im[j]*c;re[j]=re[i]-x;im[j]=im[i]-y;re[i]+=x;im[i]+=y;}}}};
+  const P=new Float64Array(M);
+  const quadro=q=>{const o=(q-3)*H,a=cs[0],b=cs[1];for(let i=0;i<N;i++){const j=o+i,f=j>=0&&j<n;re[i]=f?a[j]*jan[i]:0;im[i]=f&&DOIS?b[j]*jan[i]:0;}
+    fft(-1);for(let k=0;k<M;k++){const z=(N-k)%N;P[k]=(re[k]*re[k]+im[k]*im[k]+re[z]*re[z]+im[z]*im[z])/2+1e-9;}};
+  // 1ª passada: mede o som. O barulho constante é o mais baixo que cada faixa chega em alguns segundos;
+  // o vento aparece nos graves bem baixos (abaixo da voz e do mugido), então o nível ali diz a força dele a cada instante
+  const SG=Math.round(R/H),ns=Math.ceil(nf/SG),mn=new Float32Array(ns*M).fill(1e30),B=Math.min(M,Math.round(2500/hz)),bx=new Float32Array(nf*B),S=new Float64Array(M),s0=1,s1=Math.max(2,Math.round(60/hz));
+  for(let q=0;q<nf;q++){quadro(q);const g=(q/SG|0)*M,cheio=q>=3&&q*H<n;
+    for(let k=0;k<M;k++){S[k]=q>3?.85*S[k]+.15*P[k]:P[k];if(cheio&&S[k]<mn[g+k])mn[g+k]=S[k];if(k<B)bx[q*B+k]=P[k];}
+    if(avisa&&q%400===0)avisa(q/nf*.4);}
+  const fixo=new Float32Array(ns*M);
+  for(let s=0;s<ns;s++)for(let k=0;k<M;k++){let v=1e30;for(let j=Math.max(0,s-2);j<=Math.min(ns-1,s+2);j++)if(mn[j*M+k]<v)v=mn[j*M+k];fixo[s*M+k]=v>1e29?0:v*2.1;}
+  // força do vento em cada instante, e quanto o vento pesa em cada faixa quando sopra
+  const sub=new Float32Array(nf),V=new Float32Array(B);let mxs=0;
+  for(let q=0;q<nf;q++){let v=0,c=0;for(let j=Math.max(0,q-1);j<=Math.min(nf-1,q+1);j++)for(let k=s0;k<=s1;k++){v+=bx[j*B+k];c++;}sub[q]=v/c;if(sub[q]>mxs)mxs=sub[q];}
+  const piso=q=>{const s=q/SG|0;let v=0;for(let k=s0;k<=s1;k++)v+=fixo[s*M+k];return v/(s1-s0+1);};
+  const vq=[];for(let q=3;q<nf;q++)if(sub[q]>2.5*piso(q)&&sub[q]>mxs*1e-3)vq.push(q);
+  if(vq.length>20){const st=Math.max(1,Math.floor(vq.length/4000)),l=[];
+    for(let k=0;k<B;k++){l.length=0;const a=Math.max(1,k-1),b=Math.min(B-1,k+1);
+      for(let i=0;i<vq.length;i+=st){const q=vq[i];let e=0;for(let j=a;j<=b;j++)e+=Math.max(0,bx[q*B+j]-fixo[(q/SG|0)*M+j]);l.push(e/(b-a+1)/sub[q]);}
+      l.sort((x,y)=>x-y);V[k]=l[l.length*.35|0]*1.6;}
+    for(let k=2;k<B;k++)V[k]=Math.min(V[k],V[k-1]*1.15);}
+  // 2ª passada: abaixa em cada faixa a parte que é barulho
+  const out=cs.map(()=>new Float32Array(n)),G=new Float64Array(M),A=new Float64Array(M),X=new Float64Array(M),nk=2/N/(N/H);
+  for(let q=0;q<nf;q++){quadro(q);
+    const p=clampS((q-SG/2)/SG,0,ns-1),s=p|0,t=Math.min(ns-1,s+1),w=p-s;
+    for(let k=0;k<M;k++){let r=fixo[s*M+k]*(1-w)+fixo[t*M+k]*w;if(k<B)r+=V[k]*sub[q];r=r*MAIS+1e-9;
+      const y=P[k]/r,xi=Math.max(.002,.94*A[k]/r+.06*Math.max(0,y-1));X[k]=xi/(1+xi);A[k]=X[k]*X[k]*P[k];}
+    for(let k=0;k<M;k++){const a=X[k?k-1:0],b=X[k<M-1?k+1:k];let g=.25*a+.5*X[k]+.25*b;g=PISO+(1-PISO)*g;const f=k*hz;if(nv>1&&f<90)g*=clampS((f-30)/60,.03,1);G[k]=g;}
+    for(let k=0;k<M;k++){re[k]*=G[k];im[k]*=G[k];if(k&&k<N/2){re[N-k]*=G[k];im[N-k]*=G[k];}}
+    fft(1);const o=(q-3)*H;
+    for(let i=0;i<N;i++){const j=o+i;if(j<0||j>=n)continue;const f=jan[i]*nk;out[0][j]+=re[i]*f;if(DOIS)out[1][j]+=im[i]*f;}
+    if(avisa&&q%400===0)avisa(.4+q/nf*.6);}
+  return out;
+  function clampS(v,a,b){return v<a?a:v>b?b:v;}
+}
+// recebe os canais, devolve o som limpo e o mesmo som num arquivo WAV (para tocar na prévia)
+function limpaTrab(){onmessage=e=>{const{cs,R,nv}=e.data,o=limpaSom(cs,R,nv,p=>postMessage({p})),C=o.length,n=o[0].length,v=new DataView(new ArrayBuffer(44+n*C*2)),t=(i,s)=>{for(let k=0;k<s.length;k++)v.setUint8(i+k,s.charCodeAt(k));};
+  t(0,'RIFF');v.setUint32(4,36+n*C*2,true);t(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,C,true);v.setUint32(24,R,true);v.setUint32(28,R*C*2,true);v.setUint16(32,C*2,true);v.setUint16(34,16,true);t(36,'data');v.setUint32(40,n*C*2,true);
+  const d=new Int16Array(v.buffer,44);for(let c=0;c<C;c++)for(let i=0,x=o[c];i<n;i++)d[i*C+c]=Math.max(-32768,Math.min(32767,Math.round(x[i]*32767)));
+  postMessage({wav:v.buffer,cs:o},[v.buffer,...o.map(x=>x.buffer)]);};}
+let lrUrl=null,lrFila=Promise.resolve();
+const lrDe=c=>c.lr&&c.f.lp?c.f.lp[c.lr]:null; // som limpo deste item, na força escolhida
+const eqDe=c=>{const l=lrDe(c);return(l&&l.eqG)||c.f.eqG||1;};
+function limpaF(F,nv){F.lp=F.lp||{};if(F.lp[nv])return F.lp[nv].pr;
+  const e=F.lp[nv]={p:0,fim:false};
+  e.pr=lrFila=lrFila.then(async()=>{
+    if(!S.exp&&!todos().some(c=>c.f===F&&c.lr===nv)){delete F.lp[nv];return;} // trocou de ideia antes de começar
+    const tinha=F.ab;let w=null;
+    try{const ab=await audioDe(F);if(!ab){e.mudo=true;return;}
+      const cs=[];for(let i=0;i<Math.min(2,ab.numberOfChannels);i++)cs.push(ab.getChannelData(i).slice());
+      if(!lrUrl)lrUrl=URL.createObjectURL(new Blob([limpaSom+'\n('+limpaTrab+')();'],{type:'text/javascript'}));
+      w=new Worker(lrUrl);const r=await new Promise((ok,no)=>{w.onmessage=m=>{if(m.data.wav)ok(m.data);else{e.p=m.data.p;lrMostra();}};w.onerror=x=>no(new Error(x.message));w.postMessage({cs,R:ab.sampleRate,nv},cs.map(x=>x.buffer));});
+      const l=await lufs({length:r.cs[0].length,sampleRate:ab.sampleRate,numberOfChannels:r.cs.length,getChannelData:i=>r.cs[i]});
+      e.eqG=l>-55?clamp(Math.pow(10,(LUFS_ALVO-l)/20),.1,10):1;e.blob=new Blob([r.wav],{type:'audio/wav'});e.url=URL.createObjectURL(e.blob);
+    }catch(x){console.error('tirar barulho:',x);e.falha=true;}
+    finally{e.fim=true;if(w)w.terminate();if(!tinha&&!S.exp)F.ab=null;}});
+  return e.pr;}
+const lrSolta=F=>{Object.values(F.lp||{}).forEach(e=>{if(e.url)URL.revokeObjectURL(e.url);});F.lp=null;};
+// som do item para a exportação: o limpo, se estiver ligado (se não der para limpar, vai o original)
+async function audioItem(c){if(c.lr&&c.f.tipo==='video'){await limpaF(c.f,c.lr);const l=lrDe(c);
+    if(l&&l.blob){const ac=new OfflineAudioContext(2,1,48000);return ac.decodeAudioData(await l.blob.arrayBuffer());}}
+  return audioDe(c.f);}
 // altura do som de um vídeo (medida LUFS, a mesma ideia do YouTube e da TV: pesa como o ouvido escuta e ignora os silêncios)
 // F.eqG = quanto multiplicar para o vídeo chegar na altura padrão
 const LUFS_ALVO=-16;let eqFila=Promise.resolve();
@@ -1790,7 +1892,7 @@ function limita(cs,R){
 }
 async function mixarAudio(J,E){
   const R=48000,A0=E.a,N=Math.ceil((E.b-A0)*R);if(N<1)return null;
-  const off=new OfflineAudioContext(2,N,R);let algum=false;
+  const off=new OfflineAudioContext(2,N,R),sons=new Map();let algum=false;
   if(E.eq)await Promise.all([...new Set([...E.main,...E.ov.flat()].filter(c=>c.f.tipo==='video'&&!c.mudo&&c.vol).map(c=>c.f))].map(medeVol));
   // música abaixando quando tem fala: envelope suavizado ao longo do vídeo (100 por segundo)
   let env=null;const mus=(E.mus||[]).filter(m=>m.start<E.total);
@@ -1800,7 +1902,7 @@ async function mixarAudio(J,E){
     com(E,()=>{for(let k=0;k<n;k++){const alvo=vozEm(k/100)?0:1;v+=(alvo-v)*Math.min(1,.01/(alvo<v?.15:.5));env[k]=v;}});}
   for(const c of [...E.main,...E.ov.flat(),...mus]){
     const s0=Math.max(c.start,A0),L=Math.min(c.start+len(c),E.b)-s0; // só a parte do item que cai no trecho exportado
-    if(L<.002||c.mudo||!c.vol||(c.f.tipo!=='video'&&c.f.tipo!=='audio'))continue;const ab=await audioDe(c.f);if(!ab||J.stop)continue;algum=true;
+    if(L<.002||c.mudo||!c.vol||(c.f.tipo!=='video'&&c.f.tipo!=='audio'))continue;const ch=c.f.id+'/'+(c.lr||0);if(!sons.has(ch))sons.set(ch,audioItem(c));const ab=await sons.get(ch);if(!ab||J.stop)continue;algum=true;
     const src=off.createBufferSource();src.buffer=ab;const g=off.createGain();
     const n=Math.max(2,Math.ceil(L*100)),curva=new Float32Array(n),eMus=mus.includes(c);
     com(E,()=>{for(let k=0;k<n;k++){const T=s0+k/(n-1)*L;curva[k]=ganho(c,T);if(eMus&&c.duck&&env){const dk=c.dk??.25;curva[k]*=dk+(1-dk)*env[Math.min(env.length-1,Math.round(T*100))];}}});
@@ -1970,7 +2072,7 @@ async function gravaFormato(E,D,[W,H],audioP,J,ui){
   }
   ui(.96,'Finalizando o vídeo…');await J.ve.flush();if(verr)throw verr;
   }
-  ui(.98,'Juntando o som…');const A=await audioP;if(J.stop)throw new Error('cancel');
+  ui(.98,E.main.concat(...E.ov).some(c=>c.lr&&!(lrDe(c)||{}).fim)?'Tirando o barulho de fundo do som…':'Juntando o som…');const A=await audioP;if(J.stop)throw new Error('cancel');
   if(!vs.length||!vdesc)throw new Error('enc');
   vs.sort((a,b)=>a.ts-b.ts);
   return{blob:mp4Mux({w:W,h:H,desc:vdesc,samples:vs,endTs:(E.b-E.a)*1e6},A),som:!!A};
@@ -2387,12 +2489,13 @@ async function ltExportar(){
         const b=await new Promise(r=>c.toBlob(r,'image/png'));const fl=new File([b],'GC '+(p+1)+'.png',{type:'image/png'});GC_TRAVA.add(fl);fs.push(fl);}
       await importar(fs);
       if(!S.main.length)throw new Error('Não consegui abrir este vídeo.');
+      S.main.forEach(c=>{if(lrOk(c))c.lr=+$('ltLr').value;});
       $('oNome').value=v.f.name.replace(/\.[^.]+$/,'')+' - GC';
       const vigia=setInterval(()=>{if(S.exp){v.msg=`${k+1} de ${fila.length}: ${Math.round((S.exp.p||0)*100)}%${S.exp.rest!=null?' · falta '+fmtResta(S.exp.rest):''}`;ltLista();}},1000);
       $('expo').hidden=true;await exportar(true);clearInterval(vigia);
       if(S.ult&&!LT.parar){v.st='ok';feitos++;}else{v.st='erro';v.msg=LT.parar?'parado':($('msg').textContent||'não deu');}
     }catch(e){v.st='erro';v.msg=e.message||'não deu';console.error(e);}
-    todos().forEach(c=>{try{c.el&&c.el.pause();}catch(x){}});S.media.forEach(F=>{try{F.url&&URL.revokeObjectURL(F.url);}catch(x){}});
+    todos().forEach(c=>{try{c.el&&c.el.pause();}catch(x){}});S.media.forEach(F=>{try{F.url&&URL.revokeObjectURL(F.url);lrSolta(F);}catch(x){}});
     ltLista();}
   Object.assign(S,{hist:guarda.hist,fut:guarda.fut,main:guarda.main,ov:guarda.ov,mus:guarda.mus,media:guarda.media,mk:guarda.mk,sel:guarda.sel,multi:guarda.multi||[]});$('oNome').value=guarda.nome;if(guarda.mexeu)$('oNome').dataset.mexeu=guarda.mexeu;else delete $('oNome').dataset.mexeu;
   layout();tudo();seek(Math.min(guarda.t,S.total||0));
@@ -2406,6 +2509,8 @@ $('ltEsc').onclick=()=>$('ltIn').click();
 $('ltIn').onchange=e=>{[...e.target.files].filter(ehVid).forEach(f=>{if(LT.vids.some(v=>v.f.name===f.name&&v.f.size===f.size))return;const lote=numLote(f.name);LT.vids.push({f,lote,gc:ltAcha(lote),st:''});});
   LT.vids.sort((a,b)=>(+a.lote||1e9)-(+b.lote||1e9)||a.f.name.localeCompare(b.f.name));e.target.value='';LT.aviso=false;ltLista();ltConfere();};
 $('ltEq').onchange=e=>{guardarHist();mudaEq(e.target.checked);};
+try{$('ltLr').value=localStorage.getItem('ve_lrl')||'0';}catch(e){}
+$('ltLr').onchange=e=>{try{localStorage.setItem('ve_lrl',e.target.value);}catch(x){}};
 $('ltOk').onclick=ltExportar;
 
 /* ================= eventos ================= */
