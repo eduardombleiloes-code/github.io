@@ -99,7 +99,7 @@ input.onchange=()=>{if(input.files[0])load(input.files[0]);input.value='';};
 ['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over');}));
 ['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('over');}));
 drop.addEventListener('drop',e=>{if(e.dataTransfer.files[0])load(e.dataTransfer.files[0]);});
-$('clear').onclick=()=>{out.innerHTML='';tools.classList.add('hidden');LOTES=[];EXTRA={};PEND=null;$('merge').classList.add('hidden');onLotes();};
+$('clear').onclick=()=>{out.innerHTML='';tools.classList.add('hidden');LOTES=[];EXTRA={};FOTO_OK=[];PEND=null;$('merge').classList.add('hidden');onLotes();};
 
 let PLAN_NOME='',PEND=null;
 function parse(file,rows){
@@ -273,7 +273,7 @@ root.querySelectorAll('.up').forEach(box=>{
   box.addEventListener('drop',e=>set(e.dataTransfer.files[0]));
 });
 // ---- Modelos: motor de desenho copiado do gerador de catálogo (canvas 1131x1600, campos com ajuste automático) ----
-let LOTES=[],EXTRA={},selL=0,selK=null;
+let LOTES=[],EXTRA={},FOTO_OK=[],selL=0,selK=null;
 const LW=1131,LHT=1600;
 const FAMW={'Poppins-Regular':400,'Poppins-Medium':500,'Poppins-Bold':700,'Poppins-ExtraBold':800,'Poppins-Black':900};
 const mkF=(id,tpl,x,y,size,family,w=452.4,upper=true)=>({id,tpl,x,y,w,size,family,color:'#3d1702',align:'center',lh:1.05,fit:true,upper});
@@ -724,6 +724,7 @@ function setFoto(f){
 }
 // --- tela ---
 function redraw(){
+  repAgenda();
   const cv=$('cv'),p=curPage();if(!cv||!p)return;
   LAY=layFor(p.t);
   renderPage(cv.getContext('2d'),rowNow(),pageEx(selL,p.a));
@@ -1076,9 +1077,54 @@ function applyPhotos(){
   });
   renderFotoLotes();
 }
+// ---- Foto repetida: avisa quando a mesma foto está em dois lotes (só avisa, não impede de gerar) ----
+// a comparação é pela imagem reduzida a 32x32 em cinza, então acha a mesma foto mesmo salva de novo, com outro nome ou outro tamanho
+const FASS=new Map();let REP=new Map(),REP_CH='',REP_T=0,REP_P=null; // FASS: url da foto -> assinatura; REP: lote (posição) -> [{a:página, com:[outros lotes]}]
+function fotoAss(im){
+  const N=32,K=4,S=N*K,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d',{willReadFrequently:true});
+  x.imageSmoothingQuality='high';x.fillStyle='#fff';x.fillRect(0,0,S,S);x.drawImage(im,0,0,S,S);
+  const d=x.getImageData(0,0,S,S).data,g=new Uint8Array(N*N+1);
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){let t=0;for(let v=0;v<K;v++)for(let u=0;u<K;u++){const o=((j*K+v)*S+i*K+u)*4;t+=d[o]*.299+d[o+1]*.587+d[o+2]*.114;}g[j*N+i]=Math.round(t/(K*K));}
+  g[N*N]=Math.max(1,Math.min(255,Math.round(im.naturalWidth/im.naturalHeight*60)));return g; // o último byte é a proporção da foto
+}
+function mesmaFoto(a,b){
+  const n=a.length-1;if(b.length!==a.length||Math.abs(a[n]-b[n])>2)return false;
+  let s=0,m=0;for(let i=0;i<n;i++){const d=Math.abs(a[i]-b[i]);s+=d;if(d>m)m=d;}
+  return s/n<3&&m<32;
+}
+const assTxt=a=>btoa(String.fromCharCode(...a)),assDe=t=>{try{return Uint8Array.from(atob(t),c=>c.charCodeAt(0));}catch(e){return new Uint8Array(0);}};
+function fotosUsadas(){ // as fotos que saem mesmo nas páginas de cada lote (a do lote e as próprias dos animais)
+  const L=[];LOTES.forEach((g,i)=>{const ex=EXTRA[i]||{},ja=new Set();
+    pagesOf(g,i).forEach((q,k)=>{const an=q.a!=null&&ex.an&&ex.an[q.a]||{},u=an.foto||ex.foto;if(!u||ja.has(u))return;ja.add(u);
+      L.push({i,k:loteKey(g.lote),a:k,an:an.foto?q.a:null,u,src:an.foto?null:ex.src});});});
+  return L;
+}
+const repAceita=(x,y,s)=>FOTO_OK.some(o=>o.l.includes(x.k)&&o.l.includes(y.k)&&mesmaFoto(assDe(o.s),s));
+function repAgenda(){clearTimeout(REP_T);REP_T=setTimeout(repConfere,350);}
+function repConfere(){return REP_P=(REP_P||Promise.resolve()).then(repFaz).catch(()=>{});}
+async function repFaz(){
+  for(const f of fotosUsadas())if(!FASS.has(f.u)){let a=null;try{a=fotoAss(await loadImgUrl(f.u));}catch(e){}FASS.set(f.u,a);await tick();}
+  const F=fotosUsadas(),vivas=new Set(F.map(f=>f.u)),R=new Map(),novos=[],pares=new Set();
+  for(const u of [...FASS.keys()])if(!vivas.has(u))FASS.delete(u);
+  const marca=(x,y)=>{const l=R.get(x.i)||R.set(x.i,[]).get(x.i);let o=l.find(z=>z.a===x.a);if(!o)l.push(o={a:x.a,an:x.an,u:x.u,com:[]});if(!o.com.includes(y.i))o.com.push(y.i);};
+  F.forEach((x,n)=>{const s=FASS.get(x.u);if(!s)return;
+    for(let m=n+1;m<F.length;m++){const y=F[m],t=FASS.get(y.u);if(!t||x.k===y.k||!mesmaFoto(s,t))continue;
+      if(x.src&&y.src&&idBlob(x.src)===idBlob(y.src))continue; // um vídeo só para vários lotes (“BAT 01 02 03.mp4”): é de propósito
+      if(repAceita(x,y,s))continue;
+      marca(x,y);marca(y,x);const p=x.k+'|'+y.k;if(!REP_CH.includes(`"${p}"`)&&!pares.has(p))novos.push([x.i,y.i]);pares.add(p);}});
+  const ch=JSON.stringify([[...pares],[...R]]);REP=R;
+  if(ch===REP_CH)return;REP_CH=ch;
+  renderFotoLotes();renderGerar();
+  if(novos.length)vToast(novos.length===1?`⚠ Lotes ${LOTES[novos[0][0]].lote} e ${LOTES[novos[0][1]].lote} estão com a mesma foto.`:`⚠ ${new Set(novos.flat()).size} lotes estão com foto repetida. Veja na aba Gerar.`);
+}
+const repTxt=o=>{const n=o.com.filter(i=>LOTES[i]).map(i=>LOTES[i].lote);return n.length?`mesma foto ${n.length>1?'dos Lotes':'do Lote'} ${n.join(', ')}`:'';};
+function repOk(i,o){ // “É assim mesmo”: não avisa mais destes lotes com esta foto (fica salvo com o catálogo)
+  const s=FASS.get(o.u);if(!s)return;
+  FOTO_OK.push({l:[i,...o.com].filter(x=>LOTES[x]).map(x=>loteKey(LOTES[x].lote)),s:assTxt(s)});repConfere();
+}
 function renderFotoLotes(){
   const box=$('vLotes');if(!box)return;
-  box.innerHTML=LOTES.length?LOTES.map(g=>{const has=!!PHOTOS[loteKey(g.lote)];return `<span class="tag${has?' ok':''}">Lote ${esc(g.lote)} · ${has?'com foto ✓':'sem foto'}</span>`;}).join(''):'<span class="msg" style="margin:0">Carregue a planilha na aba Planilha para ver os lotes aqui.</span>';
+  box.innerHTML=LOTES.length?LOTES.map((g,i)=>{const has=!!PHOTOS[loteKey(g.lote)],rp=(REP.get(i)||[]).map(repTxt).filter(Boolean)[0];return `<span class="tag${rp?' no':has?' ok':''}">Lote ${esc(g.lote)} · ${rp?'⚠ '+esc(rp):has?'com foto ✓':'sem foto'}</span>`;}).join(''):'<span class="msg" style="margin:0">Carregue a planilha na aba Planilha para ver os lotes aqui.</span>';
   vids.forEach(vStatus);
 }
 const vd=$('vDrop'),vf=$('vFile');
@@ -1191,6 +1237,7 @@ function pendencias(){
     if(!temLote){const sem=ps.filter(q=>q.a==null||!animEx(i,q.a).foto);
       if(sem.length===ps.length)it.push({txt:'sem foto',ir:'fotos'});
       else sem.forEach(q=>it.push({txt:`animal ${rowOf(g,ex,q.a).ANIMALINFO}: sem foto`,ir:'modelos',a:ps.indexOf(q)}));}
+    (REP.get(i)||[]).forEach(o=>{const t=repTxt(o);if(t&&ps[o.a])it.push({txt:(o.an!=null?`animal ${rowOf(g,ex,o.an).ANIMALINFO}: `:'')+t,ir:'modelos',a:o.a,rep:o});});
     if(!ytId(LINKS[key]))it.push({txt:'sem link do vídeo',ir:'links'});
     ps.forEach((q,k)=>{
       const r=g.rows[q.a||0]||{},base=q.t==='TOURO'?'TOURO':MATS.includes(q.t)?'MATRIZ':q.t;
@@ -1219,7 +1266,8 @@ function renderPend(){
   if(!n){box.innerHTML='<p class="pdok">✓ Nenhuma pendência: tudo pronto para gerar.</p>';$('pendBox').classList.remove('alerta');return 0;}
   box.innerHTML='';
   L.forEach(p=>{const d=document.createElement('div');d.className='pdl';d.innerHTML=`<b>${p.geral?'Geral':'Lote '+esc(p.lote)}</b>`;
-    p.itens.forEach(it=>{const b=document.createElement('button');b.type='button';b.textContent=it.txt;b.title='Clique para resolver';b.onclick=()=>irPara(p,it);d.append(b);});box.append(d);});
+    p.itens.forEach(it=>{const b=document.createElement('button');b.type='button';b.textContent=it.txt;b.title='Clique para resolver';b.onclick=()=>irPara(p,it);d.append(b);
+      if(it.rep){const k=document.createElement('button');k.type='button';k.className='pdac';k.textContent='É assim mesmo';k.title='A foto é a mesma de propósito: não avisar mais';k.onclick=()=>repOk(p.i,it.rep);d.append(k);}});box.append(d);});
   return n;
 }
 // conferência: uma linha por lote com modelo, foto, vídeo e dados (e o número de pendências na aba Gerar)
@@ -1233,7 +1281,7 @@ function renderConf(){
   let h='<div class="confwrap"><table class="conf"><thead><tr><th>Lote</th><th>Modelo</th><th>Foto</th><th>Vídeo</th><th>Dados</th></tr></thead><tbody>';
   LOTES.forEach((g,i)=>{
     const p=porI[i]||{i,lote:g.lote,itens:[]},its=p.itens.map((x,k)=>Object.assign({k},x));
-    const mod=its.filter(x=>x.ir==='planilha'),foto=its.filter(x=>/sem foto/.test(x.txt)),vid=its.filter(x=>x.ir==='links'),dad=its.filter(x=>/falta /.test(x.txt));
+    const mod=its.filter(x=>x.ir==='planilha'),foto=its.filter(x=>x.rep||/sem foto/.test(x.txt)),vid=its.filter(x=>x.ir==='links'),dad=its.filter(x=>/falta /.test(x.txt));
     const n=pagesOf(g,i).length;
     h+=`<tr class="${its.length?'':'tudo'}"><td><b>${esc(g.lote)}</b></td>`+
       (mod.length?cel(p,mod):`<td class="ok">✓ ${esc(TNAME[g.type]||g.type)}${n>1?' · '+n+' pág.':''}</td>`)+
@@ -1266,6 +1314,7 @@ async function gerarPDF(modo){
   if(typeof modo!=='string')modo='pdf';
   const name=cleanName($('gName').value);
   if(!name){vToast('Preencha o nome do arquivo');$('gName').focus();return;}
+  await repConfere(); // foto trocada agora há pouco também entra na conferência
   const npend=renderPend();
   if(npend&&!PEND_OK){PEND_OK=true;$('pendBox').classList.add('alerta');$('pendBox').scrollIntoView({block:'start',behavior:'smooth'});
     vToast(`Há ${npend} pendência(s). Clique de novo para gerar assim mesmo.`);return;}
@@ -1371,7 +1420,7 @@ async function exportarProjeto(){ // só os dados, em JSON (fotos, vídeos e art
       if(ex.loc!==undefined)L.loc=ex.loc;if(ex.zoom)L.zoom=ex.zoom;
       if(ex.an){const an={};Object.keys(ex.an).forEach(a=>{if(ex.an[a]&&ex.an[a].zoom)an[a]={zoom:ex.an[a].zoom};});if(Object.keys(an).length)L.animais=an;}
       return L;}),
-    links:{...LINKS},titulos:{...TITLES},textos:{...DTXT},layouts:{},
+    fotosOk:FOTO_OK,links:{...LINKS},titulos:{...TITLES},textos:{...DTXT},layouts:{},
     pdf:{w:$('gW').value,h:$('gH').value,dpi:$('gDpi').value,q:$('gQ').value,nome:$('gName').value}};
   for(const t of ['CORTE','TROPA'])if(LAYS[t])P.layouts[t]=JSON.parse(JSON.stringify(LAYS[t]));
   const base=String($('gName').value||PLAN_NOME.replace(/\.[^.]+$/,'')||'CATALOGO').replace(/[\\/:*?"<>|]+/g,' ').trim()||'CATALOGO';
@@ -1399,6 +1448,7 @@ async function aplicarProjeto(P,pega,comImg,nomeArq){
   PEND=null;$('merge').classList.add('hidden');
   GLOBAL=P.global||'';gm.value=GLOBAL;PLAN_NOME=P.planilha||nomeArq||'';
   LOTES=P.lotes.map(L=>({lote:L.lote,rows:L.rows||[],own:L.own||'',manual:!!L.manual}));EXTRA={};
+  FOTO_OK=(Array.isArray(P.fotosOk)?P.fotosOk:[]).filter(o=>o&&Array.isArray(o.l)&&typeof o.s==='string');
   for(const k of Object.keys(P.fotos||{})){const b=await pega(P.fotos[k]);if(b)PHOTOS[k]=b;}
   for(let i=0;i<P.lotes.length;i++){
     const L=P.lotes[i],ex=EXTRA[i]={};
@@ -1431,7 +1481,7 @@ const imgIds=new WeakMap(),urlIds={},GRAV=new Set();let imgSeq=0;
 const idBlob=b=>{if(!imgIds.has(b))imgIds.set(b,'img-'+Date.now().toString(36)+'-'+(++imgSeq));return imgIds.get(b);};
 function assinatura(){
   return JSON.stringify([PLAN_NOME,GLOBAL,LOTES.map((g,i)=>{const ex=EXTRA[i]||{};return[g.lote,g.own,g.manual,g.rows.length,ex.loc,ex.zoom,ex.foto||'',ex.an?Object.entries(ex.an).map(([a,x])=>[a,x.zoom,x.foto||'']):0];}),
-    LINKS,DTXT,Object.keys(PHOTOS).map(k=>k+':'+idBlob(PHOTOS[k])),Object.entries(layout).map(([k,v])=>v?k+v.url:''),LAYS.CORTE||0,LAYS.TROPA||0,
+    LINKS,DTXT,FOTO_OK.map(o=>o.l+o.s),Object.keys(PHOTOS).map(k=>k+':'+idBlob(PHOTOS[k])),Object.entries(layout).map(([k,v])=>v?k+v.url:''),LAYS.CORTE||0,LAYS.TROPA||0,
     [$('gW').value,$('gH').value,$('gDpi').value,$('gQ').value,$('gName').value]]);
 }
 async function montarEstado(){ // mesmo formato do projeto antigo (.catalogo), com as imagens guardadas à parte
@@ -1439,7 +1489,7 @@ async function montarEstado(){ // mesmo formato do projeto antigo (.catalogo), c
   const guarda=async(b,url)=>{if(!b&&url){if(urlIds[url])b=null;else b=await blobDe(url);} 
     let id=url&&urlIds[url];if(!id&&b){id=idBlob(b);if(url)urlIds[url]=id;}
     if(!id)return null;usados.add(id);if(b&&!GRAV.has(id)){await IDB.set(id,b);GRAV.add(id);}return 'idb:'+id;};
-  const P={app:'gerador-gc-catalogo',versao:1,imagens:true,planilha:PLAN_NOME,global:GLOBAL,lotes:[],fotos:{},links:{...LINKS},titulos:{...TITLES},layout:{},textos:{...DTXT},layouts:{},
+  const P={app:'gerador-gc-catalogo',versao:1,imagens:true,planilha:PLAN_NOME,global:GLOBAL,lotes:[],fotos:{},fotosOk:FOTO_OK,links:{...LINKS},titulos:{...TITLES},layout:{},textos:{...DTXT},layouts:{},
     pdf:{w:$('gW').value,h:$('gH').value,dpi:$('gDpi').value,q:$('gQ').value,nome:$('gName').value}};
   for(const k of Object.keys(PHOTOS))P.fotos[k]=await guarda(PHOTOS[k]);
   for(let i=0;i<LOTES.length;i++){
@@ -1479,7 +1529,7 @@ function autoLiberar(){ // começa a salvar (e esquece o salvamento anterior, se
   if(AUTO_PEND){AUTO_PEND=null;$('auto').classList.add('hidden');}
   AUTO_ON=true;
 }
-setInterval(()=>{if(!AUTO_ON||AUTO_OCUP)return;let sg;try{sg=assinatura();}catch(e){return;}if(sg!==AUTO_SIG){AUTO_SIG=sg;salvarAuto();try{renderConf();}catch(e){}}},3000);
+setInterval(()=>{if(!AUTO_ON||AUTO_OCUP)return;let sg;try{sg=assinatura();}catch(e){return;}if(sg!==AUTO_SIG){AUTO_SIG=sg;salvarAuto();try{renderConf();repAgenda();}catch(e){}}},3000);
 const temDados=e=>e&&e.P&&e.P.lotes&&(e.P.lotes.length||Object.keys(e.P.layout||{}).length);
 async function verificarSalvo(){
   try{
