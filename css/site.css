@@ -12,7 +12,7 @@ nav.tabs button.tab{white-space:nowrap;background:transparent;color:#e9dcc6;bord
 nav.tabs button.tab:hover{background:#ffffff18;filter:none}
 nav.tabs button.tab.on{background:var(--brown);color:#fff;box-shadow:inset 0 3px 0 var(--gold)}
 nav.tabs .sp{margin-left:auto}
-nav.tabs #btnFull,
+nav.tabs #btnBusca,nav.tabs #btnFull,
 nav.tabs #btnVaca{background:transparent;color:#e9dcc6;border:1.5px solid #ffffff40;padding:6px 12px;font-size:13px;margin-bottom:6px;margin-right:8px}
 nav.tabs #btnFull[hidden],
 nav.tabs #btnVaca[hidden]{display:none}
@@ -76,7 +76,7 @@ progress{width:160px}
 /* ===== Tema Capão de Angico (azul) ===== */
 [data-brand=capao]{--brown:#13398a;--dark:#001136;--gold:#ACC500;--orange:#c4dc1a;--bg:#eef3fa;--panel:#ffffff;--line:#cfdcef;--txt:#0b1a33;--mut:#5a6b88;--sub:#e2eaf6;--hov:#edf3fb;--on:#eef6c4;--acc:#13398a}
 [data-theme=dark][data-brand=capao]{--bg:#081124;--panel:#101c36;--line:#24365c;--txt:#e8eef8;--mut:#9fb1cf;--sub:#152340;--hov:#19294a;--on:#22345a;--acc:#ACC500;--inp:#081124}
-[data-brand=capao] nav.tabs button.tab,[data-brand=capao] nav.tabs #btnFull,[data-brand=capao] nav.tabs #btnVaca,[data-brand=capao] nav.tabs #btnTema{color:#d7e3f6}
+[data-brand=capao] nav.tabs button.tab,[data-brand=capao] nav.tabs #btnBusca,[data-brand=capao] nav.tabs #btnFull,[data-brand=capao] nav.tabs #btnVaca,[data-brand=capao] nav.tabs #btnTema{color:#d7e3f6}
 [data-brand=capao] nav.tabs button.tab.on{color:#fff}
 [data-brand=capao] button,[data-brand=capao] .btn{color:#001136}
 body,nav.tabs,.hero,header,nav.tabs button.tab.on{transition:background-color .35s,color .35s}
@@ -142,11 +142,11 @@ a.card.ferr .pv b{color:#fff;font-family:'PopB',sans-serif;font-size:22px;letter
 [data-brand=apae]{--brown:#0a2672;--dark:#ffffff;--gold:#ffd821;--orange:#ffe25c;--bg:#f7f7f4;--panel:#ffffff;--line:#e6e3d8;--txt:#0d1a3f;--mut:#5f6680;--sub:#f3f1ea;--hov:#faf8f1;--on:#fff6cc;--acc:#0a2672}
 [data-theme=dark][data-brand=apae]{--dark:#0b1020;--bg:#0b1020;--panel:#141a2e;--line:#2a3150;--txt:#eef0f8;--mut:#a3abc9;--sub:#181f38;--hov:#1d2541;--on:#2a2f3c;--acc:#ffd821;--inp:#0b1020}
 [data-brand=apae] nav.tabs{border-bottom:1px solid var(--line)}
-[data-brand=apae] nav.tabs button.tab,[data-brand=apae] nav.tabs #btnFull,[data-brand=apae] nav.tabs #btnVaca,[data-brand=apae] nav.tabs #btnTema{color:#0a2672}
-[data-brand=apae] nav.tabs #btnFull,[data-brand=apae] nav.tabs #btnVaca,[data-brand=apae] nav.tabs #btnTema{border-color:#0a267240}
+[data-brand=apae] nav.tabs button.tab,[data-brand=apae] nav.tabs #btnBusca,[data-brand=apae] nav.tabs #btnFull,[data-brand=apae] nav.tabs #btnVaca,[data-brand=apae] nav.tabs #btnTema{color:#0a2672}
+[data-brand=apae] nav.tabs #btnBusca,[data-brand=apae] nav.tabs #btnFull,[data-brand=apae] nav.tabs #btnVaca,[data-brand=apae] nav.tabs #btnTema{border-color:#0a267240}
 [data-brand=apae] nav.tabs button.tab:hover{background:#0a26720d}
 [data-brand=apae] nav.tabs button.tab.on{background:#0a2672;color:#fff;box-shadow:inset 0 3px 0 var(--gold)}
-[data-theme=dark][data-brand=apae] nav.tabs button.tab,[data-theme=dark][data-brand=apae] nav.tabs #btnFull,[data-theme=dark][data-brand=apae] nav.tabs #btnVaca,[data-theme=dark][data-brand=apae] nav.tabs #btnTema{color:#dfe5f6}
+[data-theme=dark][data-brand=apae] nav.tabs button.tab,[data-theme=dark][data-brand=apae] nav.tabs #btnBusca,[data-theme=dark][data-brand=apae] nav.tabs #btnFull,[data-theme=dark][data-brand=apae] nav.tabs #btnVaca,[data-theme=dark][data-brand=apae] nav.tabs #btnTema{color:#dfe5f6}
 [data-brand=apae] button,[data-brand=apae] .btn{color:#0a2672}
 #apae .hero{background:radial-gradient(ellipse at 50% 0%,#fffdf5 0%,#ffffff 60%);color:#0a2672;border-bottom:4px solid var(--gold);overflow:hidden}
 #apae .hero:before{content:"";position:absolute;left:-10%;right:-10%;bottom:14px;height:22px;background:linear-gradient(90deg,transparent,#ffd82166 30%,#d99a1e55 60%,transparent);transform:rotate(-1.5deg);filter:blur(4px);pointer-events:none}
@@ -161,7 +161,7 @@ a.card.ferr .pv b{color:#fff;font-family:'PopB',sans-serif;font-size:22px;letter
 /* ===== Tema Nelore Sesmarias (azul royal + dourado) ===== */
 [data-brand=sesmarias]{--brown:#2b3a7e;--dark:#0e1534;--gold:#D2AC6D;--orange:#e2bf82;--bg:#f1f2f8;--panel:#ffffff;--line:#d5d9ea;--txt:#141a33;--mut:#5d6486;--sub:#e6e9f4;--hov:#eef0f8;--on:#f6ead3;--acc:#35458A}
 [data-theme=dark][data-brand=sesmarias]{--bg:#0a0e22;--panel:#131a38;--line:#2a3360;--txt:#ebedf7;--mut:#a3a9c9;--sub:#171f42;--hov:#1b2448;--on:#2a2f52;--acc:#D2AC6D;--inp:#0a0e22}
-[data-brand=sesmarias] nav.tabs button.tab,[data-brand=sesmarias] nav.tabs #btnFull,[data-brand=sesmarias] nav.tabs #btnVaca,[data-brand=sesmarias] nav.tabs #btnTema{color:#d9ddf0}
+[data-brand=sesmarias] nav.tabs button.tab,[data-brand=sesmarias] nav.tabs #btnBusca,[data-brand=sesmarias] nav.tabs #btnFull,[data-brand=sesmarias] nav.tabs #btnVaca,[data-brand=sesmarias] nav.tabs #btnTema{color:#d9ddf0}
 [data-brand=sesmarias] nav.tabs button.tab.on{color:#fff}
 [data-brand=sesmarias] button,[data-brand=sesmarias] .btn{color:#0e1534}
 #sesmarias .hero{background:radial-gradient(ellipse at 50% 130%,#2d3d8c 0%,transparent 62%),linear-gradient(135deg,#0e1534,#18224f 55%,#0c1230);overflow:hidden}
@@ -175,7 +175,7 @@ a.card.ferr .pv b{color:#fff;font-family:'PopB',sans-serif;font-size:22px;letter
 /* ===== Tema Nelore Aurora (vinho) ===== */
 [data-brand=aurora]{--brown:#5a1616;--dark:#290505;--gold:#E6CDBA;--orange:#f0dccd;--bg:#f7f2f0;--panel:#ffffff;--line:#e8d9d4;--txt:#2a0a0a;--mut:#7d5f5c;--sub:#f1e6e2;--hov:#f8efec;--on:#f6e4da;--acc:#7a1f1f}
 [data-theme=dark][data-brand=aurora]{--bg:#170606;--panel:#240c0c;--line:#432020;--txt:#f4ecea;--mut:#c2a7a2;--sub:#2c1111;--hov:#331515;--on:#401b1b;--acc:#E6CDBA;--inp:#170606}
-[data-brand=aurora] nav.tabs button.tab,[data-brand=aurora] nav.tabs #btnFull,[data-brand=aurora] nav.tabs #btnVaca,[data-brand=aurora] nav.tabs #btnTema{color:#ecd9d3}
+[data-brand=aurora] nav.tabs button.tab,[data-brand=aurora] nav.tabs #btnBusca,[data-brand=aurora] nav.tabs #btnFull,[data-brand=aurora] nav.tabs #btnVaca,[data-brand=aurora] nav.tabs #btnTema{color:#ecd9d3}
 [data-brand=aurora] nav.tabs button.tab.on{color:#fff}
 [data-brand=aurora] button,[data-brand=aurora] .btn{color:#290505}
 #aurora .hero{background:radial-gradient(ellipse at 50% 130%,#7a2424 0%,transparent 62%),linear-gradient(135deg,#290505,#4a1010 55%,#220404);overflow:hidden}
@@ -238,7 +238,7 @@ a.card:hover .go{filter:brightness(1.08)}
 #editor [hidden]{display:none!important}
 #editor header .hdlogo,#veditor header .hdlogo,#feditor header .hdlogo,#catalogo header .hdlogo{height:72px;width:auto;margin:-6px 4px -6px 0;filter:drop-shadow(0 2px 5px #0006);flex:0 0 auto}
 @media(max-width:600px){#editor header .hdlogo,#veditor header .hdlogo,#feditor header .hdlogo,#catalogo header .hdlogo{height:52px}}
-nav.tabs #btnFull,
+nav.tabs #btnBusca,nav.tabs #btnFull,
 nav.tabs #btnVaca,nav.tabs #btnTema{white-space:nowrap;flex-shrink:0}
 #editor .edctl{display:flex;gap:10px;align-items:center;margin-top:10px}
 #editor .edctl input{flex:1;accent-color:var(--acc)}
@@ -583,6 +583,7 @@ nav.tabs #btnVaca.on{border-color:#d9b25f;box-shadow:inset 0 0 0 1px #d9b25f55}
   nav.tabs{padding:6px 8px 0;gap:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}nav.tabs::-webkit-scrollbar{display:none}
   nav.tabs button.tab{padding:9px 12px;font-size:13px}
   nav.tabs #btnFull{display:none}
+  nav.tabs #btnBusca{position:sticky;right:0;z-index:2;order:9;margin:0 0 6px 6px;padding:5px 10px;font-size:14px;background:var(--dark);box-shadow:0 0 0 8px var(--dark)}nav.tabs #btnBusca span{display:none}
   nav.tabs #btnTema,nav.tabs #btnVaca{padding:5px 9px;font-size:12px;white-space:nowrap}
   header{padding:12px 14px;gap:8px}header h1{font-size:17px;flex:1 1 100%}header h1 small{font-size:11.5px}
   header button{flex:1 1 auto;justify-content:center;padding:10px 10px;font-size:13px}
