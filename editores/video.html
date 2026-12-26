@@ -37,6 +37,8 @@ button.ic{background:transparent;border:0;font-size:17px;padding:6px 9px;color:v
 .top .grp{display:flex;align-items:center;gap:6px;background:var(--pn);border:1px solid var(--ln);border-radius:9px;padding:3px 8px}
 .top select{background:transparent;border:0;color:var(--tx);padding:4px;cursor:pointer}.top select option{background:var(--pn)}
 .view{position:relative;flex:1;min-height:120px;display:flex;align-items:center;justify-content:center;padding:6px 20px}
+/* prévia em tela cheia: só o vídeo, fundo preto, sem as caixas de seleção */
+.view:fullscreen{background:#000;padding:0}.view:fullscreen .selb,.view:fullscreen .zdm{display:none!important}.view .tcDica{display:none}.view:fullscreen .tcDica{display:block;position:absolute;left:50%;bottom:18px;transform:translateX(-50%);background:rgba(0,0,0,.6);color:#fff;font-size:13px;padding:6px 14px;border-radius:999px;opacity:1;transition:opacity .6s;pointer-events:none}.view:fullscreen .tcDica.some{opacity:0}
 .view canvas{background:#000;border-radius:6px;box-shadow:0 8px 30px var(--sh)}
 .ctl{display:flex;align-items:center;justify-content:center;gap:4px;padding:8px 0 10px;border-top:1px solid var(--ln)}
 .ctl .tm{font-variant-numeric:tabular-nums;margin-left:10px;font-weight:700}.ctl .tm span{color:var(--mut);font-weight:400}
@@ -246,9 +248,9 @@ button.big{padding:12px;font-size:15px;font-weight:800}
     <span class="sp"></span>
     <button id="bExp" class="go" disabled>⤓ Exportar</button><button id="bCanTop" title="Cancelar e apagar esta exportação" hidden>✕ Cancelar</button>
   </div>
-  <div class="view" id="view"><div class="cvw" id="cvw"><canvas id="cv" width="1280" height="720"></canvas><div class="selb" id="selb" hidden><i data-c="nw"></i><i data-c="ne"></i><i data-c="sw"></i><i data-c="se"></i><i data-c="n"></i><i data-c="s"></i><i data-c="w"></i><i data-c="e"></i></div><div class="zdm" id="zdm" hidden><i></i></div><div class="selb zdb" id="zdb" hidden><b></b><i data-c="nw"></i><i data-c="ne"></i><i data-c="sw"></i><i data-c="se"></i></div></div></div>
+  <div class="view" id="view"><div class="tcDica" id="tcDica">Espaço toca e pausa · ← → anda · Esc sai da tela cheia</div><div class="cvw" id="cvw"><canvas id="cv" width="1280" height="720"></canvas><div class="selb" id="selb" hidden><i data-c="nw"></i><i data-c="ne"></i><i data-c="sw"></i><i data-c="se"></i><i data-c="n"></i><i data-c="s"></i><i data-c="w"></i><i data-c="e"></i></div><div class="zdm" id="zdm" hidden><i></i></div><div class="selb zdb" id="zdb" hidden><b></b><i data-c="nw"></i><i data-c="ne"></i><i data-c="sw"></i><i data-c="se"></i></div></div></div>
   <div class="ctl"><button class="ic" id="bIni" title="Início (Home)">⏮</button><button class="ic" id="bMenos" title="Voltar 5 s">↺5</button><button class="play" id="bPlay" title="Tocar / pausar (espaço)">▶</button><button class="ic" id="bMais" title="Avançar 5 s">5↻</button><button class="ic" id="bFim" title="Fim (End)">⏭</button>
-    <span class="tm" id="tm">0:00.0 <span>/ 0:00.0</span></span><span class="pz"><button class="ic" id="pzMenos" title="Diminuir a prévia (Ctrl + rodinha)">−</button><button class="ic" id="pzv" title="Voltar a caber na tela">100%</button><button class="ic" id="pzMais" title="Aumentar a prévia (Ctrl + rodinha)">+</button></span></div>
+    <span class="tm" id="tm">0:00.0 <span>/ 0:00.0</span></span><span class="pz"><button class="ic" id="pzMenos" title="Diminuir a prévia (Ctrl + rodinha)">−</button><button class="ic" id="pzv" title="Voltar a caber na tela">100%</button><button class="ic" id="pzMais" title="Aumentar a prévia (Ctrl + rodinha)">+</button><button class="ic" id="bTela" title="Ver a prévia em tela cheia (tecla T · Esc sai)">⛶</button></span></div>
 </section>
 <aside class="prop" id="pBody"></aside>
 <nav class="rail" id="rail"></nav>
@@ -1640,7 +1642,7 @@ function painel(){
   rail();const zq=zdSel();if(zq){zdPainel($('pBody'),zq);return;}
   const c=S.sel,B=$('pBody'),aba=S.aba,nomeAba=(ABAS.find(a=>a&&a[0]===aba)||[])[1]||'';
   const h3=`<h3>${nomeAba.toUpperCase()}</h3>`;
-  if(aba==='ajuda'){B.innerHTML=`<div class="box">${h3}<p class="dica" style="margin:0;font-size:12px;line-height:1.9"><kbd>Espaço</kbd> tocar/pausar<br><kbd>S</kbd> dividir no cursor<br><kbd>F</kbd> baixar a foto do quadro · <kbd>Shift+F</kbd> copiar a foto do quadro · <kbd>C</kbd> congelar o quadro (3 s)<br><kbd>Z</kbd> zoom de destaque numa parte da tela<br><kbd>M</kbd> marcar o ponto, mesmo tocando (de novo na marca: tira) · <kbd>,</kbd> <kbd>.</kbd> marca anterior / próxima<br><kbd>Delete</kbd> remover o item (ou os selecionados)<br><kbd>Ctrl</kbd>/<kbd>Shift</kbd> + clique: selecionar vários · arrastar no vazio da linha do tempo: laço<br><kbd>Ctrl+A</kbd> selecionar tudo · <kbd>Ctrl+D</kbd> duplicar os selecionados<br><kbd>←</kbd><kbd>→</kbd> 1 quadro · com <kbd>Shift</kbd>: 1 s<br><kbd>I</kbd>/<kbd>O</kbd> começo/fim no cursor<br><kbd>Ctrl+Z</kbd> desfazer · <kbd>Ctrl+Y</kbd> refazer<br><kbd>Ctrl+C</kbd>/<kbd>Ctrl+V</kbd> copiar e colar<br>Botão direito na linha do tempo: mais opções<br>Na tela: arraste o item e puxe os cantos para redimensionar</p></div>`;return;}
+  if(aba==='ajuda'){B.innerHTML=`<div class="box">${h3}<p class="dica" style="margin:0;font-size:12px;line-height:1.9"><kbd>Espaço</kbd> tocar/pausar<br><kbd>S</kbd> dividir no cursor<br><kbd>T</kbd> prévia em tela cheia (Esc sai)<br><kbd>F</kbd> baixar a foto do quadro · <kbd>Shift+F</kbd> copiar a foto do quadro · <kbd>C</kbd> congelar o quadro (3 s)<br><kbd>Z</kbd> zoom de destaque numa parte da tela<br><kbd>M</kbd> marcar o ponto, mesmo tocando (de novo na marca: tira) · <kbd>,</kbd> <kbd>.</kbd> marca anterior / próxima<br><kbd>Delete</kbd> remover o item (ou os selecionados)<br><kbd>Ctrl</kbd>/<kbd>Shift</kbd> + clique: selecionar vários · arrastar no vazio da linha do tempo: laço<br><kbd>Ctrl+A</kbd> selecionar tudo · <kbd>Ctrl+D</kbd> duplicar os selecionados<br><kbd>←</kbd><kbd>→</kbd> 1 quadro · com <kbd>Shift</kbd>: 1 s<br><kbd>I</kbd>/<kbd>O</kbd> começo/fim no cursor<br><kbd>Ctrl+Z</kbd> desfazer · <kbd>Ctrl+Y</kbd> refazer<br><kbd>Ctrl+C</kbd>/<kbd>Ctrl+V</kbd> copiar e colar<br>Botão direito na linha do tempo: mais opções<br>Na tela: arraste o item e puxe os cantos para redimensionar</p></div>`;return;}
   if(S.multi.length>1&&aba!=='ajuda'){painelVarios(B);return;}
   if(!c){B.innerHTML=`<div class="box">${h3}<p class="nada">Selecione um item na linha do tempo ou clique nele na tela.</p></div>`;return;}
   const main=ehMain(c),img=c.f.tipo==='img',i=S.main.indexOf(c),mus=ehMus(c);
@@ -2446,6 +2448,13 @@ function menuTam(){
 function formatoMudou(){const[w,h]=dims(),k=Math.min(1280/w,720/h);cv.width=Math.round(w*k);cv.height=Math.round(h*k);sgRefaz();ajustaTela();seek(S.t);tudo();}
 S.pz=1;
 function zoomTela(z){S.pz=clamp(Math.round(z*10)/10,.2,5);ajustaTela();$('pzv').textContent=Math.round(S.pz*100)+'%';}
+// prévia em tela cheia (botão ⛶ ou tecla T): para assistir ao vídeo montado antes de exportar
+let tcT=0;
+function telaCheia(){const v=$('view');
+  if(document.fullscreenElement){document.exitFullscreen().catch(()=>{});return;}
+  if(!v.requestFullscreen){msg('Este navegador não abre a prévia em tela cheia.',true);return;}
+  v.requestFullscreen().then(()=>{const d=$('tcDica');d.classList.remove('some');clearTimeout(tcT);tcT=setTimeout(()=>d.classList.add('some'),3000);}).catch(()=>msg('O navegador não deixou abrir em tela cheia.',true));}
+document.addEventListener('fullscreenchange',()=>{ajustaTela();render();});
 function ajustaTela(){const v=$('view'),aw=v.clientWidth-40,ah=v.clientHeight-12;if(aw<50||ah<50)return;const k=Math.min(aw/cv.width,ah/cv.height)*(S.pz||1);v.classList.toggle('zoom',(S.pz||1)>1);cv.style.width=Math.floor(cv.width*k)+'px';cv.style.height=Math.floor(cv.height*k)+'px';caixaSel();}
 $('bTam').onclick=e=>{e.stopPropagation();const m=$('mTam');if(m.hidden){menuTam();m.hidden=false;}else m.hidden=true;};
 document.addEventListener('click',()=>{$('mTam').hidden=true;});
@@ -2667,7 +2676,7 @@ document.addEventListener('drop',e=>{e.preventDefault();if(ehArq(e)&&e.dataTrans
 document.addEventListener('dragover',e=>e.preventDefault());
 $('bPlay').onclick=()=>S.playing?pausa():toca();
 $('bIni').onclick=()=>{pausa();seek(0);};$('bFim').onclick=()=>{pausa();seek(S.total);};
-$('bSplit').onclick=dividir;$('bFoto').onclick=fotoQuadro;$('bCong').onclick=congelar;$('bCopQ').onclick=copiarQuadro;$('bUndo').onclick=desfazer;$('bRedo').onclick=refazer;$('bDel').onclick=()=>{const z=zdSel();z?zdTira(z.c,z.d.id):remover(S.sel);};
+$('bSplit').onclick=dividir;$('bFoto').onclick=fotoQuadro;$('bCong').onclick=congelar;$('bTela').onclick=telaCheia;$('bCopQ').onclick=copiarQuadro;$('bUndo').onclick=desfazer;$('bRedo').onclick=refazer;$('bDel').onclick=()=>{const z=zdSel();z?zdTira(z.c,z.d.id):remover(S.sel);};
 $('bMenos').onclick=()=>{const p=S.playing;pausa();seek(S.t-5);if(p)toca();};$('bMais').onclick=()=>{const p=S.playing;pausa();seek(S.t+5);if(p)toca();};
 $('bExp').onclick=()=>{pausa();$('expo').hidden=false;exView(S.exp?'run':S.ult&&!S.ult.visto?'fim':'cfg');tudo();};window.temTrabalho=()=>S.main.length+S.ov.flat().length+S.mus.length>0; // usado pelo site para avisar antes de fechar a aba
 window.veCancelar=()=>{if(S.exp){S.exp.stop=true;if(S.exp.stopW)S.exp.stopW();msg('Cancelando…');}};
@@ -2722,6 +2731,7 @@ document.addEventListener('keydown',e=>{
   else if((e.key==='z'||e.key==='Z')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();if(!e.repeat)zdNovo();}
   else if((e.key==='m'||e.key==='M')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();if(!e.repeat)marcaAqui();}
   else if(e.key===','||e.key==='.'){e.preventDefault();pulaMarca(e.key===','?-1:1);}
+  else if((e.key==='t'||e.key==='T')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();telaCheia();}
   else if(e.key==='Home'){pausa();seek(0);}else if(e.key==='End'){pausa();seek(S.total);}
   else if(e.key==='i'||e.key==='I')marcar('in');else if(e.key==='o'||e.key==='O')marcar('out');
 });
