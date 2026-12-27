@@ -633,7 +633,7 @@ async function importar(files){
     if(F.tipo==='audio'){const a=new Audio();a.preload='auto';a.src=F.url;try{await ev(a,'loadedmetadata');}catch(e){msg(`Não consegui abrir a música “${f.name}”. MP3 é o formato mais seguro.`,true);continue;}
       F.dur=a.duration;S.media.push(F);ondas(F);poeMusica(F,a);continue;}
     if(F.tipo==='img'){
-      const im=new Image();im.src=F.url;try{await ev(im,'load');}catch(e){msg(`Não consegui abrir “${f.name}”.`,true);continue;}
+      const im=new Image();im.src=F.url;try{await ev(im,'load');}catch(e){msg(/\.(heic|heif)$/i.test(f.name)?'Foto do iPhone em HEIC: o navegador não abre esse formato. No iPhone, em Ajustes › Câmera › Formatos, escolha “Mais compatível” (as próximas fotos saem em JPG), ou mande a foto pelo WhatsApp e use a que chegar.':`Não consegui abrir “${f.name}”.`,true);continue;}
       F.img=im;F.w=im.naturalWidth;F.h=im.naturalHeight;F.dur=Infinity;
       const c=document.createElement('canvas'),h=84,w=Math.max(20,Math.round(h*F.w/F.h));c.width=w;c.height=h;const x=c.getContext('2d');
       x.fillStyle='#2b2b2b';for(let i=0;i<w;i+=10)for(let j=0;j<h;j+=10)if((i+j)/10%2)x.fillRect(i,j,10,10); // xadrez p/ transparência

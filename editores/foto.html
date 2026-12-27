@@ -114,7 +114,7 @@ label{display:block;font-size:12px;color:var(--mut);margin:8px 0 4px}label>input
 const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const SITE=(()=>{try{return parent!==window&&parent.document?parent:null;}catch(e){return null;}})();
 const DOC=(()=>{try{return SITE?SITE.document:document;}catch(e){return document;}})();
-let msgT=0;function msg(t){const m=$('msg');m.textContent=t;m.classList.add('on');clearTimeout(msgT);msgT=setTimeout(()=>m.classList.remove('on'),3200);}
+let msgT=0;function msg(t){const m=$('msg');m.textContent=t;m.classList.add('on');clearTimeout(msgT);msgT=setTimeout(()=>m.classList.remove('on'),Math.max(3200,String(t).length*55));} // aviso longo fica mais tempo para dar para ler
 function baixar(blob,nome){try{if(SITE&&SITE.veBaixar){SITE.veBaixar(blob,nome);return;}}catch(e){}const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);}
 /* ================= estado ================= */
 const PADRAO=()=>({br:100,ct:100,sa:100,ex:0,tp:0,hu:0,nt:0,bl:0,vg:0,gr:0,flt:'',rot:0,fh:false,fv:false,ang:0,crop:null,rs:{on:false,w:0,h:0},
@@ -131,12 +131,15 @@ function refazer(){const f=cur();if(!f||!f.fut.length)return;f.hist.push(copiaSt
 /* ================= abrir ================= */
 async function abrir(files){
   files=[...files].filter(f=>f.type.startsWith('image/')||/\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name));if(!files.length)return;
+  const ruins=[];
   for(const file of files){
     try{const img=await carregaImg(URL.createObjectURL(file));
       const f={id:++uid,nome:file.name.replace(/\.[^.]+$/,''),tipo:file.type,img,blob:file,st:PADRAO(),hist:[],fut:[]};
       f.th=miniatura(img);S.fotos.push(f);if(!S.cur)S.cur=f.id;}
-    catch(e){msg('Não consegui abrir '+file.name);}}
-  if(!cur())S.cur=S.fotos[0].id;tudo();}
+    catch(e){ruins.push(file.name);}}
+  // nenhuma foto aberta ainda e todas falharam: não há foto para selecionar
+  if(!cur()&&S.fotos.length)S.cur=S.fotos[0].id;tudo();
+  if(ruins.length)msg(ruins.some(n=>/\.(heic|heif)$/i.test(n))?'Foto do iPhone em HEIC: o navegador não abre esse formato. No iPhone, em Ajustes › Câmera › Formatos, escolha “Mais compatível” (as próximas fotos saem em JPG), ou mande a foto pelo WhatsApp e use a que chegar.':(ruins.length>1?`Não consegui abrir ${ruins.length} arquivos (${ruins.join(', ')}).`:`Não consegui abrir ${ruins[0]}.`));}
 const carregaImg=u=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=u;});
 function miniatura(src,w0,h0){const w=w0||src.naturalWidth||src.width,h=h0||src.naturalHeight||src.height,k=220/Math.max(w,h),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));c.getContext('2d').drawImage(src,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.8);}
 /* ================= processamento ================= */
