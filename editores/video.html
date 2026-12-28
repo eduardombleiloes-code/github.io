@@ -627,13 +627,13 @@ async function montaProjeto(){
 async function importar(files){
   const pj=[...files].find(f=>/\.mbvideo$/i.test(f.name));if(pj){abrirProjeto(pj);return;}
   files=[...files].filter(f=>ehImg(f)||ehVid(f)||ehAud(f));if(!files.length)return;
-  guardarHist();
+  guardarHist();const ruins=[]; // arquivos que não abriram: um aviso só no fim, com todos
   for(const f of files){
     const F={id:++uid,file:f,url:URL.createObjectURL(f),name:f.name.replace(/\.[^.]+$/,''),thumbs:[],tipo:ehImg(f)?'img':ehAud(f)&&!ehVid(f)?'audio':'video'};
-    if(F.tipo==='audio'){const a=new Audio();a.preload='auto';a.src=F.url;try{await ev(a,'loadedmetadata');}catch(e){msg(`Não consegui abrir a música “${f.name}”. MP3 é o formato mais seguro.`,true);continue;}
+    if(F.tipo==='audio'){const a=new Audio();a.preload='auto';a.src=F.url;try{await ev(a,'loadedmetadata');}catch(e){ruins.push({n:f.name,m:`Não consegui abrir a música “${f.name}”. MP3 é o formato mais seguro.`});continue;}
       F.dur=a.duration;S.media.push(F);ondas(F);poeMusica(F,a);continue;}
     if(F.tipo==='img'){
-      const im=new Image();im.src=F.url;try{await ev(im,'load');}catch(e){msg(/\.(heic|heif)$/i.test(f.name)?'Foto do iPhone em HEIC: o navegador não abre esse formato. No iPhone, em Ajustes › Câmera › Formatos, escolha “Mais compatível” (as próximas fotos saem em JPG), ou mande a foto pelo WhatsApp e use a que chegar.':`Não consegui abrir “${f.name}”.`,true);continue;}
+      const im=new Image();im.src=F.url;try{await ev(im,'load');}catch(e){ruins.push({n:f.name,m:`Não consegui abrir “${f.name}”.`});continue;}
       F.img=im;F.w=im.naturalWidth;F.h=im.naturalHeight;F.dur=Infinity;
       const c=document.createElement('canvas'),h=84,w=Math.max(20,Math.round(h*F.w/F.h));c.width=w;c.height=h;const x=c.getContext('2d');
       x.fillStyle='#2b2b2b';for(let i=0;i<w;i+=10)for(let j=0;j<h;j+=10)if((i+j)/10%2)x.fillRect(i,j,10,10); // xadrez p/ transparência
@@ -643,7 +643,7 @@ async function importar(files){
       layout();if(S.main.length&&transparente(im))colocarOv(F,0,S.mainTotal||IMG_DUR,0,true);else S.main.push(novoItem(F));
     }else{
       const v=novoVideo(F.url);
-      try{await ev(v,'loadedmetadata');}catch(e){msg(`Não consegui abrir “${f.name}”. MP4 (H.264) é o formato mais seguro.`,true);continue;}
+      try{await ev(v,'loadedmetadata');}catch(e){ruins.push({n:f.name,m:`Não consegui abrir “${f.name}”. MP4 (H.264) é o formato mais seguro.`});continue;}
       F.dur=v.duration;F.w=v.videoWidth;F.h=v.videoHeight;
       S.media.push(F);S.main.push(novoItem(F,v));gerarThumbs(F);detectaHDR(F);
     }
@@ -651,6 +651,9 @@ async function importar(files){
   layout();if(!S.sel)S.sel=S.main[0]||null;
   const vm=S.media.find(m=>m.tipo!=='audio');if(!$('oNome').dataset.mexeu&&vm)$('oNome').value=vm.name+' - EDITADO';
   tudo();seek(S.t);
+  if(ruins.length){const heic=ruins.some(r=>/\.(heic|heif)$/i.test(r.n));
+    msg(heic?'Foto do iPhone em HEIC: o navegador não abre esse formato. No iPhone, em Ajustes › Câmera › Formatos, escolha “Mais compatível” (as próximas fotos saem em JPG), ou mande a foto pelo WhatsApp e use a que chegar.'+(ruins.length>1?` (${ruins.length} arquivos não abriram: ${ruins.map(r=>r.n).join(', ')})`:'')
+      :ruins.length>1?`Não consegui abrir ${ruins.length} arquivos: ${ruins.map(r=>r.n).join(', ')}. Para vídeo, MP4 (H.264) é o formato mais seguro; para música, MP3.`:ruins[0].m,true);}
 }
 // vídeo HDR (padrão do iPhone: HLG / PQ) aparece escuro e sem cor no navegador; marca para corrigir
 async function detectaHDR(F){
@@ -1805,7 +1808,7 @@ function tudo(){layout();desenhaTL();painel();renderMedia();caixaSel();prepEq();
 let avisoT=0;
 function msg(t,err){const e=$('msg');e.textContent=t||'';e.classList.toggle('err',!!err);
   const a=$('avisoEd');if(!a||!t||!$('expo').hidden||!$('ltm').hidden)return;
-  a.textContent=t;a.classList.toggle('err',!!err);a.classList.add('on');clearTimeout(avisoT);avisoT=setTimeout(()=>a.classList.remove('on'),err?6500:4000);}
+  a.textContent=t;a.classList.toggle('err',!!err);a.classList.add('on');clearTimeout(avisoT);avisoT=setTimeout(()=>a.classList.remove('on'),Math.max(err?6500:4000,String(t).length*55));}
 
 /* ================= exportar ================= */
 function mp4Mux(V,A){ // V:{w,h,desc,samples:[{data,ts,key}]}, A:{codec,rate,ch,desc?,samples:[{data,dur}]}|null
