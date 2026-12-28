@@ -76,7 +76,7 @@ const TUT=[
  {id:'veditor',ic:'🎞️',t:'Editor de vídeo',ab:'#veditor',
   o:'Editor completo em camadas: junte vídeos, corte, divida, coloque GC, textos, música, transições, efeitos e exporte em MP4 para Reels, Feed, WhatsApp, YouTube…',
   s:['Vídeos e imagens do computador'],
-  p:[['ve_add','Importe as mídias','Clique em <b>+ Importar mídia</b> ou arraste vídeos e imagens para a janela.'],
+  p:[['ve_add','Importe as mídias','Clique em <b>+ Importar mídia</b> ou arraste vídeos e imagens para a janela. Se algum arquivo não abrir, os outros entram normalmente e o aviso no alto da tela mostra o nome de todos os que ficaram de fora.'],
      ['ve_tl','Monte na linha do tempo','Arraste da biblioteca para a linha do tempo. Cada faixa é uma camada (a de cima fica na frente). Arraste para mover, puxe as pontas para cortar. Ctrl/Shift+clique ou arraste um laço para selecionar vários.'],
      ['ve_prop','Ajuste o item selecionado','As abas da direita mudam o item: <b>Item</b>, <b>Texto</b>, <b>Posição</b>, <b>Animação</b>, <b>Áudio</b>, <b>Fade</b>, <b>Filtros</b>, <b>Efeitos</b> (zoom animado, estabilizar vídeo tremido), <b>Ajustar cores</b>, <b>Velocidade</b> e <b>Transição</b>. Clique de novo na aba para recolher o painel. Na tela, arraste o item para mover; os <b>cantos</b> aumentam ou diminuem e as <b>alças do meio das bordas</b> <b>recortam</b> a imagem ou o vídeo (para desfazer, “✂ Tirar o recorte” em Posição).'],
      ['ve_mais','GC, texto e música','<b>Puxar GC</b> traz os GCs dos geradores (em vídeo vertical 9:16 o GC já vem no formato vertical; dá para trocar em “Formato” na janela; o GC entra 🔒 travado no lugar, preenchendo a tela, e para mover é só desmarcar “Travar posição” em Posição), <b>Texto</b> cria um título com estilos e fontes e <b>Música</b> coloca a trilha (abaixa sozinha quando alguém fala).'],
@@ -311,6 +311,9 @@ addEventListener('keydown',atalho,true);
    a entrada no topo da lista abaixo, com o mesmo v. */
 (()=>{
 const NOVIDADES=[
+ {v:'20261228a',d:'28/12',it:[
+   'Editor de vídeo: ao importar vários arquivos de uma vez, o aviso agora mostra todos os que não abriram (antes só aparecia o último).',
+   'Editor de vídeo: avisos longos ficam mais tempo na tela.']},
  {v:'20261227a',d:'27/12',it:[
    'Editor de fotos: abrir um arquivo que não é foto (ou foto HEIC do iPhone) não trava mais o editor.',
    'Editores de fotos e vídeo: foto HEIC do iPhone agora mostra como resolver (formato Mais compatível no iPhone ou mandar pelo WhatsApp).']},
