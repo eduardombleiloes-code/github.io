@@ -2715,6 +2715,17 @@ $('oNome').oninput=e=>{e.target.dataset.mexeu=1;};
   ['oWmPos','oWmTam','oWmOp'].forEach(id=>$(id).oninput=aplica);
   try{const v=JSON.parse(localStorage.getItem('ve_wm')||'null');if(v){$('oWmPos').value=v.pos||'id';$('oWmTam').value=v.tam||12;$('oWmOp').value=v.op||80;if(v.k&&LOGOS[v.k]){$('oWm').value=v.k;imgK=v.k;carrega('../assets/img/'+LOGOS[v.k]);}}}catch(e){}
 })();
+let colarT=0;
+// Ctrl+V com foto ou vídeo copiado (print, foto do WhatsApp, quadro copiado com Shift+F) importa direto
+document.addEventListener('paste',e=>{
+  if(e.target.matches&&e.target.matches('input,select,textarea')||!$('expo').hidden||!$('ctx').hidden||!$('gcm').hidden||!$('prj').hidden)return;
+  const it=[...(e.clipboardData&&e.clipboardData.items||[])].filter(i=>i.kind==='file').map(i=>i.getAsFile()).filter(Boolean);
+  if(!it.length){if(!S.copia&&e.clipboardData&&e.clipboardData.getData('text'))msg('O que está copiado é texto. Para colar uma foto ou um vídeo, copie o arquivo ou a imagem e aperte Ctrl+V aqui.');return;}
+  clearTimeout(colarT);colarT=0;e.preventDefault();
+  const h=new Date(),hh=[h.getHours(),h.getMinutes(),h.getSeconds()].map(n=>String(n).padStart(2,'0')).join('-');
+  const fs=it.map((f,i)=>/^image\.(png|jpe?g|gif|webp)$/i.test(f.name)||!f.name?new File([f],`Colado ${hh}${it.length>1?' '+(i+1):''}.${(f.type.split('/')[1]||'png').replace('jpeg','jpg')}`,{type:f.type}):f);
+  if(!fs.some(f=>ehImg(f)||ehVid(f)||ehAud(f))){msg('O que está copiado não é foto, vídeo nem música.',true);return;}
+  importar(fs);});
 document.addEventListener('keydown',e=>{
   if(e.target.matches('input,select,textarea')||!$('expo').hidden||!$('ctx').hidden||!$('gcm').hidden||!$('prj').hidden)return;
   if(e.code==='Space'){e.preventDefault();S.playing?pausa():toca();}
@@ -2726,8 +2737,11 @@ document.addEventListener('keydown',e=>{
   else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='d'&&S.multi.length>1){e.preventDefault();duplicarVarios(selecao());}
   else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?refazer():desfazer();}
   else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();refazer();}
-  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='c'){if(S.multi.length>1){e.preventDefault();msg('Para copiar vários itens, use “Duplicar todos” no painel.');}else if(S.sel){e.preventDefault();copiar(S.sel);msg('Copiado. Ctrl+V cola depois do item selecionado.');}}
-  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='v'){if(S.copia){e.preventDefault();colar();}}
+  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='c'){if(S.multi.length>1){e.preventDefault();msg('Para copiar vários itens, use “Duplicar todos” no painel.');}else if(S.sel){e.preventDefault();copiar(S.sel);msg('Copiado. Ctrl+V cola depois do item selecionado.');
+    // troca o que está na área de transferência, para o Ctrl+V não colar uma imagem copiada antes
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText('Item copiado no editor de vídeo MB').catch(()=>{});}}
+  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='v'){ // o evento 'paste' decide: foto/vídeo copiado entra como mídia; senão cola o item copiado no editor
+    clearTimeout(colarT);if(S.copia)colarT=setTimeout(()=>{colarT=0;if(S.copia)colar();},250);}
   else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();pausa();seek(S.t+(e.key==='ArrowLeft'?-1:1)*(e.shiftKey?1:FD));}
   else if((e.key==='f'||e.key==='F')&&!e.ctrlKey&&!e.metaKey){e.preventDefault();e.shiftKey?copiarQuadro():fotoQuadro();}
   else if((e.key==='c'||e.key==='C')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();congelar();}
