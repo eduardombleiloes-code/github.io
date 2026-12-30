@@ -250,7 +250,7 @@ button.big{padding:12px;font-size:15px;font-weight:800}
   </div>
   <div class="view" id="view"><div class="tcDica" id="tcDica">Espaço toca e pausa · ← → anda · Esc sai da tela cheia</div><div class="cvw" id="cvw"><canvas id="cv" width="1280" height="720"></canvas><div class="selb" id="selb" hidden><i data-c="nw"></i><i data-c="ne"></i><i data-c="sw"></i><i data-c="se"></i><i data-c="n"></i><i data-c="s"></i><i data-c="w"></i><i data-c="e"></i></div><div class="zdm" id="zdm" hidden><i></i></div><div class="selb zdb" id="zdb" hidden><b></b><i data-c="nw"></i><i data-c="ne"></i><i data-c="sw"></i><i data-c="se"></i></div></div></div>
   <div class="ctl"><button class="ic" id="bIni" title="Início (Home)">⏮</button><button class="ic" id="bMenos" title="Voltar 5 s">↺5</button><button class="play" id="bPlay" title="Tocar / pausar (espaço)">▶</button><button class="ic" id="bMais" title="Avançar 5 s">5↻</button><button class="ic" id="bFim" title="Fim (End)">⏭</button>
-    <span class="tm" id="tm">0:00.0 <span>/ 0:00.0</span></span><span class="pz"><button class="ic" id="pzMenos" title="Diminuir a prévia (Ctrl + rodinha)">−</button><button class="ic" id="pzv" title="Voltar a caber na tela">100%</button><button class="ic" id="pzMais" title="Aumentar a prévia (Ctrl + rodinha)">+</button><button class="ic" id="bTela" title="Ver a prévia em tela cheia (tecla T · Esc sai)">⛶</button></span></div>
+    <span class="tm" id="tm">0:00.0 <span>/ 0:00.0</span></span><span class="pz"><button class="ic" id="pzMenos" title="Diminuir a prévia (Ctrl + rodinha)">−</button><button class="ic" id="pzv" title="Voltar a caber na tela">100%</button><button class="ic" id="pzMais" title="Aumentar a prévia (Ctrl + rodinha)">+</button><button class="ic" id="bTela" title="Ver a prévia em tela cheia (tecla T · Esc sai)">⛶</button><button class="ic" id="bAtal" title="Atalhos do teclado (tecla ?)">⌨</button></span></div>
 </section>
 <aside class="prop" id="pBody"></aside>
 <nav class="rail" id="rail"></nav>
@@ -2715,6 +2715,17 @@ $('oNome').oninput=e=>{e.target.dataset.mexeu=1;};
   ['oWmPos','oWmTam','oWmOp'].forEach(id=>$(id).oninput=aplica);
   try{const v=JSON.parse(localStorage.getItem('ve_wm')||'null');if(v){$('oWmPos').value=v.pos||'id';$('oWmTam').value=v.tam||12;$('oWmOp').value=v.op||80;if(v.k&&LOGOS[v.k]){$('oWm').value=v.k;imgK=v.k;carrega('../assets/img/'+LOGOS[v.k]);}}}catch(e){}
 })();
+const ATALHOS=[['Espaço','Tocar / pausar'],['← / →','Voltar / avançar um quadro (com Shift: 1 segundo)'],['Home / End','Ir para o começo / o fim'],['S','Dividir o clipe no cursor'],['Delete','Apagar o que está selecionado'],['I / O','Marcar entrada / saída'],['C','⏸ Congelar quadro (3 s parado)'],['Z','🎯 Zoom de destaque'],['M','🚩 Pôr marcador'],[', / .','Ir para o marcador anterior / o próximo'],['F','📷 Baixar a foto do quadro'],['Shift+F','📋 Copiar o quadro (para colar no WhatsApp)'],['T','⛶ Tela cheia'],['Ctrl+C / Ctrl+V','Copiar / colar um item. Ctrl+V também cola foto, print ou vídeo copiado'],['Ctrl+A','Selecionar todos'],['Ctrl+D','Duplicar os selecionados'],['Ctrl+Z / Ctrl+Y','Desfazer / refazer'],['Esc','Tirar a seleção'],['Ctrl+K','🔍 Buscar uma ferramenta do site'],['?','Abrir / fechar esta lista']];
+// ⌨ lista de atalhos (tecla ? ou botão ⌨)
+function atalhos(){let d=document.getElementById('atalhosBox');if(d){d.remove();return;}
+  d=document.createElement('div');d.id='atalhosBox';d.setAttribute('role','dialog');d.setAttribute('aria-label','Atalhos do teclado');
+  d.style.cssText='position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';
+  const L=ATALHOS.map(([k,t])=>`<tr><td style="padding:4px 14px 4px 0;white-space:nowrap;vertical-align:top">${k.split(' / ').map(x=>`<kbd style="display:inline-block;background:#eee5d6;color:#2a1c12;border-radius:5px;padding:1px 7px;margin:1px 2px;font:600 12px system-ui;box-shadow:0 1px 0 #b9a98f">${x}</kbd>`).join(' ')}</td><td style="padding:4px 0">${t}</td></tr>`).join('');
+  d.innerHTML=`<div style="background:#fffaf2;color:#2a1c12;border-radius:16px;max-width:560px;width:100%;max-height:86vh;overflow:auto;padding:18px 22px;box-shadow:0 12px 40px rgba(0,0,0,.35);font:14px/1.35 system-ui"><div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b style="font-size:16px;flex:1">⌨ Atalhos do teclado</b><button type="button" id="atalhosX" style="border:0;background:#eee5d6;border-radius:8px;padding:4px 10px;cursor:pointer">Fechar (Esc)</button></div><table style="border-collapse:collapse;width:100%">${L}</table><p style="margin:10px 0 0;font-size:12px;opacity:.7">No Mac, use ⌘ no lugar de Ctrl. Os atalhos não funcionam enquanto você digita numa caixa de texto.</p></div>`;
+  d.onclick=e=>{if(e.target===d||e.target.id==='atalhosX')d.remove();};
+  const esc=e=>{if(!document.getElementById('atalhosBox')){document.removeEventListener('keydown',esc,true);return;}if(e.key==='Escape'||e.key==='?'){e.preventDefault();e.stopPropagation();d.remove();document.removeEventListener('keydown',esc,true);}};
+  document.addEventListener('keydown',esc,true);document.body.appendChild(d);}
+document.getElementById('bAtal').onclick=atalhos;
 let colarT=0;
 // Ctrl+V com foto ou vídeo copiado (print, foto do WhatsApp, quadro copiado com Shift+F) importa direto
 document.addEventListener('paste',e=>{
@@ -2728,7 +2739,8 @@ document.addEventListener('paste',e=>{
   importar(fs);});
 document.addEventListener('keydown',e=>{
   if(e.target.matches('input,select,textarea')||!$('expo').hidden||!$('ctx').hidden||!$('gcm').hidden||!$('prj').hidden)return;
-  if(e.code==='Space'){e.preventDefault();S.playing?pausa():toca();}
+  if(e.key==='?'){e.preventDefault();atalhos();}
+  else if(e.code==='Space'){e.preventDefault();S.playing?pausa():toca();}
   else if(e.key==='s'||e.key==='S')dividir();
   else if(e.key==='Delete'||e.key==='Backspace'){const L=selecao(),z=zdSel();z?zdTira(z.c,z.d.id):L.length>1?removerVarios(L):remover(S.sel);}
   else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='a'){e.preventDefault();selTudo();}

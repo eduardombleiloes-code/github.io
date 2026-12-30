@@ -105,7 +105,7 @@ label{display:block;font-size:12px;color:var(--mut);margin:8px 0 4px}label>input
     <button class="go" id="bBaixa" title="Baixar esta foto (Ctrl+S)">⤓ Baixar</button>
   </div>
   <div class="view" id="view"><div class="cw" id="cw"><canvas id="cv" width="10" height="10"></canvas></div><div class="vazio" id="vazio"><b>Abra ou arraste fotos para começar</b><br>JPG, PNG, WEBP… ou cole uma imagem copiada com <b>Ctrl+V</b></div></div>
-  <div class="bot"><span id="info"></span><span class="sp"></span><button class="ic" id="zM">−</button><button class="ic" id="zV" style="font-size:12px;min-width:52px">Caber</button><button class="ic" id="zP">+</button></div>
+  <div class="bot"><span id="info"></span><span class="sp"></span><button class="ic" id="zM">−</button><button class="ic" id="zV" style="font-size:12px;min-width:52px">Caber</button><button class="ic" id="zP">+</button><button class="ic" id="bAtal" title="Atalhos do teclado (tecla ?)">⌨</button></div>
 </div>
 <div class="prop" id="prop"></div>
 <div class="rail" id="rail"></div>
@@ -638,7 +638,19 @@ $('view').addEventListener('wheel',e=>{const f=cur();
   if(S.modo==='ed'&&S.aba==='cortar'&&f&&!e.ctrlKey&&!e.metaKey){e.preventDefault();if(!wheelH){hist();wheelH=1;}clearTimeout(wheelT);wheelT=setTimeout(()=>{wheelH=0;},600);
     zoomCorte(f,zoomCorteAtual(f)*(e.deltaY<0?1.08:1/1.08));atualizaNum('cZoom',Math.round(zoomCorteAtual(f)*100));return;}
   if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();S.zoom=clamp((S.zoom||1)*(e.deltaY<0?1.1:1/1.1),.25,4);render();},{passive:false});
+const ATALHOS=[['← / →','Foto anterior / próxima (também Page Up / Page Down)'],['Ctrl+V','Colar uma imagem copiada como foto nova'],['Ctrl+C','📋 Copiar a foto editada (para colar no WhatsApp)'],['Ctrl+S','Baixar esta foto'],['Ctrl+Shift+S','Baixar todas (.zip)'],['Ctrl+Z / Ctrl+Y','Desfazer / refazer'],['Ctrl + rodinha','Zoom na foto'],['Rodinha','Zoom do corte (na aba Cortar e girar)'],['Delete','Apagar o texto selecionado (na aba Texto)'],['Esc','Sair do “Clicar no branco”'],['Ctrl+K','🔍 Buscar uma ferramenta do site'],['?','Abrir / fechar esta lista']];
+// ⌨ lista de atalhos (tecla ? ou botão ⌨)
+function atalhos(){let d=document.getElementById('atalhosBox');if(d){d.remove();return;}
+  d=document.createElement('div');d.id='atalhosBox';d.setAttribute('role','dialog');d.setAttribute('aria-label','Atalhos do teclado');
+  d.style.cssText='position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';
+  const L=ATALHOS.map(([k,t])=>`<tr><td style="padding:4px 14px 4px 0;white-space:nowrap;vertical-align:top">${k.split(' / ').map(x=>`<kbd style="display:inline-block;background:#eee5d6;color:#2a1c12;border-radius:5px;padding:1px 7px;margin:1px 2px;font:600 12px system-ui;box-shadow:0 1px 0 #b9a98f">${x}</kbd>`).join(' ')}</td><td style="padding:4px 0">${t}</td></tr>`).join('');
+  d.innerHTML=`<div style="background:#fffaf2;color:#2a1c12;border-radius:16px;max-width:560px;width:100%;max-height:86vh;overflow:auto;padding:18px 22px;box-shadow:0 12px 40px rgba(0,0,0,.35);font:14px/1.35 system-ui"><div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b style="font-size:16px;flex:1">⌨ Atalhos do teclado</b><button type="button" id="atalhosX" style="border:0;background:#eee5d6;border-radius:8px;padding:4px 10px;cursor:pointer">Fechar (Esc)</button></div><table style="border-collapse:collapse;width:100%">${L}</table><p style="margin:10px 0 0;font-size:12px;opacity:.7">No Mac, use ⌘ no lugar de Ctrl. Os atalhos não funcionam enquanto você digita numa caixa de texto.</p></div>`;
+  d.onclick=e=>{if(e.target===d||e.target.id==='atalhosX')d.remove();};
+  const esc=e=>{if(!document.getElementById('atalhosBox')){document.removeEventListener('keydown',esc,true);return;}if(e.key==='Escape'||e.key==='?'){e.preventDefault();e.stopPropagation();d.remove();document.removeEventListener('keydown',esc,true);}};
+  document.addEventListener('keydown',esc,true);document.body.appendChild(d);}
+document.getElementById('bAtal').onclick=atalhos;
 document.addEventListener('keydown',e=>{if(e.target.matches('input,textarea,select')||document.querySelector('.ren'))return;const k=e.key.toLowerCase();
+  if(e.key==='?'){e.preventDefault();atalhos();return;}
   if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();e.shiftKey?refazer():desfazer();}else if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();refazer();}
   else if(e.key==='Escape'&&S.pick){S.pick=false;painel();sobreposicao();}
   else if((e.ctrlKey||e.metaKey)&&k==='s'){e.preventDefault();e.shiftKey?baixarTodas():baixarAtual();}
