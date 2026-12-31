@@ -105,7 +105,7 @@ label{display:block;font-size:12px;color:var(--mut);margin:8px 0 4px}label>input
     <button class="go" id="bBaixa" title="Baixar esta foto (Ctrl+S)">⤓ Baixar</button>
   </div>
   <div class="view" id="view"><div class="cw" id="cw"><canvas id="cv" width="10" height="10"></canvas></div><div class="vazio" id="vazio"><b>Abra ou arraste fotos para começar</b><br>JPG, PNG, WEBP… ou cole uma imagem copiada com <b>Ctrl+V</b></div></div>
-  <div class="bot"><span id="info"></span><span class="sp"></span><button class="ic" id="zM">−</button><button class="ic" id="zV" style="font-size:12px;min-width:52px">Caber</button><button class="ic" id="zP">+</button><button class="ic" id="bAtal" title="Atalhos do teclado (tecla ?)">⌨</button></div>
+  <div class="bot"><span id="info"></span><span class="sp"></span><button class="ic" id="zM">−</button><button class="ic" id="zV" style="font-size:12px;min-width:52px">Caber</button><button class="ic" id="zP">+</button><button class="ic" id="bGira" title="Girar a foto 90° (tecla R; Shift+R gira para o outro lado)">⟳</button><button class="ic" id="bAtal" title="Atalhos do teclado (tecla ?)">⌨</button></div>
 </div>
 <div class="prop" id="prop"></div>
 <div class="rail" id="rail"></div>
@@ -266,6 +266,8 @@ function render(){
   $('zV').textContent=S.zoom?Math.round(S.zoom*100)+'%':'Caber';
   sobreposicao();info();}
 function info(){if(S.modo==='col'){const[a,b]=dimsCol();$('info').textContent=`Colagem · ${a}×${b} px`;return;}const f=cur();if(!f)return;const[w,h]=tamFinal(f);$('info').textContent=`${f.nome} · ${w}×${h} px`;}
+// gira a foto em 90°/180° (o corte acompanha); usado pelos botões de Cortar e girar, pelo ⟳ de baixo e pela tecla R
+function girar(f,d){if(!f)return;hist();const st=f.st,c=st.crop;st.rot=(st.rot+d+360)%360;if(c&&d%180){st.crop=d===90?{x:1-c.y-c.h,y:c.x,w:c.h,h:c.w}:{x:c.y,y:1-c.x-c.w,w:c.h,h:c.w};}else if(c&&d===180)st.crop={x:1-c.x-c.w,y:1-c.y-c.h,w:c.w,h:c.h};tudo();}
 function tamFinal(f){const st=f.st,r0=((st.rot%360)+360)%360,W=r0%180?f.img.naturalHeight:f.img.naturalWidth,H=r0%180?f.img.naturalWidth:f.img.naturalHeight,cr=st.crop||{w:1,h:1};
   if(st.rs.on&&st.rs.w&&st.rs.h)return[st.rs.w,st.rs.h];return[Math.round(W*cr.w),Math.round(H*cr.h)];}
 // caixa de corte e caixa do texto selecionado
@@ -458,7 +460,7 @@ function ligacoes(f,P){const st=f.st;
     const base=processa({...f,st:{...copiaSt(st),flt:'',textos:[],wm:{...st.wm,on:false},bd:{w:0,raio:0}}},140,false,true);
     P.querySelectorAll('#fGr canvas').forEach(c=>{const x=c.getContext('2d'),F=FILTROS[c.dataset.k];x.filter=F[1]||'none';const s=Math.max(90/base.width,64/base.height);x.drawImage(base,(90-base.width*s)/2,(64-base.height*s)/2,base.width*s,base.height*s);});}
   if($('cAsp')){P.querySelectorAll('#cAsp button').forEach(b=>b.onclick=()=>aplicaProporcao(f,b.dataset.k));$('cTira').onclick=()=>{hist();st.crop=null;f.cropAsp='livre';tudo();};$('cmQ').onclick=()=>{S.cropImg=false;tudo();};$('cmI').onclick=()=>{S.cropImg=true;tudo();};$('cZoom').onpointerdown=()=>hist();$('cZoom').oninput=e=>zoomCorte(f,+e.target.value/100);ligaNum('cZoom',v=>zoomCorte(f,v/100));
-    const gira=d=>()=>{hist();const c=st.crop;st.rot=(st.rot+d+360)%360;if(c&&d%180){st.crop=d===90?{x:1-c.y-c.h,y:c.x,w:c.h,h:c.w}:{x:c.y,y:1-c.x-c.w,w:c.h,h:c.w};}else if(c&&d===180)st.crop={x:1-c.x-c.w,y:1-c.y-c.h,w:c.w,h:c.h};tudo();};
+    const gira=d=>()=>girar(f,d);
     $('gE').onclick=gira(-90);$('gD').onclick=gira(90);$('g180').onclick=gira(180);// com a foto inclinada, espelhar também espelha a inclinação e o corte (senão a foto endireitada volta a ficar torta)
     const espelha=(k,e,t)=>()=>{hist();st[k]=!st[k];if(st.ang){st.ang=-st.ang;if(st.crop)st.crop[e]=1-st.crop[e]-st.crop[t];}tudo();};
     $('fH').onclick=espelha('fh','x','w');$('fV').onclick=espelha('fv','y','h');$('gAuto').onclick=()=>endireita(f);$('gCheio').onclick=()=>{hist();encaixaCorte(f);tudo();};liga('gAng',v=>st.ang=v,'°');}
@@ -638,7 +640,7 @@ $('view').addEventListener('wheel',e=>{const f=cur();
   if(S.modo==='ed'&&S.aba==='cortar'&&f&&!e.ctrlKey&&!e.metaKey){e.preventDefault();if(!wheelH){hist();wheelH=1;}clearTimeout(wheelT);wheelT=setTimeout(()=>{wheelH=0;},600);
     zoomCorte(f,zoomCorteAtual(f)*(e.deltaY<0?1.08:1/1.08));atualizaNum('cZoom',Math.round(zoomCorteAtual(f)*100));return;}
   if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();S.zoom=clamp((S.zoom||1)*(e.deltaY<0?1.1:1/1.1),.25,4);render();},{passive:false});
-const ATALHOS=[['← / →','Foto anterior / próxima (também Page Up / Page Down)'],['Ctrl+V','Colar uma imagem copiada como foto nova'],['Ctrl+C','📋 Copiar a foto editada (para colar no WhatsApp)'],['Ctrl+S','Baixar esta foto'],['Ctrl+Shift+S','Baixar todas (.zip)'],['Ctrl+Z / Ctrl+Y','Desfazer / refazer'],['Ctrl + rodinha','Zoom na foto'],['Rodinha','Zoom do corte (na aba Cortar e girar)'],['Delete','Apagar o texto selecionado (na aba Texto)'],['Esc','Sair do “Clicar no branco”'],['Ctrl+K','🔍 Buscar uma ferramenta do site'],['?','Abrir / fechar esta lista']];
+const ATALHOS=[['← / →','Foto anterior / próxima (também Page Up / Page Down)'],['Ctrl+V','Colar uma imagem copiada como foto nova'],['R / Shift+R','⟳ Girar a foto 90° para a direita / a esquerda'],['Ctrl+C','📋 Copiar a foto editada (para colar no WhatsApp)'],['Ctrl+S','Baixar esta foto'],['Ctrl+Shift+S','Baixar todas (.zip)'],['Ctrl+Z / Ctrl+Y','Desfazer / refazer'],['Ctrl + rodinha','Zoom na foto'],['Rodinha','Zoom do corte (na aba Cortar e girar)'],['Delete','Apagar o texto selecionado (na aba Texto)'],['Esc','Sair do “Clicar no branco”'],['Ctrl+K','🔍 Buscar uma ferramenta do site'],['?','Abrir / fechar esta lista']];
 // ⌨ lista de atalhos (tecla ? ou botão ⌨)
 function atalhos(){let d=document.getElementById('atalhosBox');if(d){d.remove();return;}
   d=document.createElement('div');d.id='atalhosBox';d.setAttribute('role','dialog');d.setAttribute('aria-label','Atalhos do teclado');
@@ -649,8 +651,10 @@ function atalhos(){let d=document.getElementById('atalhosBox');if(d){d.remove();
   const esc=e=>{if(!document.getElementById('atalhosBox')){document.removeEventListener('keydown',esc,true);return;}if(e.key==='Escape'||e.key==='?'){e.preventDefault();e.stopPropagation();d.remove();document.removeEventListener('keydown',esc,true);}};
   document.addEventListener('keydown',esc,true);document.body.appendChild(d);}
 document.getElementById('bAtal').onclick=atalhos;
+document.getElementById('bGira').onclick=()=>{if(S.modo!=='ed'||!cur())return msg('Abra uma foto para girar.');girar(cur(),90);};
 document.addEventListener('keydown',e=>{if(e.target.matches('input,textarea,select')||document.querySelector('.ren'))return;const k=e.key.toLowerCase();
   if(e.key==='?'){e.preventDefault();atalhos();return;}
+  if((k==='r')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&S.modo==='ed'&&cur()){e.preventDefault();girar(cur(),e.shiftKey?-90:90);return;}
   if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();e.shiftKey?refazer():desfazer();}else if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();refazer();}
   else if(e.key==='Escape'&&S.pick){S.pick=false;painel();sobreposicao();}
   else if((e.ctrlKey||e.metaKey)&&k==='s'){e.preventDefault();e.shiftKey?baixarTodas():baixarAtual();}
